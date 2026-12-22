@@ -100,7 +100,7 @@ export default function App() {
       </header>
       <main className="mx-auto w-full max-w-[1200px] grow px-4 pb-18 pt-14 sm:px-7">{page(route)}</main>
       <footer className="mx-auto w-full max-w-[1200px] px-4 pb-12 text-sm text-subtle sm:px-7">
-        @p.the.dev · อ่านข้อมูลจาก repo อย่างเดียว ยังไม่เชื่อม API
+        @princebot · อ่านข้อมูลจาก repo อย่างเดียว ยังไม่เชื่อม API
       </footer>
       <Console />
     </div>

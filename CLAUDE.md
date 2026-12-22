@@ -1,6 +1,6 @@
 # HyperFrames Composition Project
 
-> **Video rules for every @p.the.dev clip:** read and follow [LAYOUT-RULES.md](LAYOUT-RULES.md) (safe area, spacing, summary limits, plain-Thai wording, line breaks, reading pace, icons not emoji, SFX sync, animation pitfalls) before building or editing any scene, and run its pre-render checklist.
+> **Video rules for every @princebot clip:** read and follow [LAYOUT-RULES.md](LAYOUT-RULES.md) (safe area, spacing, summary limits, plain-Thai wording, line breaks, reading pace, icons not emoji, SFX sync, animation pitfalls) before building or editing any scene, and run its pre-render checklist.
 
 > **Video folders:** `videos/NN-category/NN-topic/` — two-digit sequence on both levels; category numbers follow the `## N.` sections in CONTENT-TRACKER.md, clip numbers continue the category's sequence. Don't repeat the category in the topic name (`05-algorithms-ds/01-big-o`, not `algo-1-big-o`).
 >

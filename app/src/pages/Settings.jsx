@@ -51,7 +51,7 @@ const GROUPS = [
 
 const BRAND = [
   { id: "name", label: "ชื่อที่แสดง", value: "พานทอง" },
-  { id: "handle", label: "Handle / ลายน้ำ", value: "@p.the.dev" },
+  { id: "handle", label: "Handle / ลายน้ำ", value: "@princebot" },
   { id: "brandTag", label: "แฮชแท็กแบรนด์ (ใส่ทุกโพสต์)", value: "#pthedev" },
   { id: "cta", label: "ประโยคปิดท้าย", value: "เซฟไว้ก่อน แล้วติดตามสายเดฟไปด้วยกัน" },
 ];

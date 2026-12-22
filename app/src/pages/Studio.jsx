@@ -300,7 +300,7 @@ function VideoStep({ draft, set, next }) {
         <div className="relative aspect-[9/16] overflow-hidden rounded-[14px] border-2 border-ink bg-muted">
           <img src={BACKGROUNDS.find((b) => b.id === draft.background)?.image} alt="" className="absolute inset-0 size-full object-cover" />
           <p className="absolute inset-x-3 top-[18%] rounded-lg bg-card/90 p-2 text-center text-sm font-bold text-ink">{draft.title || draft.subs[0]?.text || "ประโยคแรกจะขึ้นตรงนี้"}</p>
-          <span className="absolute inset-x-0 bottom-[12%] text-center text-xs font-bold text-ink">@p.the.dev</span>
+          <span className="absolute inset-x-0 bottom-[12%] text-center text-xs font-bold text-ink">@princebot</span>
         </div>
       </div>
     </div>

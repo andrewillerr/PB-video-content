@@ -7,7 +7,7 @@ export default function Clips() {
   return (
     <>
       <PageHead
-        meta="@p.the.dev · คลิป v2"
+        meta="@princebot · คลิป v2"
         title="คลิปทั้งหมด"
         lead={
           <>

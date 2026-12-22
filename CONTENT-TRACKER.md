@@ -1,8 +1,8 @@
-# Content Tracker — @p.the.dev
+# Content Tracker — @princebot
 
 ## รูปแบบคลิป v2 (ตั้งแต่ 27 ต.ค. 2026)
 
-- แนวตั้ง 9:16 (1080×1920) · ลายน้ำ `@p.the.dev` ที่ y = 1690
+- แนวตั้ง 9:16 (1080×1920) · ลายน้ำ `@princebot` ที่ y = 1690
 - มีเสียงพากย์ภาษาไทย ความยาวคลิปเท่ากับเสียงพากย์ บวกค้างฉากจบ ~1.5 วิ
 - ตัวเดินเรื่องคือตัวการ์ตูน 3D ของช่อง (ตัวตัน ใส่แว่น สะพายเป้) จาก `darwing/me-3d-chunky/` ขยับปากตามเสียงพูด เปลี่ยนท่าตามประโยค
 - ทุกฉากมีกล่องคำพูด (ข้อความตามที่พากย์) + แผง terminal / โค้ด / ไดอะแกรม + การ์ดภาพประกอบ บนฉากหลังออฟฟิศเบลอโทนฟ้า
@@ -35,6 +35,7 @@
 | 10. Network | 5 | Private IP, Public IP และ NAT (Private IP ใช้ในวงเครือข่าย · Public IP ใช้สื่อสารภายนอก · Router ใช้ NAT แปลง IP/Port และบันทึก Mapping เพื่อส่งข้อมูลกลับถูกเครื่อง) · ชุด overalls นั่งโต๊ะไมค์ ฉาก server-room | 44.0 วิ | ✅ `renders/pub-priv-ip.mp4` | `videos/10-network/05-pub-priv-ip/` |
 | 10. Network | 6 | Network Design (ทำไมต้องคิดเผื่ออนาคต · 3 เสาหลัก: Scalability, High Availability, Manageability · 3 Layers: Core, Distribution, Access · Modular, Redundancy, Capacity · Documentation) · ชุด overalls นั่งโต๊ะไมค์ ฉาก server-room | 67.4 วิ | ✅ `renders/network-design.mp4` | `videos/10-network/06-network-design/` |
 | 12. Robotics | 1 | อุปกรณ์การใช้งานชุดหุ่นยนต์ สพฐ ระดับกลาง — แนะนำอุปกรณ์ 9 ชิ้น (NKP_ONE · TCSensor ×5 · 16GA 1000RPM · LiPo · ล้อ 33 mm · Step Down · ชุดอะคริลิก · ชุดปล่อยลูกบาศก์ · ที่ชาร์จ) · ชุด workshop นั่งโต๊ะไมค์ ฉาก grid-paper · เสียงพากย์ ElevenLabs (บทอยู่ที่ script.txt) | 79.9 วิ | ✅ `renders/intermediate-robot.mp4` | `videos/12-robotics/01-intermediate-robot/` |
+| 12. Robotics | 2 | คู่มือบอร์ด PuppyBot6 กับ KBIDE — 6 ขั้นตอน (รู้จักบอร์ด · ต่อสายตามสี แดง/เขียว/ฟ้า · โปรแกรม KBIDE ส่วน A–D · อัปโหลดโค้ด · ทดสอบมอเตอร์/เซนเซอร์/เซอร์โว/ไจโร/Encoder · ลงสนาม 4×8) · มาสคอตหุ่นยนต์ PB_1→PB_2→PB_3 + โลโก้ PrinceBot · ฉาก grid-paper · เสียงพากย์ ElevenLabs (บทที่ script.txt, เวลาทั้งหมดคุมที่ build/build.mjs แล้วรัน `node videos/12-robotics/02-puppybot6-manual/build/build.mjs`) | 166.4 วิ | ✅ `renders/puppybot6-manual.mp4` | `videos/12-robotics/02-puppybot6-manual/` |
 
 โพสต์รูป (TikTok Photo Post): `posts/03-testing/01-testing-tools/` เครื่องมือเทสต์ฟรี 5 ตัว (2 ภาพ)
 

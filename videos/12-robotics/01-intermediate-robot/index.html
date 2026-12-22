@@ -48,6 +48,9 @@
       }
       #host { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 3; pointer-events: none; }
       #watermark { color: #2a3448; }
+      #cats { z-index: 3; pointer-events: none; }
+      #cats img { position: absolute; display: block; max-width: none; }
+      #cat-duo { left: 250px; top: 1019px; width: 589px; height: 589px; transform-origin: 50% 93%; }
       .scene { z-index: 4; color: var(--ink); }
 
       .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; } /* inline Lucide icons */
@@ -648,22 +651,10 @@
         </div>
       </div>
 
-      <!-- @p.the.dev workshop studio host (vector toon, crisp & deterministic) -->
+      <!-- @princebot workshop studio host (vector toon, crisp & deterministic) -->
       <svg id="host" class="clip" data-start="0" data-duration="79.9" data-track-index="3" data-layout-ignore viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
         <!-- floor shadow -->
         <ellipse cx="540" cy="1588" rx="430" ry="26" fill="#cbd5e1" opacity="0.55"/>
-
-        <!-- left prop: workbench monitor -->
-        <g transform="translate(88, 1290)">
-          <rect x="0" y="138" width="196" height="16" rx="6" fill="#b47b4e" stroke="#1d2433" stroke-width="5"/>
-          <rect x="18" y="154" width="18" height="118" rx="4" fill="#64748b" stroke="#1d2433" stroke-width="4"/>
-          <rect x="160" y="154" width="18" height="118" rx="4" fill="#64748b" stroke="#1d2433" stroke-width="4"/>
-          <rect x="76" y="102" width="44" height="36" rx="4" fill="#475569" stroke="#1d2433" stroke-width="4"/>
-          <rect x="26" y="10" width="144" height="96" rx="12" fill="#1e293b" stroke="#1d2433" stroke-width="5"/>
-          <rect x="38" y="22" width="120" height="72" rx="6" fill="#0f172a"/>
-          <path d="M52 44 H116 M52 58 H140 M52 72 H98" stroke="#4ade80" stroke-width="5" stroke-linecap="round"/>
-          <circle class="mon-dot" cx="144" cy="36" r="5" fill="#ffd84d"/>
-        </g>
 
         <!-- right prop: parts rack / server rack -->
         <g transform="translate(822, 1222)">
@@ -687,90 +678,11 @@
           <rect x="52" y="282" width="62" height="14" rx="4" fill="#1e293b"/>
         </g>
 
-        <!-- host body & head (breathing gently) -->
-        <g class="host-body">
-          <!-- backpack peeking behind shoulders -->
-          <rect x="394" y="1210" width="292" height="170" rx="44" fill="#34466b" stroke="#1d2433" stroke-width="6"/>
-
-          <!-- chunky capsule body + olive workshop shirt -->
-          <rect x="418" y="1076" width="244" height="340" rx="122" fill="#f2d3bd" stroke="#1d2433" stroke-width="6"/>
-          <!-- shirt torso -->
-          <path d="M418 1252 Q418 1226 446 1226 H634 Q662 1226 662 1252 V1406 H418 Z" fill="#5e6f59" stroke="#1d2433" stroke-width="6" stroke-linejoin="round"/>
-          <!-- backpack straps -->
-          <rect x="458" y="1226" width="22" height="170" rx="10" fill="#34466b" stroke="#1d2433" stroke-width="4"/>
-          <rect x="600" y="1226" width="22" height="170" rx="10" fill="#34466b" stroke="#1d2433" stroke-width="4"/>
-          <!-- workshop round crest & pocket -->
-          <circle cx="574" cy="1296" r="16" fill="#f8fafc" stroke="#166534" stroke-width="5"/>
-          <rect x="492" y="1282" width="40" height="36" rx="6" fill="#4b5a47" stroke="#1d2433" stroke-width="3.5"/>
-          <!-- collar -->
-          <path d="M498 1226 L540 1262 L582 1226" fill="#f2d3bd" stroke="#1d2433" stroke-width="5" stroke-linejoin="round"/>
-
-          <!-- right arm (viewer left) -->
-          <g class="arm-left">
-            <rect x="378" y="1264" width="54" height="118" rx="27" fill="#5e6f59" stroke="#1d2433" stroke-width="6"/>
-            <circle cx="405" cy="1384" r="24" fill="#f2d3bd" stroke="#1d2433" stroke-width="5"/>
-          </g>
-
-          <!-- pointing arm (viewer right) + wooden pointer rod -->
-          <g class="arm-point">
-            <rect x="648" y="1248" width="54" height="118" rx="27" transform="rotate(-24 675 1290)" fill="#5e6f59" stroke="#1d2433" stroke-width="6"/>
-            <g class="pointer-rod">
-              <line x1="704" y1="1224" x2="778" y2="1054" stroke="#d97706" stroke-width="11" stroke-linecap="round"/>
-              <line x1="704" y1="1224" x2="778" y2="1054" stroke="#1d2433" stroke-width="3" stroke-linecap="round"/>
-              <circle cx="778" cy="1054" r="10" fill="#e8461e" stroke="#1d2433" stroke-width="3"/>
-            </g>
-            <circle cx="702" cy="1228" r="24" fill="#f2d3bd" stroke="#1d2433" stroke-width="5"/>
-          </g>
-
-          <!-- head group (nods gently) -->
-          <g class="host-head">
-            <!-- ears -->
-            <circle cx="422" cy="1162" r="22" fill="#f2d3bd" stroke="#1d2433" stroke-width="5"/>
-            <circle cx="658" cy="1162" r="22" fill="#f2d3bd" stroke="#1d2433" stroke-width="5"/>
-            <!-- hair back + chunky top -->
-            <path d="M418 1152 C414 1066 472 1038 540 1038 C608 1038 666 1066 662 1152 L650 1126 C622 1094 590 1112 560 1096 C526 1116 478 1094 432 1128 Z" fill="#231b16" stroke="#1d2433" stroke-width="6" stroke-linejoin="round"/>
-            <!-- eyebrows -->
-            <path d="M472 1132 Q494 1120 516 1130" fill="none" stroke="#1d2433" stroke-width="6" stroke-linecap="round"/>
-            <path d="M564 1130 Q586 1120 608 1132" fill="none" stroke="#1d2433" stroke-width="6" stroke-linecap="round"/>
-            <!-- round glasses -->
-            <circle cx="494" cy="1162" r="32" fill="#ffffff" fill-opacity="0.35" stroke="#1d2433" stroke-width="7"/>
-            <circle cx="586" cy="1162" r="32" fill="#ffffff" fill-opacity="0.35" stroke="#1d2433" stroke-width="7"/>
-            <line x1="526" y1="1160" x2="554" y2="1160" stroke="#1d2433" stroke-width="7"/>
-            <!-- eyes (blink cleanly) -->
-            <g class="host-eyes">
-              <ellipse cx="494" cy="1162" rx="9" ry="11" fill="#1d2433"/>
-              <ellipse cx="586" cy="1162" rx="9" ry="11" fill="#1d2433"/>
-              <circle cx="497" cy="1158" r="3" fill="#fff"/>
-              <circle cx="589" cy="1158" r="3" fill="#fff"/>
-            </g>
-            <!-- warm smile -->
-            <path class="smile" d="M512 1198 Q540 1222 568 1198" fill="none" stroke="#1d2433" stroke-width="6" stroke-linecap="round"/>
-            <ellipse class="mouth-open" cx="540" cy="1206" rx="20" ry="2" fill="#5b1f1f" stroke="#1d2433" stroke-width="5" style="display:none"/>
-            <!-- rosy cheeks -->
-            <ellipse cx="458" cy="1192" rx="14" ry="8" fill="#f87171" opacity="0.35"/>
-            <ellipse cx="622" cy="1192" rx="14" ry="8" fill="#f87171" opacity="0.35"/>
-          </g>
-        </g>
-
-        <!-- foreground seated mic desk -->
-        <g transform="translate(300, 1384)">
-          <!-- mic stand & capsule -->
-          <rect x="220" y="-76" width="12" height="76" rx="6" fill="#334155" stroke="#1d2433" stroke-width="4"/>
-          <rect x="200" y="-128" width="52" height="74" rx="26" fill="#1e293b" stroke="#1d2433" stroke-width="5"/>
-          <line x1="208" y1="-102" x2="244" y2="-102" stroke="#64748b" stroke-width="4"/>
-          <line x1="208" y1="-88" x2="244" y2="-88" stroke="#64748b" stroke-width="4"/>
-          <circle cx="226" cy="-70" r="6" fill="#4ade80" stroke="#1d2433" stroke-width="2"/>
-          <!-- desk top -->
-          <rect x="-12" y="0" width="504" height="32" rx="12" fill="#d4a373" stroke="#1d2433" stroke-width="6"/>
-          <!-- desk front panel -->
-          <rect x="18" y="32" width="444" height="148" rx="14" fill="#16213a" stroke="#1d2433" stroke-width="6"/>
-          <!-- subtle front stripe & badge -->
-          <rect x="44" y="56" width="392" height="100" rx="10" fill="#1e293b" stroke="#334155" stroke-width="3"/>
-          <g class="desk-badge"><rect x="108" y="84" width="264" height="44" rx="22" fill="#ffd84d" stroke="#1d2433" stroke-width="4"/>
-          <text x="240" y="114" text-anchor="middle" font-family="Prompt, sans-serif" font-weight="700" font-size="24" fill="#1d2433">ROBOTICS KIT</text></g>
-        </g>
       </svg>
-      <div id="watermark" class="clip" data-start="0" data-duration="79.9" data-track-index="4">@p.the.dev</div>
+      <div id="cats" class="clip" data-start="0" data-duration="79.9" data-track-index="3" data-layout-ignore>
+        <img id="cat-duo" src="shared/character/cats/duo.png" alt="">
+      </div>
+      <div id="watermark" class="clip" data-start="0" data-duration="79.9" data-track-index="4">@princebot</div>
       <audio id="voice" src="voice.mp3" data-start="0" data-duration="78.37" data-track-index="9" data-volume="1"></audio>
 
       <!--SFX:start-->
@@ -905,32 +817,30 @@
       tl.from(S("s6", ".b4"), { x: -30, opacity: 0, duration: 0.38, ease: "power3.out" }, 75.6);  // "พร้อมประกอบ"
       tl.to(S("s6", ".sum-card"), { scale: 1.018, duration: 0.28, yoyo: true, repeat: 1, ease: "sine.inOut" }, 76.6);
 
-      // Host idle life: breathing, rack LEDs, pointing while a scene's content is being explained, blinks
-      tl.to("#host .host-body", { y: -6, duration: 1.45, yoyo: true, repeat: 55, ease: "sine.inOut" }, 0);
-      tl.to("#host .mon-dot, #host .rk-l1", { opacity: 0.35, duration: 0.8, yoyo: true, repeat: 99, ease: "sine.inOut" }, 0);
+      // Rack LEDs
+      tl.to("#host .rk-l1", { opacity: 0.35, duration: 0.8, yoyo: true, repeat: 99, ease: "sine.inOut" }, 0);
       tl.to("#host .rk-l2, #host .rk-l3", { opacity: 0.3, duration: 1.1, yoyo: true, repeat: 73, ease: "sine.inOut" }, 0.4);
-      [[1.0, 3.6], [14.45, 28.6], [30.4, 39.5], [40.85, 54.2], [56.95, 68.9], [69.9, 79.0]].forEach(([up, down]) => {
-        tl.to("#host .arm-point", { rotation: -12, duration: 0.45, ease: "back.out(1.6)", svgOrigin: "675 1290" }, up);
-        tl.to("#host .host-head", { rotation: 3, duration: 0.45, ease: "power2.out", svgOrigin: "540 1220" }, up);
-        tl.to("#host .arm-point", { rotation: 0, duration: 0.5, ease: "power2.inOut", svgOrigin: "675 1290" }, down);
-        tl.to("#host .host-head", { rotation: 0, duration: 0.5, ease: "power2.inOut", svgOrigin: "540 1220" }, down);
-      });
-      for (let b = 2.2; b < 79; b += 4.6) {
-        tl.to("#host .host-eyes", { scaleY: 0.1, duration: 0.09, yoyo: true, repeat: 1, svgOrigin: "540 1162" }, b);
-      }
+
       // ===== Lip-sync, driven by the seek time (no on-screen subtitles) =====
       const QUIET = [[5.19,5.93],[7.5,7.83],[8.7,9.01],[12.47,12.85],[16.18,16.63],[23.2,23.84],[25.33,25.68],[28.76,29.06],[29.91,30.18],[32.17,32.63],[34.73,35.03],[39.41,39.99],[43.67,43.92],[46.35,46.79],[49.81,50.08],[50.86,51.19],[54.21,54.69],[56.61,57.04],[62.59,63.03],[65.94,66.26],[68.59,69.2],[72.61,72.98],[73.8,74.11],[78.09,78.37]];
-      const smile = document.querySelector("#host .smile");
-      const mouth = document.querySelector("#host .mouth-open");
-      const mouthAt = (t) => {
+      // The two cats (mascot_1) lean into the voice: squash & stretch + tilt while talking,
+      // gentle breathing in pauses, a small hop at each scene cut. Pure functions of the seek time.
+      const CUTS = [12.85, 29.06, 39.99, 54.69, 69.2];
+      const duo = document.getElementById("cat-duo");
+      const catsAt = (t) => {
         const talking = t >= 0.12 && t < 78.2 && !QUIET.some(([a, b]) => t >= a && t < b);
-        if (!talking) { smile.style.display = ""; mouth.style.display = "none"; return; }
-        const o = Math.abs(Math.sin(t * 11.3)) * (0.55 + 0.45 * Math.sin(t * 4.1 + 1.3));
-        smile.style.display = "none"; mouth.style.display = "";
-        mouth.setAttribute("ry", (3 + o * 11).toFixed(2));
-        mouth.setAttribute("rx", (21 - o * 4).toFixed(2));
+        let sx = 1, sy = 1, rot = 0;
+        if (talking) {
+          const o = Math.abs(Math.sin(t * 11.3)) * (0.55 + 0.45 * Math.sin(t * 4.1 + 1.3));
+          sx = 1 + 0.014 * o; sy = 1 - 0.03 * o; rot = Math.sin(t * 3.1) * 1.1;
+        } else {
+          sy = 1 + 0.01 * Math.sin(t * 2.2);
+        }
+        let hop = 0;
+        for (const c of CUTS) { const d = t - c; if (d > 0 && d < 0.7) hop = Math.max(hop, Math.sin((Math.PI * d) / 0.7) * 22); }
+        duo.style.transform = `translateY(${(-hop).toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
       };
-      const renderAt = (t) => { mouthAt(t); };
+      const renderAt = (t) => { catsAt(t); };
       window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
       renderAt(window.__hfThreeTime || 0);
 

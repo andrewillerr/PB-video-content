@@ -14,7 +14,7 @@ const STAGES = { desk: "นั่งโต๊ะไมค์ + ไม้ชี�
 // one job per clip folder; lives as long as the dev server, the log is also kept in <clip>/generate.log
 const jobs = new Map();
 
-const videoPrompt = ({ folder, outfit, background, stage }) => `สร้างคลิป v2 ของ @p.the.dev ในโฟลเดอร์ ${folder} ให้เสร็จจนได้ไฟล์ MP4
+const videoPrompt = ({ folder, outfit, background, stage }) => `สร้างคลิป v2 ของ @princebot ในโฟลเดอร์ ${folder} ให้เสร็จจนได้ไฟล์ MP4
 
 ในโฟลเดอร์มี voice.mp3 (เสียงพากย์) · voice.json (เวลาทีละคำและทีละบรรทัดจาก whisper) · script.txt (script ต้นฉบับของผู้สร้าง) และลิงก์ shared แล้ว
 - เนื้อหาทั้งหมดมาจาก script.txt เท่านั้น ห้ามแต่งข้อความหรือข้อมูลเพิ่ม ข้อความในกล่องคำพูดตรงกับที่พากย์
