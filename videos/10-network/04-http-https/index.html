@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <title>HTTP HTTPS</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="shared/runtime/theme.css">
+    <style>
+      @font-face { font-family: "Prompt"; font-weight: 400; src: url("shared/fonts/prompt-thai-400-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 600; src: url("shared/fonts/prompt-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 700; src: url("shared/fonts/prompt-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      :root { --hand: "Mali", sans-serif; --sans: "Prompt", sans-serif; --mono: "JetBrains Mono", monospace; --ink: #1d2433; --yellow: #ffd84d; --navy: #16213a;
+        --accent: #ff7a45; --bad: #dc2626; --ok: #16a34a; --soft: #e2e8f0;
+        --c-cli: #2563eb; --c-srv: #7c3aed; --c-net: #0891b2;
+        --dots: radial-gradient(#9aa3b2 1px, transparent 1.4px) 0 0 / 6px 6px; }
+      #root, html, body { background: #0b1220; }
+      #bg { background: url("shared/backgrounds/server-room/server-room.svg") center / cover; }
+      #char { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 3; }
+      #watermark { color: #f1f2ff; }
+      .scene { z-index: 4; color: #fff; }
+
+      .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* inline Lucide icons */
+      .ic { display: block; }
+      .wires { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; pointer-events: none; }
+      .wires path { stroke: #94a3b8; stroke-width: 6; stroke-dasharray: 14 12; fill: none; }
+
+      /* header, centred (LAYOUT-RULES 10.7): title y 300 → line y 440 → content from y 570; dark background → light text */
+      .ribbon { position: absolute; left: 90px; right: 90px; top: 300px; display: flex; justify-content: center; align-items: center; gap: 18px; color: #fff; font-family: var(--sans); font-weight: 700; font-size: 72px; letter-spacing: -1px; line-height: 1.15; white-space: nowrap; }
+      .ribbon .ic { width: 64px; height: 64px; flex: none; color: var(--accent); }
+      .desc { position: absolute; left: 90px; right: 90px; top: 440px; text-align: center; font-family: var(--hand); font-weight: 700; font-size: 36px; line-height: 1.42; color: var(--soft); white-space: nowrap; }
+      .cover { position: absolute; left: 90px; right: 90px; top: 300px; text-align: center; font-family: var(--sans); font-weight: 700; font-size: 76px; line-height: 1.1; letter-spacing: -2px; color: #fff; }
+      .cover em { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; color: var(--accent); letter-spacing: 0; }
+
+      /* print style: thick ink border + dotted hard shadow; fill on ::after, dots on ::before (GSAP transforms make stacking contexts) */
+      .card, .sticker, .bigmark { --fill: #fff; position: absolute; border: 4px solid var(--ink); border-radius: 28px; background: transparent; color: var(--ink); }
+      .card::before, .sticker::before, .bigmark::before { content: ""; position: absolute; inset: 10px -12px -12px 10px; border-radius: inherit; background: var(--dots); z-index: -2; }
+      .card::after, .sticker::after, .bigmark::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--fill); z-index: -1; }
+      .sticker { --fill: var(--yellow); display: flex; align-items: center; gap: 16px; padding: 16px 30px; border-radius: 22px; font-family: var(--hand); font-weight: 700; font-size: 40px; line-height: 1.3; transform: rotate(-3deg); white-space: nowrap; }
+      .sticker .ic { width: 52px; height: 52px; flex: none; }
+      .sticker.bad { --fill: #fee2e2; border-color: var(--bad); color: #991b1b; }
+      .sticker.bad .ic { color: var(--bad); }
+      .sticker.wht { --fill: #fff; }
+      .orb { position: absolute; z-index: 5; width: 96px; height: 96px; border-radius: 50%; padding: 14px; color: var(--ink); background: var(--yellow); border: 4px solid var(--ink); }
+      /* stickers stacked in a column, centred on the same axis (x 505, clear of TikTok's right rail) */
+      .ends { position: absolute; left: 90px; right: 160px; display: flex; flex-direction: column; align-items: center; gap: 36px; }
+      .ends .sticker { position: relative; }
+      /* status mark on a packet corner, above the packet (z 7) */
+      .mk { position: absolute; z-index: 7; width: 72px; height: 72px; padding: 10px; border-radius: 50%; border: 4px solid currentColor; background: #fff; }
+      .mk.bad { color: var(--bad); background: #fee2e2; }
+      .mk.ok { color: var(--ok); background: #dcfce7; }
+      .mk.ask { color: #b45309; background: var(--yellow); }
+
+      /* link: one end (left) → other end (right), 760 × 180 centred on x 505; icon centres at x 210 / 800, wire x 285–725 at top + 71 */
+      .link { left: 125px; width: 760px; height: 180px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; }
+      .link .end { width: 130px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-family: var(--mono); font-weight: 800; font-size: 28px; white-space: nowrap; }
+      .link .end.th { font-family: var(--sans); font-weight: 700; font-size: 28px; }
+      .link .end .ic { width: 76px; height: 76px; }
+      /* data packet: 180 × 64 pill on the wire (top = link top + 39); parked mid-wire at left 415 (centre x 505) */
+      .pkt { --c: #ffffff; position: absolute; z-index: 6; width: 180px; height: 64px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; border: 4px solid var(--ink); background: var(--c); color: var(--ink); font-family: var(--sans); font-weight: 700; font-size: 28px; white-space: nowrap; } /* --c as a literal colour so GSAP can tween it */
+      .pkt .ic { width: 36px; height: 36px; flex: none; }
+      .pkt.lk { --c: #16a34a; color: #fff; }
+      .pkt.key { width: 64px; padding: 0; --c: #ffd84d; }
+      .pkt.key .ic { width: 38px; height: 38px; }
+      .hub { position: absolute; z-index: 5; width: 72px; height: 72px; padding: 12px; border-radius: 50%; background: #fff; border: 4px solid var(--c-net); color: var(--c-net); }
+
+      /* hook: login form, centred on x 540 above y 780 */
+      .login { left: 300px; top: 440px; width: 480px; display: flex; flex-direction: column; gap: 16px; padding: 24px 28px; }
+      .login .fld { display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 16px; border: 3px solid #cbd5e1; border-radius: 14px; }
+      .login .fld .ic { width: 34px; height: 34px; flex: none; color: #64748b; }
+      .login .bar { height: 14px; width: 190px; border-radius: 7px; background: #cbd5e1; }
+      .login .dots { font-family: var(--mono); font-weight: 800; font-size: 34px; letter-spacing: 4px; color: var(--ink); overflow: hidden; white-space: nowrap; }
+      .login .go { height: 60px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--c-cli); color: #fff; font-family: var(--mono); font-weight: 800; font-size: 30px; }
+
+      /* answer: one big HTTPS card */
+      .hero { left: 225px; top: 590px; width: 560px; height: 340px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-family: var(--mono); font-weight: 800; font-size: 104px; color: var(--ok); }
+      .hero .ic { width: 140px; height: 140px; }
+
+      /* two cards side by side (Server · Certificate), gap 100 px, centred on x 505 */
+      .duo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; top: 600px; width: 330px; height: 340px; font-family: var(--mono); font-weight: 800; font-size: 46px; }
+      .duo .ic { width: 120px; height: 120px; }
+      .duo.l { left: 125px; color: var(--c-srv); }
+      .duo.r { left: 555px; color: #b45309; }
+
+      /* browser window, 660 wide centred on x 505 */
+      .win { left: 175px; top: 570px; width: 660px; height: 190px; padding: 0; overflow: hidden; }
+      .win .top { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 22px; background: #e2e8f0; border-radius: 24px 24px 0 0; font-family: var(--mono); font-weight: 800; font-size: 28px; color: #475569; }
+      .win .top i { width: 18px; height: 18px; border-radius: 50%; background: #94a3b8; }
+      .win .top b { margin-left: 14px; }
+      .win .addr { position: relative; margin: 28px 26px; height: 66px; border-radius: 33px; border: 3px solid #cbd5e1; }
+      .win .addr .bar { position: absolute; left: 96px; top: 25px; width: 380px; height: 14px; border-radius: 7px; background: #cbd5e1; }
+      .win .addr .lock { position: absolute; left: 22px; top: 6px; width: 50px; height: 50px; color: var(--ok); }
+
+      /* outro */
+      .bigmark { --fill: var(--yellow); left: 415px; top: 300px; width: 250px; height: 250px; border-radius: 56px; padding: 38px; }
+      .recap { position: absolute; left: 90px; right: 90px; top: 610px; display: flex; justify-content: center; align-items: center; gap: 20px; font-family: var(--hand); font-weight: 700; font-size: 40px; }
+      .recap .rc { display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 22px; background: #fff; border: 4px solid var(--c); color: var(--c); white-space: nowrap; }
+      .recap .rc .ic { width: 44px; height: 44px; }
+
+      /* spoken subtitle at the desk, above TikTok's caption area (y < 1420) */
+      #subs { z-index: 5; pointer-events: none; }
+      #subs .sl { position: absolute; left: 295px; width: 490px; bottom: 465px; display: flex; justify-content: center; } /* centred on the desk; bottom edge y 1455 */
+      #subs .sl p { font-family: var(--sans); font-weight: 700; font-size: 60px; line-height: 1.2; text-align: center; white-space: nowrap; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-fps="60" data-start="0" data-duration="44.4" data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="44.4" data-track-index="0"></div>
+
+      <!-- hook: a password leaves the login form and crosses the Internet to the Server: safely, how? -->
+      <div id="s1" class="clip scene" data-start="0" data-duration="6.6" data-track-index="2">
+        <h1 class="cover">HTTP · <em>HTTPS</em></h1>
+        <div class="card login">
+          <div class="fld"><i class="ic" data-i="user"></i><span class="bar"></span></div>
+          <div class="fld"><i class="ic" data-i="key-round"></i><span class="dots">••••••••</span></div>
+          <div class="go">Login</div>
+        </div>
+        <div class="card link" style="top: 760px">
+          <div class="end"><i class="ic" data-i="laptop" style="color: var(--c-cli)"></i></div>
+          <div class="end"><i class="ic" data-i="server" style="color: var(--c-srv)"></i>Server</div>
+        </div>
+        <svg class="wires"><path d="M285,831 L725,831"/></svg>
+        <i class="ic hub net" data-i="globe" style="left: 469px; top: 795px"></i>
+        <div class="pkt key pw" style="left: 285px; top: 799px"><i class="ic" data-i="key-round"></i></div>
+        <i class="ic mk ask safe" data-i="shield-question" style="left: 650px; top: 742px"></i>
+      </div>
+
+      <!-- one answer is HTTPS -->
+      <div id="a" class="clip scene" data-start="6.6" data-duration="3.25" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="lightbulb"></i>คำตอบหนึ่งคือ</div>
+        <div class="card hero"><i class="ic" data-i="lock"></i>HTTPS</div>
+      </div>
+
+      <!-- HTTP: carries data between Client and Server, but does not encrypt it -->
+      <div id="h" class="clip scene" data-start="9.85" data-duration="6.62" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="globe" style="color: #22d3ee"></i>HTTP</div>
+        <div class="desc">ใช้รับส่งข้อมูลระหว่าง Client กับ Server</div>
+        <div class="card link" style="top: 580px">
+          <div class="end cli"><i class="ic" data-i="laptop" style="color: var(--c-cli)"></i>Client</div>
+          <div class="end srv"><i class="ic" data-i="server" style="color: var(--c-srv)"></i>Server</div>
+        </div>
+        <svg class="wires"><path d="M285,651 L725,651"/></svg>
+        <div class="pkt dt" style="left: 415px; top: 619px"><i class="ic" data-i="file-text"></i>ข้อมูล</div>
+        <i class="ic mk bad open" data-i="lock-open" style="left: 560px; top: 562px"></i>
+        <div class="ends" style="top: 830px"><div class="sticker bad nocrypt"><i class="ic" data-i="lock-open"></i>ไม่ได้เข้ารหัสข้อมูล</div></div>
+      </div>
+
+      <!-- HTTPS: TLS encrypts the traffic, others can't read it -->
+      <div id="s" class="clip scene" data-start="16.47" data-duration="8.8" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="lock" style="color: #4ade80"></i>HTTPS</div>
+        <div class="desc">ใช้ TLS เพื่อเข้ารหัสการสื่อสาร</div>
+        <div class="card link" style="top: 580px">
+          <div class="end"><i class="ic" data-i="laptop" style="color: var(--c-cli)"></i>Client</div>
+          <div class="end"><i class="ic" data-i="server" style="color: var(--c-srv)"></i>Server</div>
+        </div>
+        <svg class="wires"><path d="M285,651 L725,651"/></svg>
+        <div class="pkt dt" style="left: 415px; top: 619px"><i class="ic" data-i="file-text"></i>ข้อมูล</div>
+        <div class="pkt lk" style="left: 415px; top: 619px"><i class="ic" data-i="lock"></i>TLS</div>
+        <i class="ic mk ok shield" data-i="shield-check" style="left: 680px; top: 562px"></i>
+        <div class="ends" style="top: 800px">
+          <div style="position: relative; width: 96px; height: 96px">
+            <i class="ic orb spy" data-i="eye" style="left: 0; top: 0"></i>
+            <i class="ic orb spy-x" data-i="eye-off" style="left: 0; top: 0; background: #fee2e2; color: var(--bad); border-color: var(--bad)"></i>
+          </div>
+          <div class="sticker wht guard" style="font-size: 38px"><i class="ic" data-i="shield-check" style="color: var(--ok)"></i>ป้องกันไม่ให้คนอื่นอ่านข้อมูล</div>
+        </div>
+      </div>
+
+      <!-- Certificate confirms who the Server is -->
+      <div id="c" class="clip scene" data-start="25.27" data-duration="4.41" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="file-badge"></i>Certificate</div>
+        <div class="desc">ช่วยยืนยันตัวตนของ Server</div>
+        <div class="card duo l"><i class="ic" data-i="server"></i>Server</div>
+        <div class="card duo r" style="font-size: 40px"><i class="ic" data-i="file-badge"></i>Certificate</div>
+        <i class="ic orb tie" data-i="badge-check" style="left: 457px; top: 722px"></i>
+        <i class="ic mk ok who" data-i="circle-check" style="left: 410px; top: 576px"></i>
+      </div>
+
+      <!-- not just a lock in the Browser: a foundation of web security -->
+      <div id="w" class="clip scene" data-start="29.68" data-duration="7.77" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="lock" style="color: #4ade80"></i>HTTPS</div>
+        <div class="card win">
+          <div class="top"><i></i><i></i><i></i><b>Browser</b></div>
+          <div class="addr"><i class="ic lock" data-i="lock"></i><span class="bar"></span></div>
+        </div>
+        <div class="ends" style="top: 800px">
+          <div class="sticker bad onlylock"><i class="ic" data-i="lock"></i>ไม่ได้มีไว้แค่แสดงรูปกุญแจ</div>
+          <div class="sticker base" style="transform: rotate(2deg); font-size: 36px"><i class="ic" data-i="shield-check"></i>พื้นฐานสำคัญของความปลอดภัยบนเว็บ</div>
+        </div>
+      </div>
+
+      <!-- outro: data on the Network protected from source to destination -->
+      <div id="o" class="clip scene" data-start="37.45" data-duration="6.95" data-track-index="2">
+        <div class="bigmark"><i class="ic" data-i="bookmark" style="width: 100%; height: 100%"></i></div>
+        <div class="recap">
+          <span class="rc" style="--c: var(--ok)"><i class="ic" data-i="lock"></i>HTTPS</span>
+          <span class="rc" style="--c: var(--c-cli)"><i class="ic" data-i="shield-check"></i>TLS</span>
+          <span class="rc" style="--c: #b45309"><i class="ic" data-i="file-badge"></i>Certificate</span>
+        </div>
+        <div class="card link" style="top: 760px">
+          <div class="end th"><i class="ic" data-i="laptop" style="color: var(--c-cli)"></i>ต้นทาง</div>
+          <div class="end th"><i class="ic" data-i="server" style="color: var(--c-srv)"></i>ปลายทาง</div>
+        </div>
+        <svg class="wires"><path d="M285,831 L725,831"/></svg>
+        <div class="pkt lk go" style="left: 545px; top: 799px"><i class="ic" data-i="lock"></i>ข้อมูล</div>
+        <i class="ic mk ok guard" data-i="shield-check" style="left: 690px; top: 742px"></i>
+      </div>
+
+      <!-- spoken subtitle, 1–2 words at a time (data: voice.json → chunks) -->
+      <div id="subs" class="clip" data-start="0" data-duration="44.4" data-track-index="8" data-layout-allow-overlap></div>
+      <canvas id="char" class="clip" data-start="0" data-duration="44.4" data-track-index="3"></canvas>
+      <div id="watermark" class="clip" data-start="0" data-duration="44.4" data-track-index="4">@p.the.dev</div>
+
+      <audio id="voice" src="voice.mp3" data-start="0" data-duration="42.88" data-track-index="9" data-volume="1"></audio>
+      <!--SFX:start-->
+      <audio id="sfx-001-pop" src="shared/sfx/pop.wav" data-start="0.58" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-002-key" src="shared/sfx/key.wav" data-start="2.37" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-003-key" src="shared/sfx/key.wav" data-start="2.49" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-004-key" src="shared/sfx/key.wav" data-start="2.61" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-005-key" src="shared/sfx/key.wav" data-start="2.73" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-006-pop" src="shared/sfx/pop.wav" data-start="2.88" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-007-pop" src="shared/sfx/pop.wav" data-start="3.59" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-008-pop" src="shared/sfx/pop.wav" data-start="4.8" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-009-whoosh" src="shared/sfx/whoosh.wav" data-start="6.2" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-010-ding" src="shared/sfx/ding.wav" data-start="8.34" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-011-whoosh" src="shared/sfx/whoosh.wav" data-start="9.45" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-012-pop" src="shared/sfx/pop.wav" data-start="10.4" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-013-pop" src="shared/sfx/pop.wav" data-start="11.4" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-014-tick" src="shared/sfx/tick.wav" data-start="12.51" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-015-tick" src="shared/sfx/tick.wav" data-start="13.29" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-016-buzz" src="shared/sfx/buzz.wav" data-start="14.72" data-duration="0.4" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-017-whoosh" src="shared/sfx/whoosh.wav" data-start="16.07" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-018-pop" src="shared/sfx/pop.wav" data-start="17.11" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-019-pop" src="shared/sfx/pop.wav" data-start="19.28" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-020-tick" src="shared/sfx/tick.wav" data-start="20.3" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-021-pop" src="shared/sfx/pop.wav" data-start="21.32" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-022-pop" src="shared/sfx/pop.wav" data-start="21.98" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-023-buzz" src="shared/sfx/buzz.wav" data-start="22.7" data-duration="0.4" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-024-pop" src="shared/sfx/pop.wav" data-start="23.31" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-025-whoosh" src="shared/sfx/whoosh.wav" data-start="24.87" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-026-pop" src="shared/sfx/pop.wav" data-start="25.8" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-027-pop" src="shared/sfx/pop.wav" data-start="26.39" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-028-pop" src="shared/sfx/pop.wav" data-start="28.07" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-029-ding" src="shared/sfx/ding.wav" data-start="29.04" data-duration="0.6" data-volume="0.45" data-track-index="6"></audio>
+      <audio id="sfx-030-whoosh" src="shared/sfx/whoosh.wav" data-start="29.28" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-031-pop" src="shared/sfx/pop.wav" data-start="31.07" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-032-pop" src="shared/sfx/pop.wav" data-start="32.07" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-033-ding" src="shared/sfx/ding.wav" data-start="32.98" data-duration="0.6" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="sfx-034-pop" src="shared/sfx/pop.wav" data-start="35.15" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-035-whoosh" src="shared/sfx/whoosh.wav" data-start="37.05" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-036-sparkle" src="shared/sfx/sparkle.wav" data-start="37.7" data-duration="0.8" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-037-tick" src="shared/sfx/tick.wav" data-start="38" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-038-tick" src="shared/sfx/tick.wav" data-start="38.25" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-039-tick" src="shared/sfx/tick.wav" data-start="38.5" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-040-pop" src="shared/sfx/pop.wav" data-start="38.94" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-041-pop" src="shared/sfx/pop.wav" data-start="40.43" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-042-tick" src="shared/sfx/tick.wav" data-start="40.82" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-043-ding" src="shared/sfx/ding.wav" data-start="41.82" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <!--SFX:end-->
+    </div>
+
+    <script src="shared/runtime/motion.js"></script>
+    <script>
+      // inline Lucide icons: filled before the timeline is built
+      const ICON = {"user":"<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" /> <circle cx=\"12\" cy=\"7\" r=\"4\" />","key-round":"<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\" /> <circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />","laptop":"<path d=\"M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16\" />","server":"<rect width=\"20\" height=\"8\" x=\"2\" y=\"2\" rx=\"2\" ry=\"2\" /> <rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\" ry=\"2\" /> <line x1=\"6\" x2=\"6.01\" y1=\"6\" y2=\"6\" /> <line x1=\"6\" x2=\"6.01\" y1=\"18\" y2=\"18\" />","globe":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\" /> <path d=\"M2 12h20\" />","shield-question":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /> <path d=\"M9.1 9a3 3 0 0 1 5.82 1c0 2-3 3-3 3\" /> <path d=\"M12 17h.01\" />","lightbulb":"<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" /> <path d=\"M9 18h6\" /> <path d=\"M10 22h4\" />","lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />","file-text":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\" /> <path d=\"M14 2v4a2 2 0 0 0 2 2h4\" /> <path d=\"M10 9H8\" /> <path d=\"M16 13H8\" /> <path d=\"M16 17H8\" />","lock-open":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /> <path d=\"M7 11V7a5 5 0 0 1 9.9-1\" />","shield-check":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /> <path d=\"m9 12 2 2 4-4\" />","eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />","eye-off":"<path d=\"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49\" /> <path d=\"M14.084 14.158a3 3 0 0 1-4.242-4.242\" /> <path d=\"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\" /> <path d=\"m2 2 20 20\" />","file-badge":"<path d=\"M12 22h6a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v3\" /> <path d=\"M14 2v4a2 2 0 0 0 2 2h4\" /> <path d=\"M5 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z\" /> <path d=\"M7 16.5 8 22l-3-1-3 1 1-5.5\" />","badge-check":"<path d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z\" /> <path d=\"m9 12 2 2 4-4\" />","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m9 12 2 2 4-4\" />","bookmark":"<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\" />"};
+      document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[el.dataset.i]}</svg>`));
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      const m = HFMotion(tl);
+      const S = (id, q) => q.split(",").map((x) => `#${id} ${x.trim()}`).join(", ");
+      const pop = (q, at, extra = {}) => tl.from(q, { scale: 0, opacity: 0, duration: 0.35, ease: "back.out(2)", ...extra }, at);
+      const ribbon = (id, at) => tl.from(S(id, ".ribbon"), { y: -30, opacity: 0, duration: 0.4, ease: "back.out(1.6)" }, at);
+      const fadeIn = (q, at) => tl.from(q, { opacity: 0, y: 16, duration: 0.4 }, at);
+      // the link card pops and its wire fades in with it (the wire is a separate svg)
+      const link = (id, at) => { pop(S(id, ".link"), at, { scale: 0.8 }); tl.from(S(id, ".wires"), { opacity: 0, duration: 0.3 }, at); };
+      // a scene's content lifts out just before its cut (the whoosh)
+      const out = (id, at) => tl.to(`#${id} > *`, { opacity: 0, y: -24, duration: 0.35, ease: "power2.in" }, at);
+      // every cue is a voice time (voice.json chunks snapped to the silencedetect pauses)
+
+      // hook: the title is the cover (frame 0); "Login" → the form, "รหัสผ่าน" → dots typed, "เดินทาง" → the key leaves,
+      // "Internet" → the globe on the wire, "Server" → it lands, "ปลอดภัย…ได้ยังไง" → the question mark
+      pop(S("s1", ".login"), 0.58, { scale: 0.8 });
+      tl.fromTo(S("s1", ".dots"), { width: 0 }, { width: 200, duration: 0.5, ease: "steps(8)" }, 2.37);
+      tl.to(S("s1", ".go"), { scale: 0.92, duration: 0.12, yoyo: true, repeat: 1 }, 2.88);
+      link("s1", 2.88);
+      tl.fromTo(S("s1", ".pw"), { opacity: 0 }, { opacity: 1, duration: 0.2 }, 3.05);
+      pop(S("s1", ".net"), 3.59, { rotation: -90 });
+      // the key stops at x 640, short of the Server end (735)
+      tl.to(S("s1", ".pw"), { x: 355, duration: 1.0, ease: "power2.inOut" }, 3.59);
+      pop(S("s1", ".safe"), 4.8, { rotation: -60 });
+      m.shake(S("s1", ".safe"), 5.57);
+      out("s1", 6.2);
+
+      // answer: "HTTPS" → the big lock card
+      ribbon("a", 7.19);
+      pop(S("a", ".hero"), 8.34, { scale: 0.6 });
+      tl.to(S("a", ".hero .ic"), { scale: 1.15, duration: 0.2, yoyo: true, repeat: 1, ease: "sine.out" }, 9.18);
+      out("a", 9.45);
+
+      // HTTP: "ข้อมูล" → the data packet, "Client"/"Server" → the ends pulse, "ไม่ได้เข้ารหัส" → open lock + sticker
+      ribbon("h", 10.15);
+      link("h", 10.4);
+      fadeIn(S("h", ".desc"), 10.63);
+      tl.fromTo(S("h", ".dt"), { x: -130, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease: "power2.out" }, 11.4);
+      tl.to(S("h", ".cli"), { scale: 1.15, duration: 0.2, yoyo: true, repeat: 1 }, 12.51);
+      tl.to(S("h", ".srv"), { scale: 1.15, duration: 0.2, yoyo: true, repeat: 1 }, 13.29);
+      pop(S("h", ".open"), 14.72, { rotation: -60 });
+      pop(S("h", ".nocrypt"), 14.72, { rotation: -12 });
+      out("h", 16.07);
+
+      // HTTPS: "TLS" → the packet locks, "สื่อสาร" → it goes on, "คนอื่น" → an eye, "อ่าน" → blocked
+      ribbon("s", 16.74);
+      link("s", 17.11);
+      tl.fromTo(S("s", ".dt"), { x: -130, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "power2.out" }, 17.3);
+      fadeIn(S("s", ".desc"), 18.28);
+      tl.fromTo(S("s", ".lk"), { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 19.28);
+      tl.to(S("s", ".dt"), { opacity: 0, duration: 0.2 }, 19.28);
+      tl.to(S("s", ".lk"), { x: 120, duration: 0.6, ease: "power2.inOut" }, 20.3);
+      pop(S("s", ".shield"), 21.32, { rotation: -60 });
+      pop(S("s", ".spy"), 21.98, { rotation: -30 });
+      tl.fromTo(S("s", ".spy-x"), { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 22.7);
+      m.shake(S("s", ".spy-x"), 23.0);
+      pop(S("s", ".guard"), 23.31, { rotation: -12 });
+      out("s", 24.87);
+
+      // Certificate: card on "Certificate", the tie on "ยืนยันตัวตน", check on "Server"
+      ribbon("c", 25.56);
+      pop(S("c", ".l"), 25.8, { scale: 0.7 });
+      pop(S("c", ".r"), 26.39, { scale: 0.7 });
+      fadeIn(S("c", ".desc"), 27.59);
+      pop(S("c", ".tie"), 28.07, { rotation: -90 });
+      pop(S("c", ".who"), 29.04, { rotation: -60 });
+      out("c", 29.28);
+
+      // not just a lock: "Browser" window, "กุญแจ" → the lock in the address bar, "พื้นฐาน" → the second sticker
+      ribbon("w", 30.34);
+      pop(S("w", ".win"), 31.07, { scale: 0.8 });
+      pop(S("w", ".onlylock"), 32.07, { rotation: -12 });
+      pop(S("w", ".addr .lock"), 32.98, { rotation: -60 });
+      pop(S("w", ".base"), 35.15, { rotation: 12 });
+      out("w", 37.05);
+
+      // outro: data leaves the source, "ปกป้อง" → shield, "ปลายทาง" → it arrives
+      tl.fromTo(S("o", ".bigmark"), { scale: 0, rotation: -25 }, { scale: 1, rotation: -6, duration: 0.5, ease: "back.out(2)" }, 37.7);
+      tl.to(S("o", ".bigmark"), { scale: 1.1, duration: 0.3, yoyo: true, repeat: 3, ease: "sine.inOut" }, 38.3);
+      tl.from(S("o", ".rc"), { y: 30, opacity: 0, duration: 0.35, stagger: 0.25, ease: "back.out(1.8)" }, 38.0);
+      link("o", 38.94);
+      // the packet waits at the source end (x 285), then crosses to left 545 (its right edge stops at 725, short of the far end)
+      tl.fromTo(S("o", ".go"), { x: -260, opacity: 0 }, { x: -260, opacity: 1, duration: 0.3 }, 39.2);
+      pop(S("o", ".guard"), 40.43, { rotation: -60 });
+      tl.fromTo(S("o", ".guard"), { x: -260 }, { x: 0, duration: 1.0, ease: "power2.inOut" }, 40.82);
+      tl.to(S("o", ".go"), { x: 0, duration: 1.0, ease: "power2.inOut" }, 40.82);
+
+      // subtitles: each chunk shows from its start until the next chunk starts
+      const SUBS = [{"start":0.05,"text":"เวลาเรา"},{"start":0.58,"text":"Login"},{"start":0.96,"text":"เข้าเว็บไซต์"},{"start":2.37,"text":"รหัสผ่าน"},{"start":2.88,"text":"เดินทางผ่าน"},{"start":3.59,"text":"Internet"},{"start":4.1,"text":"ไปยัง"},{"start":4.42,"text":"Server"},{"start":4.8,"text":"อย่างปลอดภัย"},{"start":5.57,"text":"ได้ยังไง"},{"start":7.19,"text":"คำตอบหนึ่ง"},{"start":8.07,"text":"คือ"},{"start":8.34,"text":"HTTPS"},{"start":9.18,"text":"ครับ"},{"start":10.15,"text":"HTTP"},{"start":10.63,"text":"ใช้รับส่ง"},{"start":11.4,"text":"ข้อมูล"},{"start":11.92,"text":"ระหว่าง"},{"start":12.51,"text":"Client"},{"start":13.03,"text":"กับ"},{"start":13.29,"text":"Server"},{"start":14.23,"text":"แต่ไม่ได้"},{"start":14.72,"text":"เข้ารหัส"},{"start":15.16,"text":"ข้อมูลด้วย"},{"start":15.71,"text":"ตัวมันเอง"},{"start":16.74,"text":"ส่วน"},{"start":17.11,"text":"HTTPS"},{"start":18.02,"text":"ใช้"},{"start":18.28,"text":"TLS"},{"start":18.82,"text":"เพื่อ"},{"start":19.28,"text":"เข้ารหัสการ"},{"start":20.3,"text":"สื่อสาร"},{"start":21.32,"text":"ช่วยป้องกัน"},{"start":21.98,"text":"ไม่ให้คนอื่น"},{"start":22.7,"text":"อ่านข้อมูล"},{"start":23.31,"text":"ที่ส่งผ่าน"},{"start":23.91,"text":"เครือข่ายได้"},{"start":24.63,"text":"ง่าย ๆ"},{"start":25.56,"text":"อีกส่วนสำคัญคือ"},{"start":26.39,"text":"Certificate"},{"start":27.59,"text":"ที่ช่วย"},{"start":28.07,"text":"ยืนยันตัวตน"},{"start":28.84,"text":"ของ Server"},{"start":29.9,"text":"ดังนั้น"},{"start":30.34,"text":"HTTPS"},{"start":31.07,"text":"ไม่ได้มีไว้"},{"start":32.07,"text":"แค่แสดงรูป"},{"start":32.98,"text":"กุญแจบน"},{"start":33.62,"text":"Browser"},{"start":34.7,"text":"แต่เป็น"},{"start":35.15,"text":"พื้นฐานสำคัญ"},{"start":35.91,"text":"ของความ"},{"start":36.36,"text":"ปลอดภัยบน"},{"start":36.93,"text":"เว็บ"},{"start":37.7,"text":"เพราะข้อมูล"},{"start":38.35,"text":"ที่ส่งผ่าน"},{"start":38.94,"text":"Network"},{"start":39.64,"text":"ควรได้รับการ"},{"start":40.43,"text":"ปกป้อง"},{"start":40.82,"text":"ตั้งแต่"},{"start":41.28,"text":"ต้นทางถึง"},{"start":41.88,"text":"ปลายทางครับ"}];
+      const subs = document.getElementById("subs");
+      let shown = -1;
+      const showSubs = (t) => {
+        let i = -1;
+        for (let k = 0; k < SUBS.length && SUBS[k].start <= t; k++) i = k;
+        if (t >= 42.8) i = -1;
+        if (i !== shown) {
+          shown = i;
+          subs.innerHTML = i < 0 ? "" : `<div class="sl"><p>${SUBS[i].text}</p></div>`;
+          // one line only (wrapping cuts Thai words): a long chunk shrinks to the desk width, never below 36 px
+          const p = subs.querySelector("p");
+          if (p && p.scrollWidth > 490) p.style.fontSize = Math.max(36, (60 * 490) / p.scrollWidth) + "px";
+        }
+        // each chunk pops in over 0.18 s, from the seek time so every frame renders the same
+        const sl = subs.querySelector(".sl");
+        if (!sl) return;
+        const e = 1 - Math.pow(1 - Math.min(Math.max((t - SUBS[i].start) / 0.18, 0), 1), 3);
+        sl.style.opacity = e;
+        sl.style.transform = `translateY(${(1 - e) * 16}px) scale(${0.92 + 0.08 * e})`;
+      };
+      window.addEventListener("hf-seek", (e) => showSubs(e.detail.time));
+      showSubs(window.__hfThreeTime || 0);
+
+      tl.set({}, {}, 44.4);
+    </script>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.2/+esm";
+      import { buildCharacter } from "./shared/character/character.js";
+      import { animateCharacter } from "./shared/character/driver.js";
+      import { buildProp } from "./shared/character/studio.js";
+
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("char"), antialias: true, alpha: true });
+      renderer.setSize(1080, 1920, false);
+      renderer.setPixelRatio(1);
+      const scene = new THREE.Scene();
+      // orthographic in frame pixels: x right, y up (so screen y = -world y)
+      const camera = new THREE.OrthographicCamera(0, 1080, 0, -1920, -2000, 2000);
+      camera.position.z = 1000;
+      scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+      sun.position.set(3, 5, 7);
+      scene.add(sun);
+
+      // seated host at the mic desk, computer desk on the left, server rack on the right (LAYOUT-RULES 10.3)
+      const FLOOR = 1520, SIDE = 1580, S = 115, X = 540;
+      const props = [["desk", 120, 95, 0.35, SIDE], ["rack", 940, 85, -0.35, SIDE], ["micdesk", X, S, 0, FLOOR]].map(([name, x, s, yaw, floor]) => {
+        const p = buildProp(THREE, name, { yaw });
+        p.root.position.set(x, -floor, 0);
+        p.root.scale.setScalar(s);
+        scene.add(p.root);
+        return p;
+      });
+      const me = buildCharacter(THREE, "overalls"); // one outfit per clip
+      me.setSeated(0.3);
+      scene.add(me.root);
+
+      // pointer comes out on its own while pointing (hostProp), hands back on the desk otherwise
+      const poseKeys = [
+        [0, "deskTalk"], [0.2, "deskTalk"], [0.6, "think"], [6.2, "think"], [6.6, "pointUp"],
+        [37.05, "pointUp"], [37.45, "deskTalk"], [42.4, "deskTalk"], [42.8, "thumb"], [44.4, "thumb"],
+      ];
+      const placeKeys = [[0, [X, FLOOR - 0.35 * S, S]], [44.4, [X, FLOOR - 0.35 * S, S]]];
+      // pauses in the voiceover (ffmpeg silencedetect): the mouth only moves outside these
+      const quiet = [[1.86, 2.37], [6.08, 7.19], [9.53, 10.15], [13.8, 14.23], [16.2, 16.74], [20.95, 21.32], [24.99, 25.56],
+        [29.46, 29.9], [34.26, 34.7], [37.19, 37.7], [39.35, 39.64]];
+      const blinks = [1.2, 6.4, 11.5, 16.9, 22.0, 27.5, 32.8, 38.0, 43.2];
+
+      const pose = animateCharacter(me, {
+        poseKeys, placeKeys, quiet, talk: [0.05, 42.6], end: 44.4, blinks, hostProp: true,
+        nods: [[8.3, 8.9], [37.8, 38.3]], grinFrom: 42.6,
+      });
+      function renderAt(t) {
+        pose(t);
+        for (const p of props) p.update(t);
+        renderer.render(scene, camera);
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(window.__hfThreeTime || 0);
+    </script>
+  </body>
+</html>

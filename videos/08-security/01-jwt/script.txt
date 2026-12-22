@@ -1,0 +1,51 @@
+[curious] เคยสงสัยไหมว่า... ทำไมเรา Login เข้าเว็บครั้งเดียว แล้วเปลี่ยนหน้าไปกี่ครั้ง ระบบก็ยังจำเราได้?
+
+[pause]
+
+[questioning] ทั้งที่ HTTP เป็น Stateless Protocol... แล้วเว็บรู้ได้ยังไงว่าเรา Login แล้ว?
+
+[pause]
+
+[explaining] คำตอบคือ Authentication Session ครับ
+
+[pause]
+
+[explaining] วิธีแรกคือ Session
+
+[steady] เมื่อเรา Login สำเร็จ Server จะสร้าง Session เก็บสถานะการ Login ไว้ แล้วส่ง Session ID กลับมาให้ Browser ผ่าน Cookie
+
+[pause]
+
+[explaining] ครั้งต่อไปที่เราเรียก API Browser ก็จะส่ง Cookie กลับไปด้วย ทำให้ Server รู้ว่า Request นี้เป็นของใคร
+
+[pause]
+
+[questioning] แล้ว JWT ล่ะ... ต่างกันยังไง?
+
+[pause]
+
+[explaining] JWT หรือ JSON Web Token จะเก็บข้อมูลบางอย่างไว้ใน Token พร้อมลายเซ็นดิจิทัลที่ใช้ตรวจสอบความถูกต้อง
+
+[steady] Server สามารถตรวจสอบ Token ได้โดยไม่จำเป็นต้องค้น Session ในฐานข้อมูลทุกครั้ง
+
+[pause]
+
+[serious] แต่จำไว้นะครับ JWT ไม่ได้แปลว่าปลอดภัยกว่า Session เสมอไป และข้อมูลใน JWT แบบทั่วไปไม่ได้ถูกเข้ารหัสโดยอัตโนมัติ ใครมี Token ก็อาจอ่าน Payload ได้
+
+[pause]
+
+[confident] Session เหมาะกับระบบที่ต้องการควบคุมสถานะจากฝั่ง Server ส่วน JWT มักเหมาะกับระบบ API ที่ต้องการใช้ Token ในการยืนยันตัวตน
+
+[pause]
+
+[clear] สรุปง่าย ๆ
+
+Session ใช้ ID อ้างอิงสถานะที่ Server เก็บไว้
+
+JWT ใช้ Token ที่มีข้อมูลและลายเซ็นสำหรับตรวจสอบ
+
+[pause]
+
+[serious] แต่ไม่ว่าจะเลือกแบบไหน อย่าลืมเรื่อง Cookie ที่ปลอดภัย การหมดอายุของ Token และการ Logout ด้วยครับ
+
+[confident] เพราะ Authentication ที่ดี ไม่ใช่แค่ Login ได้... แต่ต้องควบคุมสิทธิ์ได้อย่างปลอดภัยด้วย

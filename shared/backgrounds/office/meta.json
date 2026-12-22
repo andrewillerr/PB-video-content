@@ -1,0 +1,8 @@
+{
+  "id": "office",
+  "name": "ออฟฟิศเบลอ",
+  "fits": "เรื่องทั่วไป, ทำงานเป็นทีม, Git",
+  "tone": "light",
+  "file": "office.svg",
+  "usage": "#bg { background: url(\"shared/backgrounds/office/office.svg\") center / cover; }"
+}

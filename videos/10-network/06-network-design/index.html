@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <title>Network Design</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="shared/runtime/theme.css">
+    <style>
+      @font-face { font-family: "Prompt"; font-weight: 400; src: url("shared/fonts/prompt-thai-400-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 600; src: url("shared/fonts/prompt-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 700; src: url("shared/fonts/prompt-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      :root {
+        --hand: "Mali", sans-serif; --sans: "Prompt", sans-serif; --mono: "JetBrains Mono", monospace;
+        --ink: #1d2433; --yellow: #ffd84d; --navy: #16213a;
+        --accent: #ea580c; --bad: #dc2626; --ok: #16a34a; --soft: #e2e8f0;
+        --c-cli: #2563eb; --c-srv: #7c3aed; --c-net: #0891b2;
+      }
+      #root, html, body { background: #0b1220; }
+      #bg { background: url("shared/backgrounds/server-room/server-room.svg") center / cover; }
+      #char { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 3; }
+      #watermark { color: #f1f2ff; }
+      .scene { z-index: 4; color: #fff; }
+
+      .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* inline Lucide icons */
+      .ic { display: block; }
+      .wires { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; pointer-events: none; z-index: 1; }
+      .wires path { stroke: #94a3b8; stroke-width: 6; stroke-dasharray: 14 12; fill: none; }
+
+      /* header, centred (LAYOUT-RULES 10.7) */
+      .ribbon { position: absolute; left: 90px; right: 90px; top: 300px; display: flex; justify-content: center; align-items: center; gap: 18px; color: #fff; font-family: var(--sans); font-weight: 700; font-size: 64px; letter-spacing: -1px; line-height: 1.15; white-space: nowrap; }
+      .ribbon .ic { width: 60px; height: 60px; flex: none; color: var(--accent); }
+      .desc { position: absolute; left: 90px; right: 90px; top: 435px; text-align: center; font-family: var(--hand); font-weight: 700; font-size: 34px; line-height: 1.4; color: var(--soft); white-space: nowrap; }
+      .cover { position: absolute; left: 90px; right: 90px; top: 300px; text-align: center; font-family: var(--sans); font-weight: 700; font-size: 74px; line-height: 1.15; letter-spacing: -2px; color: #fff; }
+      .cover em { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; color: var(--accent); letter-spacing: 0; }
+
+      /* print style cards and stickers */
+      .card, .sticker, .bigmark { --fill: #fff; position: absolute; z-index: 2; border: 4px solid var(--ink); border-radius: 28px; background: var(--fill); color: var(--ink); }
+      .sticker { --fill: var(--yellow); display: flex; align-items: center; gap: 16px; padding: 16px 30px; border-radius: 22px; font-family: var(--hand); font-weight: 700; font-size: 36px; line-height: 1.3; transform: rotate(-2deg); white-space: nowrap; }
+      .sticker .ic { width: 48px; height: 48px; flex: none; }
+      .sticker.bad { --fill: #fee2e2; border-color: var(--bad); color: #991b1b; }
+      .sticker.bad .ic { color: var(--bad); }
+      .sticker.ok { --fill: #dcfce7; border-color: var(--ok); color: #166534; }
+      .sticker.ok .ic { color: var(--ok); }
+      .orb { position: absolute; z-index: 5; width: 96px; height: 96px; border-radius: 50%; padding: 14px; color: var(--ink); background: var(--yellow); border: 4px solid var(--ink); }
+
+      /* Scene 1: Hook */
+      .hook-card { display: flex; flex-direction: column; gap: 16px; padding: 22px 24px; }
+      .hook-head { display: flex; align-items: center; gap: 12px; font-family: var(--sans); font-weight: 700; font-size: 32px; border-bottom: 3px solid #e2e8f0; padding-bottom: 10px; }
+      .hook-head.ok { color: var(--ok); }
+      .hook-head.bad { color: var(--bad); }
+      .hook-head .ic { width: 40px; height: 40px; flex: none; }
+      .hook-body { display: flex; flex-direction: column; gap: 12px; font-family: var(--sans); font-size: 26px; }
+      .hook-body .dev-row, .hook-body .net-row { display: flex; align-items: center; gap: 12px; color: #1e293b; }
+      .hook-body .dev-row.bad, .hook-body .net-row.bad { color: #991b1b; }
+      .hook-body .ic { width: 34px; height: 34px; flex: none; color: var(--c-cli); }
+      .hook-body .dev-row.bad .ic, .hook-body .net-row.bad .ic { color: var(--bad); }
+      .hook-body .tag-ok { display: inline-block; padding: 6px 12px; border-radius: 12px; background: #dcfce7; color: #166534; font-weight: 700; font-size: 24px; align-self: flex-start; }
+      .hook-body .tag-bad { display: inline-block; padding: 6px 12px; border-radius: 12px; background: #fee2e2; color: #991b1b; font-weight: 700; font-size: 24px; align-self: flex-start; }
+
+      /* Row Cards (Scenes 2, 5, 6) */
+      .row-card, .doc-card { display: flex; align-items: center; gap: 24px; padding: 18px 28px; }
+      .row-card .ic.main, .doc-card .ic.main { width: 64px; height: 64px; flex: none; }
+      .row-card .col, .doc-card .col { display: flex; flex-direction: column; gap: 4px; }
+      .row-card b, .doc-card b { font-family: var(--sans); font-size: 34px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+      .row-card span, .doc-card span { font-family: var(--hand); font-size: 28px; color: #334155; line-height: 1.3; white-space: nowrap; }
+
+      /* Scene 3: Pillars */
+      .pillar { display: flex; align-items: center; gap: 24px; padding: 18px 28px; }
+      .pillar .ic { width: 68px; height: 68px; flex: none; }
+      .pillar .col { display: flex; flex-direction: column; gap: 4px; }
+      .pillar b { font-family: var(--sans); font-size: 34px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+      .pillar span { font-family: var(--hand); font-size: 28px; color: #334155; line-height: 1.3; white-space: nowrap; }
+
+      /* Scene 4: 3 Layers Architecture */
+      .layer-card { display: flex; align-items: center; gap: 24px; padding: 18px 26px; }
+      .layer-badge { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 170px; height: 95px; border-radius: 18px; border: 3px solid var(--ink); color: #fff; font-family: var(--sans); font-weight: 700; font-size: 28px; flex: none; text-align: center; }
+      .layer-badge .ic { width: 38px; height: 38px; }
+      .layer-badge.core-bg { background: #7c3aed; }
+      .layer-badge.dist-bg { background: #2563eb; }
+      .layer-badge.acc-bg { background: #ea580c; }
+      .layer-info { display: flex; flex-direction: column; gap: 4px; }
+      .layer-info b { font-family: var(--sans); font-size: 32px; font-weight: 700; color: var(--ink); line-height: 1.2; white-space: nowrap; }
+      .layer-info span { font-family: var(--hand); font-size: 26px; color: #334155; line-height: 1.3; white-space: nowrap; }
+
+      /* Scene 7: Outro */
+      .bigmark { --fill: var(--yellow); border-radius: 56px; }
+      .recap .rc { display: flex; align-items: center; gap: 10px; padding: 10px 20px; border-radius: 20px; background: #fff; border: 4px solid var(--c); color: var(--c); font-family: var(--hand); font-weight: 700; font-size: 32px; white-space: nowrap; }
+      .recap .rc .ic { width: 36px; height: 36px; }
+
+      /* spoken subtitle at the desk (y < 1420) */
+      #subs { z-index: 5; pointer-events: none; }
+      #subs .sl { position: absolute; left: 295px; width: 490px; bottom: 465px; display: flex; justify-content: center; }
+      #subs .sl p { font-family: var(--sans); font-weight: 700; font-size: 60px; line-height: 1.2; text-align: center; white-space: nowrap; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-fps="60" data-start="0" data-duration="67.4" data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="67.4" data-track-index="0"></div>
+
+      <!-- Scene 1: Hook (0 - 5.7s) -->
+      <div id="s1" class="clip scene" data-start="0" data-duration="5.7" data-track-index="2">
+        <h1 class="cover">ทำไมต้องออกแบบ<br><em>Network</em> เผื่ออนาคต?</h1>
+        <div class="card hook-card today-box" style="left: 100px; top: 510px; width: 420px; height: 310px">
+          <div class="hook-head ok"><i class="ic" data-i="circle-check"></i>วันนี้: ใช้งานได้</div>
+          <div class="hook-body">
+            <div class="dev-row"><i class="ic" data-i="laptop"></i><i class="ic" data-i="smartphone"></i><span>เครื่องน้อย ใช้งานชิล</span></div>
+            <div class="net-row"><i class="ic" data-i="router"></i><span>Router เครื่องเดียว</span></div>
+            <div class="tag-ok">ทราฟฟิกน้อย ไม่ติดขัด</div>
+          </div>
+        </div>
+        <div class="card hook-card future-box" style="left: 560px; top: 510px; width: 420px; height: 310px">
+          <div class="hook-head bad"><i class="ic" data-i="triangle-alert"></i>อนาคต: เติบโต 10x</div>
+          <div class="hook-body">
+            <div class="dev-row bad"><i class="ic" data-i="users"></i><i class="ic" data-i="boxes"></i><span>คนและแอปพุ่งสูง</span></div>
+            <div class="net-row bad"><i class="ic" data-i="activity"></i><span>Traffic มหาศาล</span></div>
+            <div class="tag-bad">เกิดคอขวด ระบบล่ม!</div>
+          </div>
+        </div>
+        <div class="sticker bad ask-stk" style="left: 230px; top: 860px">
+          <i class="ic" data-i="triangle-alert"></i>ไม่ใช่แค่ทำให้ใช้งานได้วันนี้!
+        </div>
+      </div>
+
+      <!-- Scene 2: Network ที่ดีต้องรองรับการเติบโต (5.7 - 14.3s) -->
+      <div id="s2" class="clip scene" data-start="5.7" data-duration="8.6" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="trending-up"></i>Network ที่ดีต้องรองรับการเติบโต</div>
+        <div class="desc">ขยายตัวได้ โดยไม่ต้องรื้อระบบใหม่ทั้งหมด</div>
+        <div class="card row-card r1" style="left: 120px; top: 530px; width: 840px; height: 115px">
+          <i class="ic main" data-i="users" style="color: var(--c-cli)"></i>
+          <div class="col">
+            <b>จำนวนผู้ใช้งาน (Users)</b>
+            <span>รองรับคนและอุปกรณ์ที่เพิ่มขึ้นต่อเนื่อง</span>
+          </div>
+        </div>
+        <div class="card row-card r2" style="left: 120px; top: 670px; width: 840px; height: 115px">
+          <i class="ic main" data-i="activity" style="color: var(--accent)"></i>
+          <div class="col">
+            <b>ปริมาณ Traffic และข้อมูล</b>
+            <span>รับส่งข้อมูลมหาศาลได้อย่างลื่นไหล</span>
+          </div>
+        </div>
+        <div class="card row-card r3" style="left: 120px; top: 810px; width: 840px; height: 115px">
+          <i class="ic main" data-i="boxes" style="color: var(--c-srv)"></i>
+          <div class="col">
+            <b>บริการใหม่ ๆ (Services)</b>
+            <span>เชื่อมต่อ Cloud และระบบใหม่ได้ทันที</span>
+          </div>
+        </div>
+        <div class="sticker ok s2-stk" style="left: 170px; top: 960px">
+          <i class="ic" data-i="circle-check"></i>รองรับการเติบโต โดยไม่ต้องรื้อระบบใหม่!
+        </div>
+      </div>
+
+      <!-- Scene 3: 3 เสาหลักของการออกแบบ (14.3 - 23.5s) -->
+      <div id="s3" class="clip scene" data-start="14.3" data-duration="9.2" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="shield-check"></i>3 เสาหลักของการออกแบบ</div>
+        <div class="desc">หัวใจสำคัญที่ระบบระดับองค์กรต้องมี</div>
+        <div class="card pillar p1" style="left: 120px; top: 530px; width: 840px; height: 125px">
+          <i class="ic" data-i="maximize-2" style="color: var(--c-cli)"></i>
+          <div class="col">
+            <b>1. Scalability (การขยายตัว)</b>
+            <span>เพิ่มขนาดและทรัพยากรได้แบบไร้รอยต่อ</span>
+          </div>
+        </div>
+        <div class="card pillar p2" style="left: 120px; top: 685px; width: 840px; height: 125px">
+          <i class="ic" data-i="zap" style="color: var(--ok)"></i>
+          <div class="col">
+            <b>2. High Availability (ความพร้อมใช้งาน)</b>
+            <span>ระบบเสถียร ไม่ล่ม 24/7 มีตัวสำรองตลอดเวลา</span>
+          </div>
+        </div>
+        <div class="card pillar p3" style="left: 120px; top: 840px; width: 840px; height: 125px">
+          <i class="ic" data-i="wrench" style="color: var(--accent)"></i>
+          <div class="col">
+            <b>3. Manageability (ดูแลง่าย)</b>
+            <span>มอนิเตอร์และแก้ไขปัญหาได้อย่างตรงจุด</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scene 4: สถาปัตยกรรม 3 Layers (23.5 - 37.0s) -->
+      <div id="s4" class="clip scene" data-start="23.5" data-duration="13.5" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="layers"></i>แบ่ง Network เป็น 3 Layers</div>
+        <div class="desc">Hierarchical Network Model มาตรฐานสากล</div>
+        <svg class="wires s4-w">
+          <path d="M210,645 L210,675"/>
+          <path d="M540,645 L540,675"/>
+          <path d="M870,645 L870,675"/>
+          <path d="M210,810 L210,840"/>
+          <path d="M540,810 L540,840"/>
+          <path d="M870,810 L870,840"/>
+        </svg>
+        <div class="card layer-card l-core" style="left: 120px; top: 510px; width: 840px; height: 135px">
+          <div class="layer-badge core-bg" data-layout-ignore><i class="ic" data-i="cpu"></i>Core</div>
+          <div class="layer-info">
+            <b>Core: ส่งต่อ Traffic ด้วยความเร็วสูงสุด</b>
+            <span>สวิตช์แกนหลัก วิ่งเร็ว ไร้คอขวด ไม่คัดกรองข้อมูล</span>
+          </div>
+        </div>
+        <div class="card layer-card l-dist" style="left: 120px; top: 675px; width: 840px; height: 135px">
+          <div class="layer-badge dist-bg" data-layout-ignore><i class="ic" data-i="route"></i>Distribution</div>
+          <div class="layer-info">
+            <b>Distribution: จัดการ Routing & Policy</b>
+            <span>คัดกรองข้อมูล, แบ่ง VLAN, คุม Firewall ข้ามกลุ่ม</span>
+          </div>
+        </div>
+        <div class="card layer-card l-acc" style="left: 120px; top: 840px; width: 840px; height: 135px">
+          <div class="layer-badge acc-bg" data-layout-ignore><i class="ic" data-i="network"></i>Access</div>
+          <div class="layer-info">
+            <b>Access: จุดเชื่อมต่ออุปกรณ์ผู้ใช้งาน</b>
+            <span>จุดต่อสาย LAN และ Wi-Fi สำหรับ PC, Laptop, มือถือ</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scene 5: 3 หลักการป้องกันจุดล้มเหลว (37.0 - 45.5s) -->
+      <div id="s5" class="clip scene" data-start="37.0" data-duration="8.5" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="layout-grid"></i>3 หัวใจป้องกันจุดล้มเหลว</div>
+        <div class="desc">เสริมความแข็งแกร่งและพร้อมรับอนาคต</div>
+        <div class="card row-card m-mod" style="left: 120px; top: 530px; width: 840px; height: 115px">
+          <i class="ic main" data-i="boxes" style="color: var(--c-cli)"></i>
+          <div class="col">
+            <b>Modular (ออกแบบแยกส่วน)</b>
+            <span>แบ่งโมดูลชัดเจน อัปเกรดเฉพาะจุดได้ง่าย</span>
+          </div>
+        </div>
+        <div class="card row-card m-red" style="left: 120px; top: 670px; width: 840px; height: 115px">
+          <i class="ic main" data-i="refresh-cw" style="color: var(--ok)"></i>
+          <div class="col">
+            <b>Redundancy (มีระบบสำรอง)</b>
+            <span>มีสายและอุปกรณ์สำรอง ไร้จุดตายเดี่ยว</span>
+          </div>
+        </div>
+        <div class="card row-card m-cap" style="left: 120px; top: 810px; width: 840px; height: 115px">
+          <i class="ic main" data-i="gauge" style="color: var(--accent)"></i>
+          <div class="col">
+            <b>Capacity Planning (วางแผนความจุ)</b>
+            <span>คำนวณ Bandwidth และพอร์ตสวิตช์ล่วงหน้า</span>
+          </div>
+        </div>
+        <div class="sticker bad spof-stk" style="left: 190px; top: 960px">
+          <i class="ic" data-i="shield-alert"></i>ป้องกันจุดล้มเหลวเดี่ยว (No Single Point of Failure)
+        </div>
+      </div>
+
+      <!-- Scene 6: Documentation (45.5 - 55.6s) -->
+      <div id="s6" class="clip scene" data-start="45.5" data-duration="10.1" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="file-text"></i>Documentation ห้ามมองข้าม</div>
+        <div class="desc">เอกสารสำคัญที่ต้องมีติดระบบไว้เสมอ</div>
+        <div class="card doc-card d-log" style="left: 120px; top: 530px; width: 840px; height: 115px">
+          <i class="ic main" data-i="network" style="color: var(--c-cli)"></i>
+          <div class="col">
+            <b>Logical Diagram</b>
+            <span>ผัง IP Address, Subnet, VLAN และเส้นทางข้อมูล</span>
+          </div>
+        </div>
+        <div class="card doc-card d-phy" style="left: 120px; top: 670px; width: 840px; height: 115px">
+          <i class="ic main" data-i="server" style="color: var(--c-srv)"></i>
+          <div class="col">
+            <b>Physical Diagram</b>
+            <span>ตำแหน่งตู้ Rack, พอร์ตจริง และสายเคเบิล</span>
+          </div>
+        </div>
+        <div class="card doc-card d-bom" style="left: 120px; top: 810px; width: 840px; height: 115px">
+          <i class="ic main" data-i="clipboard-list" style="color: var(--accent)"></i>
+          <div class="col">
+            <b>BOM (Bill of Materials)</b>
+            <span>รายการอุปกรณ์ สเปก รุ่น และ License ครบถ้วน</span>
+          </div>
+        </div>
+        <div class="sticker ok doc-stk" style="left: 175px; top: 960px">
+          <i class="ic" data-i="circle-check"></i>มีเอกสารครบ ดูแลและแก้ไขปัญหาได้ทันที!
+        </div>
+      </div>
+
+      <!-- Scene 7: Summary & Outro (55.6 - 67.4s) -->
+      <div id="s7" class="clip scene" data-start="55.6" data-duration="11.8" data-track-index="2">
+        <div class="bigmark orb" style="left: 415px; top: 290px; width: 250px; height: 250px; border-radius: 56px; padding: 38px;">
+          <i class="ic" data-i="network" style="width: 100%; height: 100%; color: var(--ink)"></i>
+        </div>
+        <div class="recap" style="position: absolute; left: 90px; right: 90px; top: 580px; display: flex; justify-content: center; align-items: center; gap: 16px;">
+          <div class="rc" style="--c: var(--ok)"><i class="ic" data-i="shield-check"></i>เสถียร</div>
+          <div class="rc" style="--c: var(--bad)"><i class="ic" data-i="lock"></i>ปลอดภัย</div>
+          <div class="rc" style="--c: var(--c-cli)"><i class="ic" data-i="trending-up"></i>ขยายได้</div>
+          <div class="rc" style="--c: var(--accent)"><i class="ic" data-i="wrench"></i>ดูแลง่าย</div>
+        </div>
+        <div class="card outro-card" style="left: 140px; top: 690px; width: 800px; height: 220px; padding: 24px 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center;">
+          <h3 style="font-family: var(--sans); font-size: 40px; font-weight: 700; color: var(--ink); line-height: 1.25;">
+            Network Design ที่ดี<br>
+            <span style="font-family: var(--hand); color: #334155; font-size: 32px; font-weight: 600;">ไม่ใช่แค่ใช้งานได้ในวันนี้<br>แต่ต้องเสถียรและดูแลได้ในระยะยาว</span>
+          </h3>
+        </div>
+        <div class="sticker ok final-stk" style="left: 280px; top: 950px">
+          <i class="ic" data-i="badge-check"></i>ออกแบบรอบคอบ สบายใจระยะยาว
+        </div>
+      </div>
+
+      <!-- Spoken Subtitles Container -->
+      <div id="subs" class="clip" data-start="0" data-duration="67.4" data-track-index="4"></div>
+
+      <!-- Character Canvas -->
+      <canvas id="char" width="1080" height="1920"></canvas>
+
+      <!-- Watermark -->
+      <div id="watermark" class="clip" data-start="0" data-duration="67.4" data-track-index="4">@p.the.dev</div>
+
+      <!-- Voice Track -->
+      <audio id="voice" src="voice.mp3" data-start="0" data-duration="65.88" data-has-audio="true" data-track-index="1"></audio>
+
+      <!--SFX:start-->
+      <audio id="sfx-001-pop" src="shared/sfx/pop.wav" data-start="0.5" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-002-pop" src="shared/sfx/pop.wav" data-start="1.8" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-003-pop" src="shared/sfx/pop.wav" data-start="3.3" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-004-ding" src="shared/sfx/ding.wav" data-start="3.84" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-005-tick" src="shared/sfx/tick.wav" data-start="4.14" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-006-whoosh" src="shared/sfx/whoosh.wav" data-start="5.3" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-007-pop" src="shared/sfx/pop.wav" data-start="6" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-008-pop" src="shared/sfx/pop.wav" data-start="7.8" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-009-tick" src="shared/sfx/tick.wav" data-start="8.8" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-010-pop" src="shared/sfx/pop.wav" data-start="10" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-011-pop" src="shared/sfx/pop.wav" data-start="11.1" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-012-pop" src="shared/sfx/pop.wav" data-start="12.3" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-013-ding" src="shared/sfx/ding.wav" data-start="12.9" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-014-whoosh" src="shared/sfx/whoosh.wav" data-start="13.9" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-015-pop" src="shared/sfx/pop.wav" data-start="14.8" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-016-pop" src="shared/sfx/pop.wav" data-start="17.08" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-017-tick" src="shared/sfx/tick.wav" data-start="18" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-018-pop" src="shared/sfx/pop.wav" data-start="19.75" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-019-pop" src="shared/sfx/pop.wav" data-start="21.32" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-020-ding" src="shared/sfx/ding.wav" data-start="22.02" data-duration="0.6" data-volume="0.45" data-track-index="6"></audio>
+      <audio id="sfx-021-whoosh" src="shared/sfx/whoosh.wav" data-start="23.1" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-022-pop" src="shared/sfx/pop.wav" data-start="24.2" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-023-pop" src="shared/sfx/pop.wav" data-start="27.44" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-024-tick" src="shared/sfx/tick.wav" data-start="28.53" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-025-pop" src="shared/sfx/pop.wav" data-start="30.03" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-026-tick" src="shared/sfx/tick.wav" data-start="31.78" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-027-pop" src="shared/sfx/pop.wav" data-start="33.5" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-028-ding" src="shared/sfx/ding.wav" data-start="34.81" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-029-tick" src="shared/sfx/tick.wav" data-start="35.7" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-030-whoosh" src="shared/sfx/whoosh.wav" data-start="36.6" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-031-pop" src="shared/sfx/pop.wav" data-start="37.4" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-032-pop" src="shared/sfx/pop.wav" data-start="38.8" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-033-pop" src="shared/sfx/pop.wav" data-start="39.9" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-034-pop" src="shared/sfx/pop.wav" data-start="41.2" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-035-pop" src="shared/sfx/pop.wav" data-start="42.5" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-036-ding" src="shared/sfx/ding.wav" data-start="43.5" data-duration="0.6" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="sfx-037-whoosh" src="shared/sfx/whoosh.wav" data-start="45.1" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-038-pop" src="shared/sfx/pop.wav" data-start="46" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-039-pop" src="shared/sfx/pop.wav" data-start="48.49" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-040-pop" src="shared/sfx/pop.wav" data-start="49.85" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-041-pop" src="shared/sfx/pop.wav" data-start="51" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-042-pop" src="shared/sfx/pop.wav" data-start="52.8" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-043-ding" src="shared/sfx/ding.wav" data-start="53.8" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-044-whoosh" src="shared/sfx/whoosh.wav" data-start="55.2" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-045-pop" src="shared/sfx/pop.wav" data-start="56.5" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-046-sparkle" src="shared/sfx/sparkle.wav" data-start="56.5" data-duration="0.8" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-047-tick" src="shared/sfx/tick.wav" data-start="60.57" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-048-tick" src="shared/sfx/tick.wav" data-start="61.2" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-049-tick" src="shared/sfx/tick.wav" data-start="62" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-050-pop" src="shared/sfx/pop.wav" data-start="62.2" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-051-tick" src="shared/sfx/tick.wav" data-start="62.55" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-052-pop" src="shared/sfx/pop.wav" data-start="63.6" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-053-ding" src="shared/sfx/ding.wav" data-start="64.45" data-duration="0.6" data-volume="0.45" data-track-index="6"></audio>
+      <!--SFX:end-->
+    </div>
+
+    <script src="shared/runtime/motion.js"></script>
+    <script>
+      const ICON = {"smartphone":"<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\" /> <path d=\"M12 18h.01\" />","laptop":"<path d=\"M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16\" />","router":"<rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\" /> <path d=\"M6.01 18H6\" /> <path d=\"M10.01 18H10\" /> <path d=\"M15 10v4\" /> <path d=\"M17.84 7.17a4 4 0 0 0-5.66 0\" /> <path d=\"M20.66 4.34a8 8 0 0 0-11.31 0\" />","globe":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\" /> <path d=\"M2 12h20\" />","triangle-alert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /> <path d=\"M12 9v4\" /> <path d=\"M12 17h.01\" />","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <path d=\"M16 3.13a4 4 0 0 1 0 7.75\" />","activity":"<path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\" />","trending-up":"<polyline points=\"22 7 13.5 15.5 8.5 10.5 2 17\" /> <polyline points=\"16 7 22 7 22 13\" />","boxes":"<path d=\"M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z\" /> <path d=\"m7 16.5-4.74-2.85\" /> <path d=\"m7 16.5 5-3\" /> <path d=\"M7 16.5v5.17\" /> <path d=\"M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z\" /> <path d=\"m17 16.5-5-3\" /> <path d=\"m17 16.5 4.74-2.85\" /> <path d=\"M17 16.5v5.17\" /> <path d=\"M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z\" /> <path d=\"M12 8 7.26 5.15\" /> <path d=\"m12 8 4.74-2.85\" /> <path d=\"M12 13.5V8\" />","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m9 12 2 2 4-4\" />","shield-check":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /> <path d=\"m9 12 2 2 4-4\" />","maximize-2":"<polyline points=\"15 3 21 3 21 9\" /> <polyline points=\"9 21 3 21 3 15\" /> <line x1=\"21\" x2=\"14\" y1=\"3\" y2=\"10\" /> <line x1=\"3\" x2=\"10\" y1=\"21\" y2=\"14\" />","zap":"<path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\" />","wrench":"<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z\" />","layers":"<path d=\"m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z\" /> <path d=\"m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65\" /> <path d=\"m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65\" />","cpu":"<rect width=\"16\" height=\"16\" x=\"4\" y=\"4\" rx=\"2\" /> <rect width=\"6\" height=\"6\" x=\"9\" y=\"9\" rx=\"1\" /> <path d=\"M15 2v2\" /> <path d=\"M15 20v2\" /> <path d=\"M2 15h2\" /> <path d=\"M2 9h2\" /> <path d=\"M20 15h2\" /> <path d=\"M20 9h2\" /> <path d=\"M9 2v2\" /> <path d=\"M9 20v2\" />","route":"<circle cx=\"6\" cy=\"19\" r=\"3\" /> <path d=\"M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15\" /> <circle cx=\"18\" cy=\"5\" r=\"3\" />","network":"<rect x=\"16\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\" /> <rect x=\"2\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\" /> <rect x=\"9\" y=\"2\" width=\"6\" height=\"6\" rx=\"1\" /> <path d=\"M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3\" /> <path d=\"M12 12V8\" />","arrow-up-down":"<path d=\"m21 16-4 4-4-4\" /> <path d=\"M17 20V4\" /> <path d=\"m3 8 4-4 4 4\" /> <path d=\"M7 4v16\" />","layout-grid":"<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\" />","refresh-cw":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /> <path d=\"M21 3v5h-5\" /> <path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /> <path d=\"M8 16H3v5\" />","gauge":"<path d=\"m12 14 4-4\" /> <path d=\"M3.34 19a10 10 0 1 1 17.32 0\" />","shield-alert":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /> <path d=\"M12 8v4\" /> <path d=\"M12 16h.01\" />","file-text":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\" /> <path d=\"M14 2v4a2 2 0 0 0 2 2h4\" /> <path d=\"M10 9H8\" /> <path d=\"M16 13H8\" /> <path d=\"M16 17H8\" />","server":"<rect width=\"20\" height=\"8\" x=\"2\" y=\"2\" rx=\"2\" ry=\"2\" /> <rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\" ry=\"2\" /> <line x1=\"6\" x2=\"6.01\" y1=\"6\" y2=\"6\" /> <line x1=\"6\" x2=\"6.01\" y1=\"18\" y2=\"18\" />","clipboard-list":"<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\" /> <path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\" /> <path d=\"M12 11h4\" /> <path d=\"M12 16h4\" /> <path d=\"M8 11h.01\" /> <path d=\"M8 16h.01\" />","lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />","badge-check":"<path d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z\" /> <path d=\"m9 12 2 2 4-4\" />","lightbulb":"<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" /> <path d=\"M9 18h6\" /> <path d=\"M10 22h4\" />","table":"<path d=\"M12 3v18\" /> <rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <path d=\"M3 9h18\" /> <path d=\"M3 15h18\" />","component":"<path d=\"M15.536 11.293a1 1 0 0 0 0 1.414l2.376 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z\" /> <path d=\"M2.297 11.293a1 1 0 0 0 0 1.414l2.377 2.377a1 1 0 0 0 1.414 0l2.377-2.377a1 1 0 0 0 0-1.414L6.088 8.916a1 1 0 0 0-1.414 0z\" /> <path d=\"M8.916 17.912a1 1 0 0 0 0 1.415l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.415l-2.377-2.376a1 1 0 0 0-1.414 0z\" /> <path d=\"M8.916 4.674a1 1 0 0 0 0 1.414l2.377 2.376a1 1 0 0 0 1.414 0l2.377-2.376a1 1 0 0 0 0-1.414l-2.377-2.377a1 1 0 0 0-1.414 0z\" />","sparkles":"<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\" /> <path d=\"M20 3v4\" /> <path d=\"M22 5h-4\" /> <path d=\"M4 17v2\" /> <path d=\"M5 18H3\" />","check":"<path d=\"M20 6 9 17l-5-5\" />","x":"<path d=\"M18 6 6 18\" /> <path d=\"m6 6 12 12\" />","arrow-right":"<path d=\"M5 12h14\" /> <path d=\"m12 5 7 7-7 7\" />","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\" /> <path d=\"M3 5V19A9 3 0 0 0 21 19V5\" /> <path d=\"M3 12A9 3 0 0 0 21 12\" />","bookmark":"<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\" />","arrow-left-right":"<path d=\"M8 3 4 7l4 4\" /> <path d=\"M4 7h16\" /> <path d=\"m16 21 4-4-4-4\" /> <path d=\"M20 17H4\" />","shuffle":"<path d=\"M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22\" /> <path d=\"m18 2 4 4-4 4\" /> <path d=\"M2 6h1.9c1.5 0 2.9.9 3.6 2.2\" /> <path d=\"M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8\" /> <path d=\"m18 14 4 4-4 4\" />"};
+      document.querySelectorAll("[data-i]").forEach((el) => {
+        if (ICON[el.dataset.i]) {
+          el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[el.dataset.i]}</svg>`;
+        }
+      });
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      const m = HFMotion(tl);
+      const S = (id, q) => q.split(",").map((x) => `#${id} ${x.trim()}`).join(", ");
+      const pop = (q, at, extra = {}) => tl.from(q, { scale: 0, opacity: 0, duration: 0.35, ease: "back.out(2)", ...extra }, at);
+      const ribbon = (id, at) => tl.from(S(id, ".ribbon"), { y: -30, opacity: 0, duration: 0.4, ease: "back.out(1.6)" }, at);
+      const fadeIn = (q, at) => tl.from(q, { opacity: 0, y: 16, duration: 0.4 }, at);
+      const out = (id, at) => tl.to(`#${id} > *`, { opacity: 0, y: -24, duration: 0.35, ease: "power2.in" }, at);
+
+      // Scene 1: Hook (0 - 5.7s)
+      tl.from(S("s1", ".cover"), { y: -20, opacity: 0, duration: 0.4 }, 0.14);
+      pop(S("s1", ".today-box"), 0.5, { scale: 0.85 });
+      pop(S("s1", ".future-box"), 1.8, { scale: 0.85 });
+      pop(S("s1", ".ask-stk"), 3.3, { rotation: -6 });
+      m.shake(S("s1", ".ask-stk"), 3.8);
+      out("s1", 5.3);
+
+      // Scene 2: Network ที่ดีต้องรองรับการเติบโต (5.7 - 14.3s)
+      ribbon("s2", 6.0);
+      fadeIn(S("s2", ".desc"), 6.2);
+      pop(S("s2", ".r1"), 7.8, { scale: 0.85 });
+      pop(S("s2", ".r2"), 10.0, { scale: 0.85 });
+      pop(S("s2", ".r3"), 11.1, { scale: 0.85 });
+      pop(S("s2", ".s2-stk"), 12.3, { rotation: -2 });
+      out("s2", 13.9);
+
+      // Scene 3: 3 เสาหลักของการออกแบบ (14.3 - 23.5s)
+      ribbon("s3", 14.8);
+      fadeIn(S("s3", ".desc"), 15.0);
+      pop(S("s3", ".p1"), 17.08, { scale: 0.85 });
+      pop(S("s3", ".p2"), 19.75, { scale: 0.85 });
+      pop(S("s3", ".p3"), 21.32, { scale: 0.85 });
+      out("s3", 23.1);
+
+      // Scene 4: สถาปัตยกรรม 3 Layers (23.5 - 37.0s)
+      ribbon("s4", 24.2);
+      fadeIn(S("s4", ".desc"), 24.5);
+      tl.from(S("s4", ".s4-w"), { opacity: 0, duration: 0.4 }, 25.5);
+      pop(S("s4", ".l-acc"), 27.44, { scale: 0.85 });
+      pop(S("s4", ".l-dist"), 30.03, { scale: 0.85 });
+      pop(S("s4", ".l-core"), 33.5, { scale: 0.85 });
+      out("s4", 36.6);
+
+      // Scene 5: 3 หัวใจป้องกันจุดล้มเหลว (37.0 - 45.5s)
+      ribbon("s5", 37.4);
+      fadeIn(S("s5", ".desc"), 37.7);
+      pop(S("s5", ".m-mod"), 38.8, { scale: 0.85 });
+      pop(S("s5", ".m-red"), 39.9, { scale: 0.85 });
+      pop(S("s5", ".m-cap"), 41.2, { scale: 0.85 });
+      pop(S("s5", ".spof-stk"), 42.5, { rotation: -2 });
+      m.shake(S("s5", ".spof-stk"), 43.5);
+      out("s5", 45.1);
+
+      // Scene 6: Documentation (45.5 - 55.6s)
+      ribbon("s6", 46.0);
+      fadeIn(S("s6", ".desc"), 46.3);
+      pop(S("s6", ".d-log"), 48.49, { scale: 0.85 });
+      pop(S("s6", ".d-phy"), 49.85, { scale: 0.85 });
+      pop(S("s6", ".d-bom"), 51.0, { scale: 0.85 });
+      pop(S("s6", ".doc-stk"), 52.8, { rotation: 2 });
+      out("s6", 55.2);
+
+      // Scene 7: Summary & Outro (55.6 - 67.4s)
+      tl.fromTo(S("s7", ".bigmark"), { scale: 0, rotation: -25 }, { scale: 1, rotation: -6, duration: 0.5, ease: "back.out(2)" }, 56.5);
+      tl.to(S("s7", ".bigmark"), { scale: 1.1, duration: 0.3, yoyo: true, repeat: 3, ease: "sine.inOut" }, 57.0);
+      tl.from(S("s7", ".rc"), { y: 30, opacity: 0, duration: 0.35, stagger: 0.2, ease: "back.out(1.8)" }, 60.57);
+      pop(S("s7", ".outro-card"), 62.2, { scale: 0.85 });
+      pop(S("s7", ".final-stk"), 63.6, { rotation: 2 });
+
+      // Subtitles
+      const SUBS = [{"start":0.14,"text":"ทำไมการ"},{"start":0.57,"text":"ออกแบบ"},{"start":1,"text":"Network"},{"start":1.7,"text":"ถึงต้องคิด"},{"start":2.25,"text":"เผื่ออนาคต"},{"start":3.3,"text":"ไม่ใช่แค่"},{"start":3.84,"text":"ทำให้"},{"start":4.14,"text":"ใช้งานได้ใน"},{"start":4.79,"text":"วันนี้"},{"start":6.26,"text":"เพราะ"},{"start":6.9,"text":"Network"},{"start":7.43,"text":"ที่ดี"},{"start":7.8,"text":"ต้องรองรับ"},{"start":8.33,"text":"การเติบโต"},{"start":8.8,"text":"ของจำนวน"},{"start":9.36,"text":"ผู้ใช้งาน"},{"start":10,"text":"Traffic"},{"start":11.1,"text":"และบริการ"},{"start":11.76,"text":"ใหม่ ๆ"},{"start":12.2,"text":"โดยไม่จำเป็น"},{"start":12.9,"text":"ต้องรื้อระบบ"},{"start":13.59,"text":"ทั้งหมด"},{"start":14.63,"text":"หลักสำคัญมี"},{"start":15.44,"text":"3"},{"start":15.49,"text":"เรื่อง"},{"start":15.8,"text":"คือ"},{"start":17.08,"text":"ความสามารถใน"},{"start":17.82,"text":"การ"},{"start":18,"text":"รองรับการ"},{"start":18.73,"text":"ขยายตัว"},{"start":19.75,"text":"ความพร้อมใช้"},{"start":20.58,"text":"งานสูง"},{"start":21.32,"text":"และความง่าย"},{"start":22.02,"text":"ในการบริหาร"},{"start":22.72,"text":"จัดการ"},{"start":23.84,"text":"โดยเราสามารถ"},{"start":24.54,"text":"แบ่ง"},{"start":24.84,"text":"Network"},{"start":25.29,"text":"ออกเป็น"},{"start":25.74,"text":"3"},{"start":26.06,"text":"Layers"},{"start":26.7,"text":"ได้แก่"},{"start":27.44,"text":"Access"},{"start":28.2,"text":"สำหรับ"},{"start":28.53,"text":"เชื่อมต่อ"},{"start":29.02,"text":"อุปกรณ์"},{"start":30.03,"text":"Distribution"},{"start":31.2,"text":"สำหรับจัดการ"},{"start":31.78,"text":"Routing"},{"start":32.65,"text":"และ"},{"start":33,"text":"Policy"},{"start":33.5,"text":"ส่วน"},{"start":33.8,"text":"Core"},{"start":34.3,"text":"ทำหน้าที่"},{"start":34.81,"text":"ส่งต่อ"},{"start":35.15,"text":"Traffic"},{"start":35.7,"text":"ด้วยความเร็ว"},{"start":36.48,"text":"สูง"},{"start":37.23,"text":"นอกจากนี้ควร"},{"start":37.88,"text":"ออกแบบ"},{"start":38.2,"text":"ให้เป็น"},{"start":38.8,"text":"Modular"},{"start":39.86,"text":"มี"},{"start":39.97,"text":"Redundancy"},{"start":40.5,"text":"และวางแผน"},{"start":41.2,"text":"Capacity"},{"start":41.82,"text":"เพื่อป้องกัน"},{"start":42.74,"text":"จุดล้มเหลว"},{"start":43.5,"text":"และรองรับการ"},{"start":44.63,"text":"เติบโต"},{"start":45.83,"text":"อีกสิ่งที่"},{"start":46.48,"text":"สำคัญ"},{"start":46.8,"text":"คือ"},{"start":47.08,"text":"Documentation"},{"start":48.3,"text":"ทั้ง"},{"start":48.49,"text":"Logical"},{"start":49.09,"text":"Diagram"},{"start":49.85,"text":"Physical"},{"start":50.38,"text":"Diagram"},{"start":51,"text":"และ"},{"start":51.18,"text":"BOM"},{"start":52.1,"text":"เพื่อให้ดูแล"},{"start":53,"text":"แก้ไขปัญหา"},{"start":53.8,"text":"และขยายระบบ"},{"start":54.78,"text":"ได้ง่าย"},{"start":55.93,"text":"สุดท้าย"},{"start":56.94,"text":"Network"},{"start":57.38,"text":"Design"},{"start":57.9,"text":"ที่ดี"},{"start":58.5,"text":"ไม่ใช่แค่"},{"start":59.03,"text":"ทำให้ระบบ"},{"start":59.57,"text":"ใช้งานได้"},{"start":60.57,"text":"แต่ต้อง"},{"start":60.91,"text":"เสถียร"},{"start":61.2,"text":"ปลอดภัย"},{"start":62.55,"text":"ขยายได้"},{"start":63.6,"text":"และดูแลรักษา"},{"start":64.45,"text":"ได้ในระยะยาว"},{"start":65.3,"text":"ครับ"}];
+      const subs = document.getElementById("subs");
+      let shown = -1;
+      const showSubs = (t) => {
+        let i = -1;
+        for (let k = 0; k < SUBS.length && SUBS[k].start <= t; k++) i = k;
+        if (t >= 65.88) i = -1;
+        if (i !== shown) {
+          shown = i;
+          subs.innerHTML = i < 0 ? "" : `<div class="sl"><p>${SUBS[i].text}</p></div>`;
+          const p = subs.querySelector("p");
+          if (p && p.scrollWidth > 490) p.style.fontSize = Math.max(36, (60 * 490) / p.scrollWidth) + "px";
+        }
+        const sl = subs.querySelector(".sl");
+        if (!sl) return;
+        const e = 1 - Math.pow(1 - Math.min(Math.max((t - SUBS[i].start) / 0.18, 0), 1), 3);
+        sl.style.opacity = e;
+        sl.style.transform = `translateY(${(1 - e) * 16}px) scale(${0.92 + 0.08 * e})`;
+      };
+      window.addEventListener("hf-seek", (e) => showSubs(e.detail.time));
+      showSubs(window.__hfThreeTime || 0);
+
+      tl.set({}, {}, 67.4);
+    </script>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.2/+esm";
+      import { buildCharacter } from "./shared/character/character.js";
+      import { animateCharacter } from "./shared/character/driver.js";
+      import { buildProp } from "./shared/character/studio.js";
+
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("char"), antialias: true, alpha: true });
+      renderer.setSize(1080, 1920, false);
+      renderer.setPixelRatio(1);
+      const scene = new THREE.Scene();
+      const camera = new THREE.OrthographicCamera(0, 1080, 0, -1920, -2000, 2000);
+      camera.position.z = 1000;
+      scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+      sun.position.set(3, 5, 7);
+      scene.add(sun);
+
+      const FLOOR = 1520, SIDE = 1580, S = 115, X = 540;
+      const props = [["desk", 120, 95, 0.35, SIDE], ["rack", 940, 85, -0.35, SIDE], ["micdesk", X, S, 0, FLOOR]].map(([name, x, s, yaw, floor]) => {
+        const p = buildProp(THREE, name, { yaw });
+        p.root.position.set(x, -floor, 0);
+        p.root.scale.setScalar(s);
+        scene.add(p.root);
+        return p;
+      });
+      const me = buildCharacter(THREE, "overalls");
+      me.setSeated(0.3);
+      scene.add(me.root);
+
+      const poseKeys = [
+        [0, "deskTalk"], [0.4, "think"], [3.3, "deskTalk"], [6.0, "pointUp"],
+        [14.3, "pointIn"], [23.5, "deskTalk"], [27.4, "pointUp"], [37.0, "deskTalk"],
+        [45.5, "pointIn"], [55.6, "deskTalk"], [64.5, "thumb"], [67.4, "thumb"]
+      ];
+      const placeKeys = [[0, [X, FLOOR - 0.35 * S, S]], [67.4, [X, FLOOR - 0.35 * S, S]]];
+      const quiet = [
+        [2.82, 3.30], [5.17, 6.21], [10.71, 11.09], [13.97, 14.62], [16.70, 17.08],
+        [19.34, 19.74], [20.99, 21.32], [23.15, 23.84], [26.94, 27.44], [29.49, 30.02],
+        [32.97, 33.50], [36.69, 37.23], [39.54, 39.86], [40.84, 41.10], [45.24, 45.83],
+        [47.91, 48.28], [51.70, 52.10], [55.42, 55.92], [56.55, 56.94], [60.11, 60.55],
+        [62.26, 62.55], [63.28, 63.60]
+      ];
+      const blinks = [1.2, 5.8, 10.5, 15.2, 21.0, 26.5, 32.0, 37.5, 43.0, 49.0, 55.0, 61.0, 66.0];
+
+      const pose = animateCharacter(me, {
+        poseKeys, placeKeys, quiet, talk: [0.14, 65.58], end: 67.4, blinks, hostProp: true,
+        nods: [[6.5, 7.2], [15.0, 15.6], [24.5, 25.1], [56.5, 57.2]], grinFrom: 64.5,
+      });
+      function renderAt(t) {
+        pose(t);
+        for (const p of props) p.update(t);
+        renderer.render(scene, camera);
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(window.__hfThreeTime || 0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<!-- Pose sheet + studio preview (LAYOUT-RULES 10.3: render every pose side by side before using a new one).
+     Serve the repo root (python3 -m http.server) and open /shared/character/preview.html?mode=sheet or ?mode=studio -->
+<head>
+<meta charset="UTF-8">
+<style> html, body { margin: 0; background: #0d1628; } canvas { display: block; } </style>
+<script type="importmap">{ "imports": { "three": "../../node_modules/three/build/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+  import * as THREE from "three";
+  import { buildCharacter } from "./character.js";
+  import { animateCharacter, POSES } from "./driver.js";
+  import { buildProp } from "./studio.js";
+
+  const mode = new URLSearchParams(location.search).get("mode") || "sheet";
+  const W = mode === "sheet" ? 1800 : 1080, H = mode === "sheet" ? 700 : mode === "avatar" ? 1080 : 1920;
+  const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("c"), antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setSize(W, H, false);
+  renderer.setClearColor(mode === "sheet" ? 0xe7edf3 : 0x1b2440);
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(0, W, 0, -H, -2000, 2000);
+  camera.position.z = 1000;
+  scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  sun.position.set(3, 5, 7);
+  scene.add(sun);
+  const still = (me, pose, place, t = 1.13) => animateCharacter(me, { poseKeys: [[0, pose], [2, pose]], placeKeys: [[0, place], [2, place]], talk: [0, 2], end: 2 })(t);
+
+  if (mode === "avatar") {
+    // profile picture (FB / YouTube / IG crop it to a circle): half body on the grid paper, waving + thumbs up
+    renderer.setClearColor(0x000000, 0);
+    document.body.style.background = 'url("../backgrounds/grid-paper/grid-paper.svg") center / cover';
+    const me = buildCharacter(THREE, "hoodie");
+    scene.add(me.root);
+    const s = 250, place = [540, 150 + 4.45 * s, s]; // hair top at y 150, waist near the bottom edge
+    const waveThumb = [...POSES.wave.slice(0, 4), ...POSES.thumb.slice(4, 8), ...POSES.wave.slice(8)]; // right arm thumbs up, left arm waves
+    animateCharacter(me, { poseKeys: [[0, waveThumb], [2, waveThumb]], placeKeys: [[0, place], [2, place]], end: 2, waves: [[0, 2]], grinFrom: 0 })(0.9);
+  } else if (mode === "sheet") {
+    Object.keys(POSES).forEach((p, i) => {
+      const me = buildCharacter(THREE, "hoodie");
+      scene.add(me.root);
+      me.setProp("mic", p === "micTalk");
+      still(me, p, [110 + i * 195, 640, 75]);
+    });
+  } else if (mode === "host") {
+    // seated (no chair) at the mic desk: pointing out = pointer, back at the desk = hands on the table, talking into the desk mic
+    const floor = 1560, s = 150, x = 540;
+    const add = (name, px, scale, yaw = 0) => { const p = buildProp(THREE, name, { yaw }); p.root.position.set(px, -floor, 0); p.root.scale.setScalar(scale); scene.add(p.root); p.update(1.13); return p; };
+    add("desk", 150, 105, 0.35);
+    add("rack", 940, 105, -0.35);
+    add("micdesk", x, s);
+    const me = buildCharacter(THREE, "hoodie");
+    me.setSeated(0.3);
+    scene.add(me.root);
+    const pose = new URLSearchParams(location.search).get("pose") || "deskTalk", place = [x, floor - 0.35 * s, s];
+    animateCharacter(me, { poseKeys: [[0, pose], [2, pose]], placeKeys: [[0, place], [2, place]], talk: [0, 2], end: 2, hostProp: true })(1.13);
+  } else {
+    // seated host centre, desk + computer on the left, server rack + plant on the right
+    const floor = 1560, s = 150;
+    const add = (name, x, scale, yaw) => { const p = buildProp(THREE, name, { yaw }); p.root.position.set(x, -floor, 0); p.root.scale.setScalar(scale); scene.add(p.root); p.update(1.13); return p; };
+    add("desk", 210, 125, 0.35);
+    add("rack", 900, 125, -0.35);
+    add("plant", 1010, 90, 0);
+    add("stool", 540, s, 0);
+    const me = buildCharacter(THREE, "hoodie");
+    scene.add(me.root);
+    me.setProp("mic", true);
+    still(me, "micTalk", [540, floor - 0.85 * s, s]);
+  }
+  renderer.render(scene, camera);
+  window.__ready = true;
+</script>
+</body>
+</html>

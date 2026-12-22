@@ -1,0 +1,80 @@
+/* scan only the app's own source; the clips' HTML is not this app's markup */
+@import "tailwindcss" source(".");
+
+/* dark mode follows data-theme, set by the header toggle */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* "ink-ruled notebook" palette, copied from ~/code/my-resume/app/globals.css */
+@theme inline {
+  --color-paper: var(--bg);
+  --color-ink: var(--ink);
+  --color-copy: var(--text);
+  --color-subtle: var(--subtle);
+  --color-line: var(--line);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-pop: var(--pop);
+  --color-mark: var(--mark);
+  --font-sans: "Bricolage Grotesque", "Noto Sans Thai", ui-sans-serif, system-ui, sans-serif;
+  --shadow-hard: 6px 6px 0 var(--accent);
+  --shadow-btn: 3px 3px 0 var(--accent);
+}
+
+:root {
+  --bg: #f5f6fb;
+  --ink: #161a3a;
+  --text: #3b4063;
+  --subtle: #6f7497;
+  --line: #dcdff0;
+  --card: #ffffff;
+  --muted: #eceef8;
+  --accent: #161a3a;
+  --pop: #ffd84d;
+  --mark: #ffe17a;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0e1024;
+  --ink: #f1f2ff;
+  --text: #c4c8ea;
+  --subtle: #8a8fb6;
+  --line: #272a52;
+  --card: #161937;
+  --muted: #1d2046;
+  --accent: #f1f2ff;
+  --pop: #ffd84d;
+  --mark: #3b3e58;
+  color-scheme: dark;
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 400 16px/1.6 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  mark {
+    background: linear-gradient(transparent 62%, var(--mark) 62%, var(--mark) 92%, transparent 92%);
+    color: var(--ink);
+    padding: 0 0.15em;
+  }
+  *:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--line);
+    border-radius: 3px;
+  }
+}

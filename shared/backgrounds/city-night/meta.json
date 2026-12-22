@@ -1,0 +1,9 @@
+{
+  "id": "city-night",
+  "name": "เมืองกลางคืน",
+  "fits": "network, web communication",
+  "tone": "dark",
+  "file": "city-night.svg",
+  "usage": "#bg { background: url(\"shared/backgrounds/city-night/city-night.svg\") center / cover; }",
+  "notes": "Dark background: use light text and a light watermark (#watermark { color: #f1f2ff })."
+}

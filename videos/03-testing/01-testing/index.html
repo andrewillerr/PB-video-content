@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <title>Software Testing</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="shared/runtime/theme.css">
+    <style>
+      @font-face { font-family: "Prompt"; font-weight: 400; src: url("shared/fonts/prompt-thai-400-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 600; src: url("shared/fonts/prompt-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 700; src: url("shared/fonts/prompt-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      :root { --hand: "Mali", sans-serif; --sans: "Prompt", sans-serif; --mono: "JB Mono", monospace; --ink: #1d2433; --yellow: #ffd84d; --navy: #16213a;
+        --un: #2563eb; --it: #16a34a; --e2: #ea580c; --bad: #dc2626; }
+      #root, html, body { background: #0d1628; }
+      #bg { background: url("shared/backgrounds/night-desk/night-desk.svg") center / cover; }
+      #char { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 3; }
+      #watermark { color: #f1f2ff; }
+      .scene { z-index: 4; color: #f1f5f9; }
+
+      .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* inline Lucide icons */
+      .wires { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; pointer-events: none; }
+      .wires path { fill: none; stroke: #94a3b8; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+      .hl { display: inline-block; padding: 0 14px; border-radius: 14px; background: var(--yellow); color: var(--ink); white-space: nowrap; }
+      .ribbon { position: absolute; left: 70px; top: 330px; padding: 22px 70px 28px 60px; color: #fff; font-family: var(--hand); font-weight: 700; font-size: 80px; line-height: 1.15; white-space: nowrap;
+        transform: rotate(-3deg); filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35));
+        clip-path: polygon(2% 12%, 18% 4%, 40% 9%, 62% 2%, 84% 7%, 99% 0%, 96% 22%, 100% 46%, 97% 70%, 100% 94%, 80% 89%, 58% 97%, 36% 90%, 14% 98%, 0% 90%, 3% 66%, 0% 42%, 4% 24%); }
+      .desc { position: absolute; left: 90px; right: 90px; top: 498px; font-family: var(--hand); font-weight: 700; font-size: 46px; line-height: 1.42; color: #f1f5f9; transform: rotate(-1.5deg); }
+      .desc .dl { display: block; white-space: nowrap; }
+      .navytag { position: absolute; left: 0; right: 0; top: 336px; display: flex; justify-content: center; }
+      .navytag span { padding: 14px 56px 20px; border-radius: 60px 44px 64px 40px / 44px 60px 40px 64px; background: #f1f5f9; color: var(--ink); font-family: var(--hand); font-weight: 700; font-size: 70px;
+        box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35); transform: rotate(-2deg); white-space: nowrap; }
+      .card { position: absolute; border-radius: 28px; background: #fff; color: var(--ink); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35); }
+      .row { display: flex; align-items: center; gap: 18px; padding: 0 30px; font-family: var(--hand); font-weight: 700; font-size: 40px; white-space: nowrap; }
+      .row .ic { width: 56px; height: 56px; flex: none; }
+      .sticker { position: absolute; font-family: var(--hand); padding: 18px 34px; border-radius: 22px; background: var(--yellow); border: 4px solid var(--ink); font-size: 56px; font-weight: 700; color: var(--ink);
+        transform: rotate(-6deg); box-shadow: 0 10px 0 var(--ink); white-space: nowrap; }
+      .warn { position: absolute; display: flex; align-items: center; gap: 14px; padding: 16px 26px; border-radius: 22px; background: #fee2e2; border: 4px solid #ef4444; color: #991b1b;
+        font-family: var(--hand); font-weight: 700; font-size: 36px; white-space: nowrap; transform: rotate(-3deg); }
+      .warn .ic { width: 48px; height: 48px; color: var(--bad); flex: none; }
+      .pkt { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--it); border: 5px solid #fff; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4); }
+
+      /* hook: a shop page that opens fine, then bugs crawl out */
+      .browser { position: absolute; left: 90px; right: 90px; top: 360px; height: 600px; border-radius: 30px; background: #fff; border: 3px solid #cfd8e6; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4); color: var(--ink); }
+      .browser .top { display: flex; align-items: center; gap: 12px; padding: 18px 24px; border-bottom: 3px solid #e2e8f0; }
+      .browser .top i { width: 18px; height: 18px; border-radius: 50%; background: #ef4444; } .browser .top i:nth-child(2) { background: #f59e0b; } .browser .top i:nth-child(3) { background: #22c55e; }
+      .browser .url { margin-left: 14px; flex: 1; padding: 6px 22px; border-radius: 999px; background: #f1f5f9; font-family: var(--mono); font-size: 28px; color: #475569; }
+      .browser .pic { position: absolute; left: 40px; top: 110px; width: 330px; height: 300px; border-radius: 22px; background: #e0ecff; color: #93c5fd; padding: 80px; }
+      .browser .ln { position: absolute; left: 410px; height: 26px; border-radius: 13px; background: #e2e8f0; }
+      .browser .buy { position: absolute; left: 410px; top: 330px; padding: 16px 40px; border-radius: 18px; background: var(--un); color: #fff; font-family: var(--hand); font-weight: 700; font-size: 36px; }
+      .stamp { position: absolute; left: 520px; top: 760px; display: flex; align-items: center; gap: 14px; padding: 14px 34px; border-radius: 20px; border: 6px solid var(--it); color: var(--it); background: #f0fdf4;
+        font-family: var(--hand); font-weight: 700; font-size: 54px; transform: rotate(-8deg); }
+      .stamp .ic { width: 60px; height: 60px; }
+      .bug { position: absolute; width: 90px; height: 90px; color: var(--bad); }
+
+      /* overview: one piece of code → the whole system */
+      .tile { position: absolute; top: 720px; height: 330px; border-radius: 32px; background: #fff; color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+        font-family: var(--hand); font-weight: 700; font-size: 40px; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35); white-space: nowrap; }
+      .tile .ic { width: 130px; height: 130px; }
+      .tile .two { display: flex; gap: 10px; } .tile .two .ic { width: 110px; height: 110px; }
+
+      /* unit: the discount function */
+      .chips { position: absolute; left: 90px; right: 90px; top: 650px; display: flex; justify-content: center; gap: 40px; }
+      .chip { display: flex; align-items: center; gap: 14px; padding: 18px 34px; border-radius: 24px; background: #fff; color: var(--ink); border: 4px solid #93c5fd; font-family: var(--hand); font-weight: 700; font-size: 44px; white-space: nowrap;
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.3); }
+      .chip .ic { width: 50px; height: 50px; color: var(--un); }
+      .machine { left: 90px; right: 90px; top: 820px; height: 150px; background: #e0ecff; border: 5px solid var(--un); justify-content: center; display: flex; }
+      .machine .ic { color: var(--un); }
+      .out { left: 420px; right: 90px; height: 130px; display: flex; }
+      .out.ok { top: 1010px; border: 5px solid var(--it); } .out.ok .ic { color: var(--it); }
+      .out.no { top: 1180px; border: 5px solid var(--bad); } .out.no .ic { color: var(--bad); }
+      .catch { position: absolute; left: 640px; top: 1350px; display: flex; align-items: center; gap: 12px; font-size: 44px; }
+      .catch .ic { width: 56px; height: 56px; color: var(--bad); }
+
+      /* integration: sign-up form → server → database */
+      .nd { position: absolute; top: 700px; width: 220px; height: 220px; border-radius: 30px; background: #fff; color: var(--ink); border: 5px solid #86efac; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+        font-family: var(--hand); font-weight: 700; font-size: 34px; white-space: nowrap; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35); }
+      .nd .ic { width: 96px; height: 96px; color: var(--it); }
+      .nd small { font-size: 28px; color: #475569; margin-top: -10px; }
+      .saved { position: absolute; left: 760px; top: 940px; width: 240px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 0; border-radius: 18px; background: #dcfce7; color: #166534;
+        font-family: var(--hand); font-weight: 700; font-size: 32px; white-space: nowrap; }
+      .saved .ic { width: 40px; height: 40px; }
+      .toast { left: 420px; right: 90px; top: 1070px; height: 120px; display: flex; border: 4px solid #cbd5e1; }
+      .toast .ic { color: var(--it); }
+
+      /* e2e: the four steps of a real visit */
+      .steps { position: absolute; left: 90px; right: 90px; top: 660px; display: flex; flex-direction: column; gap: 24px; }
+      .step { height: 100px; border-radius: 26px; background: #fff; color: var(--ink); display: flex; align-items: center; gap: 22px; padding: 0 30px; font-family: var(--hand); font-weight: 700; font-size: 42px; white-space: nowrap;
+        border: 4px solid #fdba74; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.3); }
+      .step .n { width: 60px; height: 60px; border-radius: 50%; background: var(--e2); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 34px; flex: none; }
+      .step .ic { width: 52px; height: 52px; color: var(--e2); flex: none; }
+      .step .ok { margin-left: auto; width: 60px; height: 60px; border-radius: 50%; background: var(--it); color: #fff; padding: 12px; }
+      .allok { position: absolute; left: 420px; top: 1190px; display: flex; align-items: center; gap: 14px; padding: 16px 30px; border-radius: 22px; background: #dcfce7; border: 4px solid var(--it); color: #166534;
+        font-family: var(--hand); font-weight: 700; font-size: 40px; white-space: nowrap; transform: rotate(-3deg); }
+      .allok .ic { width: 50px; height: 50px; }
+
+      /* question: why not only e2e */
+      .qcard { position: absolute; left: 90px; right: 90px; top: 360px; padding: 34px 50px 40px; border-radius: 70px 48px 64px 40px / 52px 70px 44px 66px; background: #fff; color: var(--ink);
+        font-family: var(--hand); font-weight: 700; font-size: 60px; line-height: 1.4; text-align: center; transform: rotate(-2deg); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); }
+      .qcard .bl { display: block; white-space: nowrap; }
+      .chain .dt { position: absolute; top: 676px; width: 56px; height: 56px; margin-left: -28px; border-radius: 50%; background: #fff; border: 8px solid var(--e2); }
+      .chainlbl { position: absolute; left: 90px; right: 90px; top: 750px; text-align: center; font-family: var(--hand); font-weight: 700; font-size: 34px; color: #fed7aa; white-space: nowrap; }
+      .con { top: 850px; width: 430px; height: 230px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; font-family: var(--hand); font-weight: 700; font-size: 44px; white-space: nowrap;
+        border: 5px solid #fdba74; }
+      .con .ic { width: 96px; height: 96px; color: var(--e2); }
+
+      /* pyramid */
+      .tier { position: absolute; left: 90px; width: 900px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; color: #fff; font-family: var(--hand); font-weight: 700; white-space: nowrap; }
+      .tier.t3 { top: 500px; height: 190px; padding-bottom: 22px; font-size: 40px; background: var(--e2); clip-path: polygon(450px 0, 588px 190px, 312px 190px); }
+      .tier.t2 { top: 710px; height: 190px; padding-bottom: 60px; font-size: 44px; background: var(--it); clip-path: polygon(298px 0, 602px 0, 740px 190px, 160px 190px); }
+      .tier.t1 { top: 920px; height: 200px; padding-bottom: 36px; font-size: 52px; line-height: 1.25; background: var(--un); clip-path: polygon(145px 0, 755px 0, 900px 200px, 0 200px); }
+      .tier small { font-size: 34px; color: #dbeafe; }
+      .fit { position: absolute; left: 690px; top: 540px; padding: 10px 24px; border-radius: 18px; background: var(--yellow); color: var(--ink); font-family: var(--hand); font-weight: 700; font-size: 34px; white-space: nowrap; transform: rotate(6deg); }
+
+      /* recap cards */
+      .scard { position: absolute; left: 90px; right: 90px; height: 180px; border-radius: 32px; background: #fff; color: var(--ink); display: flex; align-items: center; gap: 30px; padding: 0 36px; box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35); }
+      .scard .tl { width: 112px; height: 112px; border-radius: 28px; color: #fff; padding: 22px; flex: none; }
+      .scard h3 { font-weight: 700; font-size: 50px; line-height: 1.15; white-space: nowrap; }
+      .scard p { font-family: var(--hand); font-weight: 700; font-size: 40px; color: #334155; white-space: nowrap; }
+
+      /* outro */
+      .bigmark { position: absolute; left: 420px; top: 340px; width: 240px; height: 240px; border-radius: 52px; background: var(--yellow); border: 5px solid var(--ink); color: var(--ink); padding: 48px; box-shadow: 0 12px 0 var(--ink); }
+      .recap { position: absolute; left: 90px; right: 90px; top: 650px; display: flex; justify-content: center; align-items: center; gap: 18px; font-family: var(--hand); font-weight: 700; font-size: 40px; }
+      .recap .rc { display: flex; align-items: center; gap: 10px; padding: 12px 24px; border-radius: 24px; background: #fff; border: 4px solid var(--c); color: var(--c); white-space: nowrap; }
+      .recap .rc .ic { width: 44px; height: 44px; }
+      .vs { position: absolute; left: 90px; right: 90px; top: 790px; display: flex; justify-content: center; align-items: center; gap: 22px; font-family: var(--hand); font-weight: 700; font-size: 44px; }
+      .vs .side { display: flex; align-items: center; gap: 12px; padding: 16px 28px; border-radius: 24px; background: #fff; color: var(--ink); white-space: nowrap; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35); }
+      .vs .side .ic { width: 50px; height: 50px; }
+      .vs .ne { width: 80px; height: 80px; color: var(--yellow); flex: none; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-fps="60" data-start="0" data-duration="79.6" data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="79.6" data-track-index="0"></div>
+
+      <!-- hook -->
+      <div id="s1" class="clip scene" data-start="0" data-duration="5.6" data-track-index="2">
+        <div class="browser">
+          <div class="top"><i></i><i></i><i></i><span class="url">my-shop.com</span></div>
+          <div class="pic ic" data-i="shopping-cart"></div>
+          <div class="ln" style="top: 140px; width: 420px"></div><div class="ln" style="top: 196px; width: 340px"></div><div class="ln" style="top: 252px; width: 380px"></div>
+          <div class="buy">สั่งซื้อ</div>
+        </div>
+        <div class="stamp"><i class="ic" data-i="check"></i>เปิดได้</div>
+        <div class="bug ic" data-i="bug" style="left: 170px; top: 830px"></div>
+        <div class="bug ic" data-i="bug" style="left: 760px; top: 520px"></div>
+        <div class="bug ic" data-i="bug" style="left: 400px; top: 650px"></div>
+        <div class="sticker bg1" style="left: 560px; top: 330px">แต่ยังมี Bug!</div>
+      </div>
+      <!-- overview -->
+      <div id="s2" class="clip scene" data-start="5.6" data-duration="6.1" data-track-index="2">
+        <div class="ribbon" style="background: #7c3aed">การทดสอบซอฟต์แวร์</div>
+        <div class="desc"><span class="dl">เช็กตั้งแต่โค้ดแต่ละส่วน</span><span class="dl">ไปจนถึงระบบที่ผู้ใช้ใช้งานจริง</span></div>
+        <div class="tile t1" style="left: 90px; width: 360px"><i class="ic" data-i="puzzle" style="color: var(--un)"></i>โค้ดแต่ละส่วน</div>
+        <svg class="wires" viewBox="0 0 1080 1920"><path class="ar" d="M480,885 L590,885 M560,855 L595,885 L560,915" stroke="#f1f5f9"/></svg>
+        <div class="tile t2" style="left: 630px; width: 360px"><span class="two"><i class="ic" data-i="monitor" style="color: #7c3aed"></i><i class="ic us" data-i="users" style="color: var(--e2)"></i></span>ทั้งระบบ</div>
+      </div>
+      <!-- unit -->
+      <div id="u" class="clip scene" data-start="11.7" data-duration="12.4" data-track-index="2">
+        <div class="ribbon" style="background: var(--un)">1 · Unit Testing</div>
+        <div class="desc"><span class="dl">ทดสอบฟังก์ชันเล็ก ๆ แยกกัน</span></div>
+        <div class="chips"><span class="chip c1"><i class="ic" data-i="tag"></i>ราคา 100 บาท</span><span class="chip c2"><i class="ic" data-i="percent"></i>ลด 10%</span></div>
+        <div class="card row machine"><i class="ic" data-i="calculator"></i>ฟังก์ชันคำนวณส่วนลด</div>
+        <div class="card row out ok"><i class="ic" data-i="circle-check"></i>ต้องได้ 90 บาท</div>
+        <div class="card row out no"><i class="ic" data-i="circle-x"></i>ถ้าได้ 99 บาท</div>
+        <div class="row catch"><i class="ic" data-i="bug"></i>จับ Bug ได้!</div>
+      </div>
+      <!-- integration -->
+      <div id="i" class="clip scene" data-start="24.1" data-duration="12.5" data-track-index="2">
+        <div class="ribbon" style="background: var(--it); font-size: 64px">2 · Integration Testing</div>
+        <div class="desc"><span class="dl">ทดสอบว่าแต่ละส่วน</span><span class="dl">ทำงานร่วมกันได้ไหม</span></div>
+        <svg class="wires" viewBox="0 0 1080 1920"><path class="w" d="M310,810 L430,810"/><path class="w" d="M650,810 L770,810"/></svg>
+        <div class="nd n1" style="left: 90px"><i class="ic" data-i="user-plus"></i>หน้าสมัคร</div>
+        <div class="nd" style="left: 430px"><i class="ic" data-i="server"></i>เซิร์ฟเวอร์</div>
+        <div class="nd n3" style="left: 770px"><i class="ic" data-i="database"></i>Database<small>ที่เก็บข้อมูล</small></div>
+        <div class="pkt p1" style="left: 330px; top: 810px"></div><div class="pkt p2" style="left: 670px; top: 810px"></div>
+        <div class="saved"><i class="ic" data-i="check"></i>บันทึกจริง</div>
+        <div class="card row toast"><i class="ic" data-i="circle-check"></i>ลงทะเบียนสำเร็จ</div>
+        <div class="warn" style="left: 420px; top: 1240px"><i class="ic" data-i="triangle-alert"></i>ขึ้นข้อความอย่างเดียว ไม่พอ</div>
+      </div>
+      <!-- e2e -->
+      <div id="e" class="clip scene" data-start="36.6" data-duration="11.85" data-track-index="2">
+        <div class="ribbon" style="background: var(--e2)">3 · E2E Testing</div>
+        <div class="desc"><span class="dl">E2E = End-to-End</span><span class="dl">จำลองการใช้งานตั้งแต่ต้นจนจบ</span></div>
+        <div class="steps" style="top: 680px">
+          <div class="step"><span class="n">1</span><i class="ic" data-i="globe"></i>เปิดเว็บ<i class="ok ic" data-i="check"></i></div>
+          <div class="step"><span class="n">2</span><i class="ic" data-i="user-plus"></i>สมัครสมาชิก<i class="ok ic" data-i="check"></i></div>
+          <div class="step"><span class="n">3</span><i class="ic" data-i="keyboard"></i>กรอกข้อมูล<i class="ok ic" data-i="check"></i></div>
+          <div class="step"><span class="n">4</span><i class="ic" data-i="mouse-pointer-click"></i>กด Submit<i class="ok ic" data-i="check"></i></div>
+        </div>
+        <div class="allok"><i class="ic" data-i="circle-check"></i>ครบทุกขั้นตอน</div>
+      </div>
+      <!-- why not only e2e -->
+      <div id="q" class="clip scene" data-start="48.45" data-duration="6.8" data-track-index="2">
+        <div class="qcard"><span class="bl">ทำไมไม่ทดสอบ</span><span class="bl"><span class="hl">E2E</span> อย่างเดียว?</span></div>
+        <svg class="wires" viewBox="0 0 1080 1920"><path class="cl" d="M200,704 L880,704" stroke="#fdba74"/></svg>
+        <div class="chain"><i class="dt" style="left: 200px"></i><i class="dt" style="left: 427px"></i><i class="dt" style="left: 653px"></i><i class="dt" style="left: 880px"></i></div>
+        <div class="chainlbl">ต้นจนจบ ทุกขั้นตอน</div>
+        <div class="card con k1" style="left: 90px"><i class="ic" data-i="hourglass"></i>ใช้เวลานาน</div>
+        <div class="card con k2" style="left: 560px"><i class="ic" data-i="wrench"></i>ดูแลยาก</div>
+      </div>
+      <!-- the pyramid -->
+      <div id="p" class="clip scene" data-start="55.25" data-duration="6.25" data-track-index="2">
+        <div class="navytag"><span>ควรมีอะไรมากแค่ไหน</span></div>
+        <div class="tier t3">E2E</div>
+        <div class="tier t2">Integration</div>
+        <div class="tier t1">Unit Test<small>เป็นฐาน</small></div>
+        <div class="fit">ตามความเหมาะสม</div>
+      </div>
+      <!-- recap -->
+      <div id="r" class="clip scene" data-start="61.5" data-duration="8.1" data-track-index="2">
+        <div class="navytag"><span>จำง่าย ๆ</span></div>
+        <div class="scard" style="top: 500px"><i class="tl ic" data-i="puzzle" style="background: var(--un)"></i><div><h3>Unit</h3><p>เช็กจุดเล็ก ๆ</p></div></div>
+        <div class="scard" style="top: 720px"><i class="tl ic" data-i="link" style="background: var(--it)"></i><div><h3>Integration</h3><p>เช็กการเชื่อมต่อ</p></div></div>
+        <div class="scard" style="top: 940px"><i class="tl ic" data-i="workflow" style="background: var(--e2)"></i><div><h3>E2E</h3><p>เช็กทั้ง Flow</p></div></div>
+      </div>
+      <!-- save call -->
+      <div id="o" class="clip scene" data-start="69.6" data-duration="10" data-track-index="2">
+        <div class="bigmark"><i class="ic" data-i="bookmark" style="width: 100%; height: 100%"></i></div>
+        <div class="recap">
+          <span class="rc" style="--c: #2563eb"><i class="ic" data-i="puzzle"></i>Unit</span>
+          <span class="rc" style="--c: #16a34a"><i class="ic" data-i="link"></i>Integration</span>
+          <span class="rc" style="--c: #ea580c"><i class="ic" data-i="workflow"></i>E2E</span>
+        </div>
+        <div class="vs"><span class="side v1"><i class="ic" data-i="play" style="color: #475569"></i>รันได้</span><i class="ne ic" data-i="equal-not"></i><span class="side v2"><i class="ic" data-i="shield-check" style="color: var(--it)"></i>ทำงานถูกต้อง</span></div>
+      </div>
+
+      <canvas id="char" class="clip" data-start="0" data-duration="79.6" data-track-index="3"></canvas>
+      <div id="watermark" class="clip" data-start="0" data-duration="79.6" data-track-index="4">@p.the.dev</div>
+
+      <audio id="voice" src="voice.mp3" data-start="0" data-duration="78.03" data-track-index="5" data-volume="1"></audio>
+      <!--SFX:start-->
+      <audio id="sfx-001-pop" src="shared/sfx/pop.wav" data-start="0.1" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-002-bubble" src="shared/sfx/bubble.wav" data-start="1.72" data-duration="0.28" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-003-pop" src="shared/sfx/pop.wav" data-start="3.36" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-004-pop" src="shared/sfx/pop.wav" data-start="3.61" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-005-pop" src="shared/sfx/pop.wav" data-start="3.86" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-006-buzz" src="shared/sfx/buzz.wav" data-start="3.9" data-duration="0.4" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-007-whoosh" src="shared/sfx/whoosh.wav" data-start="5.5" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-008-pop" src="shared/sfx/pop.wav" data-start="7.2" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-009-draw" src="shared/sfx/draw.wav" data-start="8.5" data-duration="0.5" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="sfx-010-pop" src="shared/sfx/pop.wav" data-start="9" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-011-whoosh" src="shared/sfx/whoosh.wav" data-start="11.6" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-012-pop" src="shared/sfx/pop.wav" data-start="16.68" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-013-pop" src="shared/sfx/pop.wav" data-start="18.56" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-014-chime" src="shared/sfx/chime.wav" data-start="19.6" data-duration="0.7" data-volume="0.45" data-track-index="6"></audio>
+      <audio id="sfx-015-buzz" src="shared/sfx/buzz.wav" data-start="21" data-duration="0.4" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-016-whoosh" src="shared/sfx/whoosh.wav" data-start="24" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-017-pop" src="shared/sfx/pop.wav" data-start="26.6" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-018-pop" src="shared/sfx/pop.wav" data-start="26.8" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-019-pop" src="shared/sfx/pop.wav" data-start="27" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-020-draw" src="shared/sfx/draw.wav" data-start="28.6" data-duration="0.5" data-volume="0.3" data-track-index="6"></audio>
+      <audio id="sfx-021-chime" src="shared/sfx/chime.wav" data-start="33.33" data-duration="0.7" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="sfx-022-pop" src="shared/sfx/pop.wav" data-start="34.1" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-023-buzz" src="shared/sfx/buzz.wav" data-start="34.9" data-duration="0.4" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-024-whoosh" src="shared/sfx/whoosh.wav" data-start="36.5" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-025-tick" src="shared/sfx/tick.wav" data-start="40.92" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-026-tick" src="shared/sfx/tick.wav" data-start="42" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-027-tick" src="shared/sfx/tick.wav" data-start="43.08" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-028-tick" src="shared/sfx/tick.wav" data-start="44.08" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-029-tick" src="shared/sfx/tick.wav" data-start="45.2" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-030-tick" src="shared/sfx/tick.wav" data-start="45.7" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-031-tick" src="shared/sfx/tick.wav" data-start="46.2" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-032-tick" src="shared/sfx/tick.wav" data-start="46.7" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-033-ding" src="shared/sfx/ding.wav" data-start="46.85" data-duration="0.6" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="sfx-034-whoosh" src="shared/sfx/whoosh.wav" data-start="48.35" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-035-pop" src="shared/sfx/pop.wav" data-start="48.5" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-036-pop" src="shared/sfx/pop.wav" data-start="51.08" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-037-pop" src="shared/sfx/pop.wav" data-start="51.53" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-038-pop" src="shared/sfx/pop.wav" data-start="51.98" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-039-pop" src="shared/sfx/pop.wav" data-start="52.43" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-040-pop" src="shared/sfx/pop.wav" data-start="53.4" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-041-pop" src="shared/sfx/pop.wav" data-start="54.2" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-042-whoosh" src="shared/sfx/whoosh.wav" data-start="55.15" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-043-pop" src="shared/sfx/pop.wav" data-start="56.15" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-044-pop" src="shared/sfx/pop.wav" data-start="58.16" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-045-pop" src="shared/sfx/pop.wav" data-start="59.45" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-046-pop" src="shared/sfx/pop.wav" data-start="60" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-047-whoosh" src="shared/sfx/whoosh.wav" data-start="61.4" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-048-pop" src="shared/sfx/pop.wav" data-start="62.92" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-049-pop" src="shared/sfx/pop.wav" data-start="64.92" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-050-pop" src="shared/sfx/pop.wav" data-start="67.4" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-051-whoosh" src="shared/sfx/whoosh.wav" data-start="69.5" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-052-sparkle" src="shared/sfx/sparkle.wav" data-start="69.8" data-duration="0.8" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-053-pop" src="shared/sfx/pop.wav" data-start="71.35" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-054-pop" src="shared/sfx/pop.wav" data-start="71.53" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-055-pop" src="shared/sfx/pop.wav" data-start="71.71" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-056-pop" src="shared/sfx/pop.wav" data-start="73.52" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-057-pop" src="shared/sfx/pop.wav" data-start="75.03" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-058-ding" src="shared/sfx/ding.wav" data-start="76.84" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <!--SFX:end-->
+    </div>
+
+    <script src="shared/runtime/motion.js"></script>
+    <script>
+      // inline Lucide icons: <i class="ic" data-i="name"> gets its SVG before the timeline is built
+      const ICON = {"shopping-cart":"<circle cx=\"8\" cy=\"21\" r=\"1\" /><circle cx=\"19\" cy=\"21\" r=\"1\" /><path d=\"M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12\" />","check":"<path d=\"M20 6 9 17l-5-5\" />","bug":"<path d=\"m8 2 1.88 1.88\" /><path d=\"M14.12 3.88 16 2\" /><path d=\"M9 7.13v-1a3.003 3.003 0 1 1 6 0v1\" /><path d=\"M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6\" /><path d=\"M12 20v-9\" /><path d=\"M6.53 9C4.6 8.8 3 7.1 3 5\" /><path d=\"M6 13H2\" /><path d=\"M3 21c0-2.1 1.7-3.9 3.8-4\" /><path d=\"M20.97 5c0 2.1-1.6 3.8-3.5 4\" /><path d=\"M22 13h-4\" /><path d=\"M17.2 17c2.1.1 3.8 1.9 3.8 4\" />","puzzle":"<path d=\"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z\" />","monitor":"<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\" /><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\" /><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\" />","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /><circle cx=\"9\" cy=\"7\" r=\"4\" /><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /><path d=\"M16 3.13a4 4 0 0 1 0 7.75\" />","tag":"<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\" /><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />","percent":"<line x1=\"19\" x2=\"5\" y1=\"5\" y2=\"19\" /><circle cx=\"6.5\" cy=\"6.5\" r=\"2.5\" /><circle cx=\"17.5\" cy=\"17.5\" r=\"2.5\" />","calculator":"<rect width=\"16\" height=\"20\" x=\"4\" y=\"2\" rx=\"2\" /><line x1=\"8\" x2=\"16\" y1=\"6\" y2=\"6\" /><line x1=\"16\" x2=\"16\" y1=\"14\" y2=\"18\" /><path d=\"M16 10h.01\" /><path d=\"M12 10h.01\" /><path d=\"M8 10h.01\" /><path d=\"M12 14h.01\" /><path d=\"M8 14h.01\" /><path d=\"M12 18h.01\" /><path d=\"M8 18h.01\" />","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m9 12 2 2 4-4\" />","circle-x":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m15 9-6 6\" /><path d=\"m9 9 6 6\" />","user-plus":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /><circle cx=\"9\" cy=\"7\" r=\"4\" /><line x1=\"19\" x2=\"19\" y1=\"8\" y2=\"14\" /><line x1=\"22\" x2=\"16\" y1=\"11\" y2=\"11\" />","server":"<rect width=\"20\" height=\"8\" x=\"2\" y=\"2\" rx=\"2\" ry=\"2\" /><rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\" ry=\"2\" /><line x1=\"6\" x2=\"6.01\" y1=\"6\" y2=\"6\" /><line x1=\"6\" x2=\"6.01\" y1=\"18\" y2=\"18\" />","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\" /><path d=\"M3 5V19A9 3 0 0 0 21 19V5\" /><path d=\"M3 12A9 3 0 0 0 21 12\" />","triangle-alert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /><path d=\"M12 9v4\" /><path d=\"M12 17h.01\" />","globe":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\" /><path d=\"M2 12h20\" />","keyboard":"<path d=\"M10 8h.01\" /><path d=\"M12 12h.01\" /><path d=\"M14 8h.01\" /><path d=\"M16 12h.01\" /><path d=\"M18 8h.01\" /><path d=\"M6 8h.01\" /><path d=\"M7 16h10\" /><path d=\"M8 12h.01\" /><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\" />","mouse-pointer-click":"<path d=\"M14 4.1 12 6\" /><path d=\"m5.1 8-2.9-.8\" /><path d=\"m6 12-1.9 2\" /><path d=\"M7.2 2.2 8 5.1\" /><path d=\"M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z\" />","hourglass":"<path d=\"M5 22h14\" /><path d=\"M5 2h14\" /><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\" /><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\" />","wrench":"<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z\" />","link":"<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\" /><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\" />","workflow":"<rect width=\"8\" height=\"8\" x=\"3\" y=\"3\" rx=\"2\" /><path d=\"M7 11v4a2 2 0 0 0 2 2h4\" /><rect width=\"8\" height=\"8\" x=\"13\" y=\"13\" rx=\"2\" />","bookmark":"<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\" />","play":"<polygon points=\"6 3 20 12 6 21 6 3\" />","equal-not":"<line x1=\"5\" x2=\"19\" y1=\"9\" y2=\"9\" /><line x1=\"5\" x2=\"19\" y1=\"15\" y2=\"15\" /><line x1=\"19\" x2=\"5\" y1=\"5\" y2=\"19\" />","shield-check":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /><path d=\"m9 12 2 2 4-4\" />"};
+      document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[el.dataset.i]}</svg>`));
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      const m = HFMotion(tl);
+      const S = (id, q) => q.split(",").map((x) => `#${id} ${x.trim()}`).join(", ");
+      const pop = (q, at, extra = {}) => tl.from(q, { scale: 0, opacity: 0, duration: 0.35, ease: "back.out(2)", ...extra }, at);
+      // every cue is a voice time (whisper words snapped to the silencedetect pauses)
+
+      // hook: the page opens fine, then the bugs show up
+      tl.from(S("s1", ".browser"), { y: 30, opacity: 0, duration: 0.4, ease: "power2.out" }, 0.1);
+      tl.from(S("s1", ".pic, .ln, .buy"), { opacity: 0, x: -20, duration: 0.3, stagger: 0.12 }, 0.4);
+      pop(S("s1", ".stamp"), 1.72, { rotation: -30 });
+      tl.to(S("s1", ".stamp"), { opacity: 0.35, duration: 0.3 }, 3.2);
+      pop(S("s1", ".bug"), 3.36, { stagger: 0.25 });
+      tl.to(S("s1", ".bug"), { x: 14, rotation: 12, duration: 0.15, yoyo: true, repeat: 5, ease: "sine.inOut" }, 4.2);
+      pop(S("s1", ".bg1"), 3.9, { rotation: -20 });
+
+      // overview: one piece of code → the whole system
+      tl.from(S("s2", ".ribbon"), { x: -100, opacity: 0, rotation: -8, duration: 0.4, ease: "back.out(1.6)" }, 5.62);
+      gsap.utils.toArray(S("s2", ".dl")).forEach((el, i) => tl.from(el, { opacity: 0, x: -24, duration: 0.4 }, [7.04, 8.84][i]));
+      pop(S("s2", ".t1"), 7.2);
+      m.draw(S("s2", ".ar"), 8.5, 0.4);
+      pop(S("s2", ".t2"), 9.0);
+      m.pulse(S("s2", ".us"), 10.4, 1.15);
+
+      // per lesson: ribbon on the name, Thai meaning on its words
+      for (const [id, at, lines] of [["u", 11.91, [13.56]], ["i", 24.32, [26.52, 28.48]], ["e", 36.63, [37.04, 38.32]]]) {
+        tl.from(S(id, ".ribbon"), { x: -100, opacity: 0, rotation: -8, duration: 0.4, ease: "back.out(1.6)" }, at);
+        gsap.utils.toArray(S(id, ".dl")).forEach((el, n) => tl.from(el, { opacity: 0, x: -24, duration: 0.4 }, lines[n]));
+      }
+      // unit: 100 baht, 10% off → must be 90; if it comes out 99 the test catches the bug
+      tl.from(S("u", ".machine"), { y: 30, opacity: 0, duration: 0.35 }, 14.0);
+      pop(S("u", ".c1"), 16.68);
+      pop(S("u", ".c2"), 18.56);
+      m.pulse(S("u", ".machine"), 19.2, 1.04);
+      pop(S("u", ".ok"), 19.6, { scale: 0.6 });
+      pop(S("u", ".no"), 21.0, { scale: 0.6 });
+      pop(S("u", ".catch"), 21.77);
+      m.shake(S("u", ".no"), 22.2);
+
+      // integration: the form, the server and the database, then the data really lands
+      pop(S("i", ".nd"), 26.6, { stagger: 0.2 });
+      m.draw(S("i", ".w"), 28.6, 0.5);
+      m.pulse(S("i", ".n1"), 29.92, 1.08);
+      tl.fromTo(S("i", ".p1"), { opacity: 0, x: 0 }, { opacity: 1, x: 80, duration: 0.6, ease: "power1.inOut" }, 31.5);
+      tl.to(S("i", ".p1"), { opacity: 0, duration: 0.15 }, 32.1);
+      tl.fromTo(S("i", ".p2"), { opacity: 0, x: 0 }, { opacity: 1, x: 80, duration: 0.6, ease: "power1.inOut", immediateRender: true }, 32.3);
+      tl.to(S("i", ".p2"), { opacity: 0, duration: 0.15 }, 32.9);
+      m.pulse(S("i", ".n3"), 33.0, 1.08);
+      pop(S("i", ".saved"), 33.33);
+      pop(S("i", ".toast"), 34.1, { scale: 0.6 });
+      pop(S("i", ".warn"), 34.9);
+      m.shake(S("i", ".warn"), 35.3);
+
+      // e2e: the four steps one by one, then every step gets its tick
+      gsap.utils.toArray(S("e", ".step")).forEach((el, n) => tl.from(el, { opacity: 0, x: -40, duration: 0.35, ease: "power2.out" }, [40.92, 42.0, 43.08, 44.08][n]));
+      pop(S("e", ".ok"), 45.2, { stagger: 0.5 });
+      pop(S("e", ".allok"), 46.85, { rotation: -15 });
+
+      // why not only e2e: the long chain, then the two costs
+      pop(S("q", ".qcard"), 48.5, { scale: 0.7 });
+      pop(S("q", ".dt"), 51.08, { stagger: 0.45 });
+      m.draw(S("q", ".cl"), 51.08, 1.6);
+      tl.from(S("q", ".chainlbl"), { opacity: 0, y: 14, duration: 0.3 }, 52.4);
+      pop(S("q", ".k1"), 53.4, { scale: 0.6 });
+      pop(S("q", ".k2"), 54.2, { scale: 0.6 });
+
+      // pyramid: build up from the base on each name
+      tl.from(S("p", ".navytag span"), { y: -30, opacity: 0, duration: 0.4, ease: "back.out(1.6)" }, 55.36);
+      gsap.utils.toArray(S("p", ".t1, .t2, .t3")).forEach((el) => tl.from(el, { y: 40, opacity: 0, duration: 0.4, ease: "back.out(1.6)" }, { t1: 56.15, t2: 58.16, t3: 59.45 }[el.classList[1]]));
+      pop(S("p", ".fit"), 60.0, { rotation: -10 });
+
+      // recap
+      tl.from(S("r", ".navytag span"), { y: -30, opacity: 0, duration: 0.4, ease: "back.out(1.6)" }, 61.54);
+      gsap.utils.toArray(S("r", ".scard")).forEach((el, n) => tl.from(el, { opacity: 0, x: -60, duration: 0.4, ease: "back.out(1.6)" }, [62.92, 64.92, 67.4][n]));
+
+      // save call: bookmark, the three tests, then "runs ≠ works"
+      tl.fromTo(S("o", ".bigmark"), { scale: 0, rotation: -25 }, { scale: 1, rotation: -6, duration: 0.5, ease: "back.out(2)" }, 69.8);
+      tl.to(S("o", ".bigmark"), { scale: 1.1, duration: 0.3, yoyo: true, repeat: 5, ease: "sine.inOut" }, 70.5);
+      tl.from(S("o", ".rc"), { y: 30, opacity: 0, duration: 0.35, stagger: 0.18, ease: "back.out(1.8)" }, 71.35);
+      pop(S("o", ".v1"), 73.52, { scale: 0.6 });
+      pop(S("o", ".v2"), 75.03, { scale: 0.6 });
+      pop(S("o", ".ne"), 76.84, { rotation: -45 });
+
+      tl.set({}, {}, 79.6);
+    </script>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.2/+esm";
+      import { buildCharacter } from "./shared/character/character.js";
+      import { animateCharacter } from "./shared/character/driver.js";
+
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("char"), antialias: true, alpha: true });
+      renderer.setSize(1080, 1920, false);
+      renderer.setPixelRatio(1);
+      const scene = new THREE.Scene();
+      // orthographic in frame pixels: x right, y up (so screen y = -world y)
+      const camera = new THREE.OrthographicCamera(0, 1080, 0, -1920, -2000, 2000);
+      camera.position.z = 1000;
+      scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+      sun.position.set(3, 5, 7);
+      scene.add(sun);
+      const me = buildCharacter(THREE, "hoodie"); // one outfit per clip
+      scene.add(me.root);
+
+      const poseKeys = [
+        [0, "idle"], [0.3, "pointUp"], [3.0, "pointUp"], [3.4, "shock"], [5.1, "shock"],
+        [5.6, "pointUp"], [48.3, "pointUp"], [48.7, "think"], [50.8, "think"],
+        [51.2, "pointUp"], [69.4, "pointUp"], [69.8, "wave"], [79.6, "wave"],
+      ];
+      // [screen x, feet y, pixels per unit]
+      const placeKeys = [[0, [540, 1600, 150]], [5.2, [540, 1600, 150]], [5.7, [200, 1600, 112]], [69.5, [200, 1600, 112]], [70.0, [540, 1600, 150]], [79.6, [540, 1600, 150]]];
+      // pauses in the voiceover (ffmpeg silencedetect): the mouth only moves outside these
+      const quiet = [[1.57, 1.82], [2.67, 3.04], [4.91, 5.38], [6.78, 7.09], [8.65, 8.93], [11.47, 11.91], [13.29, 13.61], [15.39, 15.65], [16.35, 16.78], [18.28, 18.63], [19.42, 19.69], [20.73, 21.08], [21.76, 22.14], [23.9, 24.32], [26.33, 26.61], [29.76, 30.03], [31.25, 31.6], [33.71, 34.04], [36.28, 36.63], [38.15, 38.39], [40.74, 41.03], [41.86, 42.07], [42.93, 43.17], [44.73, 45.09], [48.14, 48.54], [50.88, 51.15], [52.84, 53.17], [55.11, 55.41], [57.4, 57.67], [59.04, 59.25], [61.22, 61.54], [62.24, 62.51], [62.76, 62.96], [63.31, 63.65], [64.43, 64.95], [65.75, 65.98], [67.01, 67.49], [68.38, 68.59], [69.42, 69.78], [71.05, 71.35], [73.24, 73.52], [74.76, 75.03], [76.58, 76.84]];
+      const blinks = [1.0, 6.2, 12.4, 18.0, 25.0, 30.5, 37.5, 43.6, 49.5, 56.0, 62.0, 66.0, 71.0, 75.5, 78.5];
+
+      const pose = animateCharacter(me, {
+        poseKeys, placeKeys, quiet, talk: [0.05, 77.76], end: 79.6, blinks,
+        waves: [[70.0, 79.6]], bounce: [[77.9, 79.6]], nods: [[19.7, 20.5], [33.4, 34.1], [47.3, 48.0]], grinFrom: 77.76,
+      });
+      function renderAt(t) {
+        pose(t);
+        me.setProp("pointer", t >= 5.7 && t < 69.5 && !(t >= 48.6 && t < 51.0)); // stick while explaining, put away while thinking
+        renderer.render(scene, camera);
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(window.__hfThreeTime || 0);
+    </script>
+  </body>
+</html>

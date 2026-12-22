@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <title>Private IP Public IP NAT</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="shared/runtime/theme.css">
+    <style>
+      @font-face { font-family: "Prompt"; font-weight: 400; src: url("shared/fonts/prompt-thai-400-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 600; src: url("shared/fonts/prompt-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 700; src: url("shared/fonts/prompt-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      :root {
+        --hand: "Mali", sans-serif; --sans: "Prompt", sans-serif; --mono: "JetBrains Mono", monospace;
+        --ink: #1d2433; --yellow: #ffd84d; --navy: #16213a;
+        --accent: #ea580c; --bad: #dc2626; --ok: #16a34a; --soft: #e2e8f0;
+        --c-cli: #2563eb; --c-srv: #7c3aed; --c-net: #0891b2;
+      }
+      #root, html, body { background: #0b1220; }
+      #bg { background: url("shared/backgrounds/server-room/server-room.svg") center / cover; }
+      #char { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 3; }
+      #watermark { color: #f1f2ff; }
+      .scene { z-index: 4; color: #fff; }
+
+      .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* inline Lucide icons */
+      .ic { display: block; }
+      .wires { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; pointer-events: none; z-index: 1; }
+      .wires path { stroke: #94a3b8; stroke-width: 6; stroke-dasharray: 14 12; fill: none; }
+
+      /* header, centred (LAYOUT-RULES 10.7) */
+      .ribbon { position: absolute; left: 90px; right: 90px; top: 300px; display: flex; justify-content: center; align-items: center; gap: 18px; color: #fff; font-family: var(--sans); font-weight: 700; font-size: 72px; letter-spacing: -1px; line-height: 1.15; white-space: nowrap; }
+      .ribbon .ic { width: 64px; height: 64px; flex: none; color: var(--accent); }
+      .desc { position: absolute; left: 90px; right: 90px; top: 440px; text-align: center; font-family: var(--hand); font-weight: 700; font-size: 36px; line-height: 1.42; color: var(--soft); white-space: nowrap; }
+      .cover { position: absolute; left: 90px; right: 90px; top: 300px; text-align: center; font-family: var(--sans); font-weight: 700; font-size: 76px; line-height: 1.1; letter-spacing: -2px; color: #fff; }
+      .cover em { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; color: var(--accent); letter-spacing: 0; }
+
+      /* print style cards and stickers */
+      .card, .sticker, .bigmark { --fill: #fff; position: absolute; z-index: 2; border: 4px solid var(--ink); border-radius: 28px; background: var(--fill); color: var(--ink); }
+      .sticker { --fill: var(--yellow); display: flex; align-items: center; gap: 16px; padding: 16px 30px; border-radius: 22px; font-family: var(--hand); font-weight: 700; font-size: 38px; line-height: 1.3; transform: rotate(-3deg); white-space: nowrap; }
+      .sticker .ic { width: 52px; height: 52px; flex: none; }
+      .sticker.bad { --fill: #fee2e2; border-color: var(--bad); color: #991b1b; }
+      .sticker.bad .ic { color: var(--bad); }
+      .sticker.wht { --fill: #fff; }
+      .sticker.ok { --fill: #dcfce7; border-color: var(--ok); color: #166534; }
+      .sticker.ok .ic { color: var(--ok); }
+      .orb { position: absolute; z-index: 5; width: 96px; height: 96px; border-radius: 50%; padding: 14px; color: var(--ink); background: var(--yellow); border: 4px solid var(--ink); }
+      .mk { position: absolute; z-index: 7; width: 72px; height: 72px; padding: 10px; border-radius: 50%; border: 4px solid currentColor; background: #fff; }
+      .mk.bad { color: var(--bad); background: #fee2e2; }
+      .mk.ok { color: var(--ok); background: #dcfce7; }
+      .mk.ask { color: #b45309; background: var(--yellow); }
+
+      /* Scene 1: Hook */
+      .dev-box { display: flex; align-items: center; gap: 16px; padding: 14px 22px; font-family: var(--sans); font-weight: 700; font-size: 30px; }
+      .dev-box .ic.main { width: 54px; height: 54px; }
+      .dev-box .app-badge { width: 44px; height: 44px; padding: 6px; border-radius: 12px; background: #fee2e2; color: #ef4444; border: 2px solid var(--ink); }
+      .dev-box .app-badge.game { background: #dcfce7; color: #16a34a; }
+      .node-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-family: var(--sans); font-weight: 700; font-size: 28px; }
+      .node-box .ic { width: 60px; height: 60px; }
+      .pkt { --c: #ffffff; position: absolute; z-index: 6; width: 170px; height: 58px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; border: 4px solid var(--ink); background: var(--c); color: var(--ink); font-family: var(--sans); font-weight: 700; font-size: 26px; white-space: nowrap; }
+      .pkt .ic { width: 32px; height: 32px; flex: none; }
+      .pkt.yt { --c: #fee2e2; color: #b91c1c; }
+      .pkt.gm { --c: #dcfce7; color: #15803d; }
+      .pkt.pub { --c: #ffedd5; color: #c2410c; }
+
+      /* Scene 2: 3 Pillars */
+      .pillar { display: flex; align-items: center; gap: 24px; padding: 18px 28px; }
+      .pillar .ic { width: 72px; height: 72px; flex: none; }
+      .pillar .col { display: flex; flex-direction: column; gap: 4px; }
+      .pillar b { font-family: var(--sans); font-size: 38px; font-weight: 700; line-height: 1.1; }
+      .pillar span { font-family: var(--hand); font-size: 30px; color: #334155; }
+
+      /* Scene 3: Comparison Cards */
+      .comp-card { display: flex; flex-direction: column; gap: 14px; padding: 24px 22px; }
+      .comp-card .head-row { display: flex; align-items: center; gap: 12px; font-family: var(--sans); font-weight: 700; font-size: 34px; border-bottom: 3px solid #e2e8f0; padding-bottom: 12px; }
+      .comp-card .head-row .ic { width: 44px; height: 44px; flex: none; }
+      .comp-card .tag-line { display: inline-block; padding: 6px 14px; border-radius: 12px; font-family: var(--sans); font-weight: 700; font-size: 26px; align-self: flex-start; }
+      .comp-card .tag-line.lan { background: #dbeafe; color: #1e40af; }
+      .comp-card .tag-line.wan { background: #ffedd5; color: #9a3412; }
+      .comp-card ul { list-style: none; display: flex; flex-direction: column; gap: 10px; font-family: var(--sans); font-size: 28px; color: #1e293b; line-height: 1.35; }
+
+      /* Scene 4 & 5: NAT Mapping Table */
+      .tbl-card { padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; }
+      .tbl-card .tbl-title { display: flex; align-items: center; gap: 12px; font-family: var(--sans); font-weight: 700; font-size: 30px; color: var(--ink); border-bottom: 3px dashed #cbd5e1; padding-bottom: 10px; }
+      .tbl-card .tbl-title .ic { width: 36px; height: 36px; color: var(--c-net); }
+      .tbl-card .tbl-header-row { display: flex; justify-content: space-between; font-family: var(--sans); font-weight: 700; font-size: 24px; color: #475569; padding: 0 10px; }
+      .tbl-card .tbl-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; border-radius: 16px; background: #f8fafc; border: 3px solid #cbd5e1; font-family: var(--mono); font-weight: 700; font-size: 26px; color: var(--ink); }
+      .tbl-card .tbl-row.match { background: #f0fdf4; border-color: var(--ok); color: #166534; }
+      .tbl-card .tbl-row .c-pri { color: var(--c-cli); }
+      .tbl-card .tbl-row .c-pub { color: #c2410c; }
+      .tbl-card .tbl-row .arr { width: 28px; height: 28px; color: #94a3b8; }
+      .tbl-card .tbl-row .ok-ic { width: 32px; height: 32px; color: var(--ok); }
+
+      /* Outro */
+      .bigmark { --fill: var(--yellow); left: 415px; top: 300px; width: 250px; height: 250px; border-radius: 56px; padding: 38px; }
+      .recap { position: absolute; left: 90px; right: 90px; top: 590px; display: flex; justify-content: center; align-items: center; gap: 16px; font-family: var(--hand); font-weight: 700; font-size: 34px; }
+      .recap .rc { display: flex; align-items: center; gap: 10px; padding: 10px 20px; border-radius: 20px; background: #fff; border: 4px solid var(--c); color: var(--c); white-space: nowrap; }
+      .recap .rc .ic { width: 38px; height: 38px; }
+      .outro-card { padding: 24px 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
+      .outro-card .dev-row { display: flex; align-items: center; gap: 28px; color: var(--c-cli); }
+      .outro-card .dev-row .ic { width: 64px; height: 64px; }
+      .outro-card h3 { font-family: var(--sans); font-size: 40px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+      .outro-card h3 span { font-family: var(--hand); color: #1e293b; font-size: 32px; }
+
+      /* spoken subtitle at the desk (y < 1420) */
+      #subs { z-index: 5; pointer-events: none; }
+      #subs .sl { position: absolute; left: 295px; width: 490px; bottom: 465px; display: flex; justify-content: center; }
+      #subs .sl p { font-family: var(--sans); font-weight: 700; font-size: 60px; line-height: 1.2; text-align: center; white-space: nowrap; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-fps="60" data-start="0" data-duration="44.0" data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="44.0" data-track-index="0"></div>
+
+      <!-- Scene 1: Hook / Problem -->
+      <div id="s1" class="clip scene" data-start="0" data-duration="8.1" data-track-index="2">
+        <h1 class="cover">Private IP <em>Public IP</em></h1>
+        <!-- Wires (back layer) -->
+        <svg class="wires s1-w">
+          <path d="M270,535 L595,625"/>
+          <path d="M270,715 L595,625"/>
+          <path d="M595,625 L850,625"/>
+        </svg>
+        <!-- Phone & Laptop on the left -->
+        <div class="card dev-box phn" style="left: 120px; top: 480px; width: 300px; height: 110px">
+          <i class="ic main" data-i="smartphone" style="color: var(--c-cli)"></i>
+          <span>มือถือ</span>
+          <i class="ic app-badge" data-i="youtube"></i>
+        </div>
+        <div class="card dev-box lap" style="left: 120px; top: 660px; width: 300px; height: 110px">
+          <i class="ic main" data-i="laptop" style="color: var(--c-cli)"></i>
+          <span>Laptop</span>
+          <i class="ic app-badge game" data-i="gamepad-2"></i>
+        </div>
+        <!-- Router in middle -->
+        <div class="card node-box rtr" style="left: 510px; top: 560px; width: 170px; height: 130px; color: var(--c-net)">
+          <i class="ic" data-i="router"></i>
+          <span>Router</span>
+        </div>
+        <!-- Internet on right -->
+        <div class="card node-box net" style="left: 770px; top: 560px; width: 160px; height: 130px; color: var(--accent)">
+          <i class="ic" data-i="globe"></i>
+          <span>Internet</span>
+        </div>
+        <!-- Packets -->
+        <div class="pkt yt pkt1" style="left: 310px; top: 510px"><i class="ic" data-i="youtube"></i>YouTube</div>
+        <div class="pkt gm pkt2" style="left: 310px; top: 690px"><i class="ic" data-i="gamepad-2"></i>Game</div>
+        <!-- Question Badge -->
+        <div class="sticker bad ask" style="left: 350px; top: 410px"><i class="ic" data-i="shield-question"></i>ส่งกลับเครื่องไหน?</div>
+      </div>
+
+      <!-- Scene 2: 3 Pillars (Answer) -->
+      <div id="s2" class="clip scene" data-start="8.1" data-duration="5.1" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="lightbulb"></i>คำตอบคือ 3 สิ่งนี้</div>
+        <div class="desc">หัวใจสำคัญของการรับส่งข้อมูล</div>
+        <div class="card pillar p1" style="left: 155px; top: 550px; width: 700px; height: 120px">
+          <i class="ic" data-i="network" style="color: var(--c-cli)"></i>
+          <div class="col">
+            <b>Private IP</b>
+            <span>ระบุอุปกรณ์ภายในเครือข่าย</span>
+          </div>
+        </div>
+        <div class="card pillar p2" style="left: 155px; top: 700px; width: 700px; height: 120px">
+          <i class="ic" data-i="globe" style="color: var(--accent)"></i>
+          <div class="col">
+            <b>Public IP</b>
+            <span>ใช้สื่อสารกับ Internet ภายนอก</span>
+          </div>
+        </div>
+        <div class="card pillar p3" style="left: 155px; top: 850px; width: 700px; height: 130px">
+          <i class="ic" data-i="shuffle" style="color: var(--ok)"></i>
+          <div class="col">
+            <b>NAT</b>
+            <span>แปลง IP Address และบันทึก Mapping</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scene 3: Private vs Public IP -->
+      <div id="s3" class="clip scene" data-start="13.2" data-duration="7.05" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="arrow-left-right"></i>Private vs Public IP</div>
+        <div class="card comp-card c-lan" style="left: 110px; top: 460px; width: 400px; height: 380px">
+          <div class="head-row" style="color: var(--c-cli)">
+            <i class="ic" data-i="network"></i>Private IP
+          </div>
+          <span class="tag-line lan">ภายในเครือข่าย</span>
+          <ul>
+            <li>• มือถือ, Laptop, Smart TV</li>
+            <li>• เช่น 192.168.1.x</li>
+            <li>• คนนอกมองไม่เห็นตรง ๆ</li>
+          </ul>
+        </div>
+        <div class="card comp-card c-wan" style="left: 540px; top: 460px; width: 400px; height: 380px">
+          <div class="head-row" style="color: var(--accent)">
+            <i class="ic" data-i="globe"></i>Public IP
+          </div>
+          <span class="tag-line wan">Internet ภายนอก</span>
+          <ul>
+            <li>• สื่อสารกับโลกภายนอก</li>
+            <li>• ไม่ซ้ำกันทั่วโลก</li>
+            <li>• ผู้ให้บริการ (ISP) จ่ายให้</li>
+          </ul>
+        </div>
+        <div class="sticker wht rule-stk" style="left: 200px; top: 880px">
+          <i class="ic" data-i="circle-check" style="color: var(--ok)"></i>ในบ้านใช้ Private ออกเน็ตใช้ Public
+        </div>
+      </div>
+
+      <!-- Scene 4: Request Outbound & NAT Mapping -->
+      <div id="s4" class="clip scene" data-start="20.25" data-duration="9.05" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="shuffle"></i>Router ใช้ NAT แปลง IP</div>
+        <div class="desc">แปลง IP + Port พร้อมบันทึก Mapping</div>
+        <!-- Wires (back layer) -->
+        <svg class="wires s4-w">
+          <path d="M260,587 L555,587"/>
+          <path d="M555,587 L815,587"/>
+        </svg>
+        <!-- Top mini diagram -->
+        <div class="card dev-box d-src" style="left: 120px; top: 530px; width: 280px; height: 115px">
+          <i class="ic main" data-i="laptop" style="color: var(--c-cli)"></i>
+          <div><b>Laptop</b><br><span style="font-family: var(--mono); font-size: 24px; color: #475569" data-layout-ignore>192.168.1.5</span></div>
+        </div>
+        <div class="card node-box d-rtr" style="left: 470px; top: 530px; width: 170px; height: 115px; color: var(--c-net); font-size: 24px">
+          <i class="ic" data-i="router" style="width: 44px; height: 44px"></i>
+          <span>Router (NAT)</span>
+        </div>
+        <div class="card node-box d-dst" style="left: 730px; top: 530px; width: 170px; height: 115px; color: var(--accent); font-size: 24px">
+          <i class="ic" data-i="globe" style="width: 44px; height: 44px"></i>
+          <span>Internet</span>
+        </div>
+        <!-- Packets -->
+        <div class="pkt yt req-pkt" style="left: 310px; top: 560px"><i class="ic" data-i="shuffle"></i>Request</div>
+        <div class="pkt pub out-pkt" style="left: 640px; top: 560px"><i class="ic" data-i="globe"></i>NAT แปลง</div>
+        <!-- NAT Table -->
+        <div class="card tbl-card nat-tbl" style="left: 120px; top: 680px; width: 780px; height: 180px">
+          <div class="tbl-title"><i class="ic" data-i="table"></i>NAT Mapping Table (ตารางบันทึก)</div>
+          <div class="tbl-header-row" data-layout-ignore>
+            <span>ภายใน (Private IP : Port)</span>
+            <span>แปลงเป็น (Public IP : Port)</span>
+          </div>
+          <div class="tbl-row row1">
+            <span class="c-pri">192.168.1.5 : 5000</span>
+            <i class="ic arr" data-i="arrow-right"></i>
+            <span class="c-pub">203.0.113.1 : 8001</span>
+          </div>
+        </div>
+        <div class="sticker rec-stk" style="left: 300px; top: 890px"><i class="ic" data-i="bookmark"></i>บันทึก Mapping ไว้เรียบร้อย</div>
+      </div>
+
+      <!-- Scene 5: Response Inbound & Verification -->
+      <div id="s5" class="clip scene" data-start="29.3" data-duration="6.6" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="repeat"></i>เมื่อข้อมูลตอบกลับมา</div>
+        <div class="desc">Router ตรวจสอบ Mapping แล้วส่งคืน</div>
+        <!-- Wires (back layer) -->
+        <svg class="wires s5-w">
+          <path d="M815,587 L555,587"/>
+          <path d="M555,587 L260,587"/>
+        </svg>
+        <!-- Diagram -->
+        <div class="card dev-box r-lap" style="left: 120px; top: 530px; width: 280px; height: 115px">
+          <i class="ic main" data-i="laptop" style="color: var(--c-cli)"></i>
+          <div><b>Laptop</b><br><span style="font-family: var(--sans); font-size: 26px; color: #166534">รับสำเร็จ</span></div>
+        </div>
+        <div class="card node-box r-rtr" style="left: 470px; top: 530px; width: 170px; height: 115px; color: var(--c-net); font-size: 24px">
+          <i class="ic" data-i="router" style="width: 44px; height: 44px"></i>
+          <span>Router</span>
+        </div>
+        <div class="card node-box r-dst" style="left: 730px; top: 530px; width: 170px; height: 115px; color: var(--accent); font-size: 24px">
+          <i class="ic" data-i="globe" style="width: 44px; height: 44px"></i>
+          <span>ตอบกลับ</span>
+        </div>
+        <div class="pkt pub rep-pkt" style="left: 640px; top: 560px"><i class="ic" data-i="repeat"></i>ส่งกลับมา</div>
+        <div class="pkt gm end-pkt" style="left: 310px; top: 560px"><i class="ic" data-i="circle-check"></i>ถึงเครื่อง</div>
+        <!-- NAT Table with match -->
+        <div class="card tbl-card chk-tbl" style="left: 120px; top: 680px; width: 780px; height: 180px">
+          <div class="tbl-title"><i class="ic" data-i="table"></i>ตรวจสอบจาก Mapping Table</div>
+          <div class="tbl-header-row" data-layout-ignore>
+            <span>ข้อมูลส่งมาที่ Port 8001</span>
+            <span>ตรงกับอุปกรณ์ต้นทาง</span>
+          </div>
+          <div class="tbl-row match row2">
+            <span class="c-pub" style="color: #9a3412">Port 8001</span>
+            <i class="ic arr" data-i="arrow-left"></i>
+            <span class="c-pri">192.168.1.5 (Laptop)</span>
+            <i class="ic ok-ic" data-i="circle-check"></i>
+          </div>
+        </div>
+        <div class="sticker ok match-stk" style="left: 300px; top: 890px"><i class="ic" data-i="circle-check"></i>ส่งข้อมูลกลับไปยังเครื่องที่ถูกต้อง</div>
+      </div>
+
+      <!-- Scene 6: Outro / Summary -->
+      <div id="s6" class="clip scene" data-start="35.9" data-duration="8.1" data-track-index="2">
+        <div class="bigmark"><i class="ic" data-i="bookmark" style="width: 100%; height: 100%"></i></div>
+        <div class="recap">
+          <span class="rc" style="--c: #1e40af"><i class="ic" data-i="network"></i>Private IP</span>
+          <span class="rc" style="--c: #15803d"><i class="ic" data-i="shuffle"></i>NAT</span>
+          <span class="rc" style="--c: #c2410c"><i class="ic" data-i="globe"></i>Public IP</span>
+        </div>
+        <div class="card outro-card" style="left: 130px; top: 680px; width: 760px; height: 260px">
+          <div class="dev-row">
+            <i class="ic" data-i="smartphone"></i>
+            <i class="ic" data-i="laptop"></i>
+            <i class="ic" data-i="router" style="color: var(--c-net)"></i>
+            <i class="ic" data-i="globe" style="color: var(--accent)"></i>
+          </div>
+          <h3>อุปกรณ์หลายเครื่องในบ้าน<br><span style="font-family: var(--hand); color: #1e293b; font-size: 32px">ใช้ออก Internet พร้อมกันได้</span></h3>
+        </div>
+        <div class="sticker wht final-stk" style="left: 200px; top: 980px">
+          <i class="ic" data-i="share-2" style="color: var(--c-cli)"></i>แชร์ 1 Public IP ออกเน็ตได้พร้อมกัน
+        </div>
+      </div>
+
+      <!-- spoken subtitles -->
+      <div id="subs" class="clip" data-start="0" data-duration="44.0" data-track-index="8" data-layout-allow-overlap></div>
+      <canvas id="char" class="clip" data-start="0" data-duration="44.0" data-track-index="3"></canvas>
+      <div id="watermark" class="clip" data-start="0" data-duration="44.0" data-track-index="4">@p.the.dev</div>
+
+      <audio id="voice" src="voice.mp3" data-start="0" data-duration="42.08" data-track-index="9" data-volume="1"></audio>
+      <!--SFX:start-->
+      <audio id="sfx-001-pop" src="shared/sfx/pop.wav" data-start="0.58" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-002-pop" src="shared/sfx/pop.wav" data-start="2.15" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-003-pop" src="shared/sfx/pop.wav" data-start="3.31" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-004-tick" src="shared/sfx/tick.wav" data-start="4.44" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-005-ding" src="shared/sfx/ding.wav" data-start="5.53" data-duration="0.6" data-volume="0.45" data-track-index="6"></audio>
+      <audio id="sfx-006-whoosh" src="shared/sfx/whoosh.wav" data-start="7.7" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-007-pop" src="shared/sfx/pop.wav" data-start="8.71" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-008-pop" src="shared/sfx/pop.wav" data-start="9.69" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-009-pop" src="shared/sfx/pop.wav" data-start="10.88" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-010-ding" src="shared/sfx/ding.wav" data-start="12.05" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-011-whoosh" src="shared/sfx/whoosh.wav" data-start="12.8" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-012-pop" src="shared/sfx/pop.wav" data-start="13.58" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-013-tick" src="shared/sfx/tick.wav" data-start="14.85" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-014-pop" src="shared/sfx/pop.wav" data-start="17" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-015-tick" src="shared/sfx/tick.wav" data-start="18.58" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-016-whoosh" src="shared/sfx/whoosh.wav" data-start="19.85" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-017-pop" src="shared/sfx/pop.wav" data-start="20.53" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-018-tick" src="shared/sfx/tick.wav" data-start="21.61" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-019-pop" src="shared/sfx/pop.wav" data-start="23.28" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-020-tick" src="shared/sfx/tick.wav" data-start="25.47" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-021-pop" src="shared/sfx/pop.wav" data-start="26.8" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-022-ding" src="shared/sfx/ding.wav" data-start="27.56" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-023-whoosh" src="shared/sfx/whoosh.wav" data-start="28.9" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-024-pop" src="shared/sfx/pop.wav" data-start="29.57" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-025-tick" src="shared/sfx/tick.wav" data-start="31.65" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-026-tick" src="shared/sfx/tick.wav" data-start="33.26" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-027-ding" src="shared/sfx/ding.wav" data-start="34" data-duration="0.6" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="sfx-028-pop" src="shared/sfx/pop.wav" data-start="34.9" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-029-whoosh" src="shared/sfx/whoosh.wav" data-start="35.5" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-030-sparkle" src="shared/sfx/sparkle.wav" data-start="36.28" data-duration="0.8" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-031-tick" src="shared/sfx/tick.wav" data-start="37.1" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-032-tick" src="shared/sfx/tick.wav" data-start="37.8" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-033-tick" src="shared/sfx/tick.wav" data-start="38.5" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-034-pop" src="shared/sfx/pop.wav" data-start="39.4" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-035-ding" src="shared/sfx/ding.wav" data-start="41" data-duration="0.6" data-volume="0.45" data-track-index="6"></audio>
+      <!--SFX:end-->
+    </div>
+
+    <script src="shared/runtime/motion.js"></script>
+    <script>
+      const ICON = {"smartphone":"<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\" /> <path d=\"M12 18h.01\" />","laptop":"<path d=\"M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16\" />","youtube":"<path d=\"M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17\" /> <path d=\"m10 15 5-3-5-3z\" />","gamepad-2":"<line x1=\"6\" x2=\"10\" y1=\"11\" y2=\"11\" /> <line x1=\"8\" x2=\"8\" y1=\"9\" y2=\"13\" /> <line x1=\"15\" x2=\"15.01\" y1=\"12\" y2=\"12\" /> <line x1=\"18\" x2=\"18.01\" y1=\"10\" y2=\"10\" /> <path d=\"M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z\" />","router":"<rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\" /> <path d=\"M6.01 18H6\" /> <path d=\"M10.01 18H10\" /> <path d=\"M15 10v4\" /> <path d=\"M17.84 7.17a4 4 0 0 0-5.66 0\" /> <path d=\"M20.66 4.34a8 8 0 0 0-11.31 0\" />","globe":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\" /> <path d=\"M2 12h20\" />","shuffle":"<path d=\"M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22\" /> <path d=\"m18 2 4 4-4 4\" /> <path d=\"M2 6h1.9c1.5 0 2.9.9 3.6 2.2\" /> <path d=\"M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8\" /> <path d=\"m18 14 4 4-4 4\" />","repeat":"<path d=\"m17 2 4 4-4 4\" /> <path d=\"M3 11v-1a4 4 0 0 1 4-4h14\" /> <path d=\"m7 22-4-4 4-4\" /> <path d=\"M21 13v1a4 4 0 0 1-4 4H3\" />","arrow-left-right":"<path d=\"M8 3 4 7l4 4\" /> <path d=\"M4 7h16\" /> <path d=\"m16 21 4-4-4-4\" /> <path d=\"M20 17H4\" />","shield-question":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /> <path d=\"M9.1 9a3 3 0 0 1 5.82 1c0 2-3 3-3 3\" /> <path d=\"M12 17h.01\" />","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m9 12 2 2 4-4\" />","lightbulb":"<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" /> <path d=\"M9 18h6\" /> <path d=\"M10 22h4\" />","bookmark":"<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\" />","network":"<rect x=\"16\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\" /> <rect x=\"2\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\" /> <rect x=\"9\" y=\"2\" width=\"6\" height=\"6\" rx=\"1\" /> <path d=\"M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3\" /> <path d=\"M12 12V8\" />","arrow-right":"<path d=\"M5 12h14\" /> <path d=\"m12 5 7 7-7 7\" />","arrow-left":"<path d=\"m12 19-7-7 7-7\" /> <path d=\"M19 12H5\" />","table":"<path d=\"M12 3v18\" /> <rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <path d=\"M3 9h18\" /> <path d=\"M3 15h18\" />","share-2":"<circle cx=\"18\" cy=\"5\" r=\"3\" /> <circle cx=\"6\" cy=\"12\" r=\"3\" /> <circle cx=\"18\" cy=\"19\" r=\"3\" /> <line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\" /> <line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\" />"};
+      document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[el.dataset.i]}</svg>`));
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      const m = HFMotion(tl);
+      const S = (id, q) => q.split(",").map((x) => `#${id} ${x.trim()}`).join(", ");
+      const pop = (q, at, extra = {}) => tl.from(q, { scale: 0, opacity: 0, duration: 0.35, ease: "back.out(2)", ...extra }, at);
+      const ribbon = (id, at) => tl.from(S(id, ".ribbon"), { y: -30, opacity: 0, duration: 0.4, ease: "back.out(1.6)" }, at);
+      const fadeIn = (q, at) => tl.from(q, { opacity: 0, y: 16, duration: 0.4 }, at);
+      const out = (id, at) => tl.to(`#${id} > *`, { opacity: 0, y: -24, duration: 0.35, ease: "power2.in" }, at);
+
+      // Scene 1: Hook (0 - 8.1s)
+      pop(S("s1", ".phn"), 0.58, { scale: 0.8 });
+      pop(S("s1", ".lap"), 2.15, { scale: 0.8 });
+      pop(S("s1", ".rtr"), 3.31, { scale: 0.8 });
+      pop(S("s1", ".net"), 3.80, { scale: 0.8 });
+      tl.from(S("s1", ".s1-w"), { opacity: 0, duration: 0.3 }, 3.5);
+      tl.fromTo(S("s1", ".pkt1"), { opacity: 0, x: -60 }, { opacity: 1, x: 80, duration: 0.7, ease: "power2.inOut" }, 4.44);
+      tl.fromTo(S("s1", ".pkt2"), { opacity: 0, x: -60 }, { opacity: 1, x: 80, duration: 0.7, ease: "power2.inOut" }, 4.44);
+      tl.to(S("s1", ".pkt1, .pkt2"), { opacity: 0, duration: 0.25 }, 5.3);
+      pop(S("s1", ".ask"), 5.53, { rotation: -12 });
+      m.shake(S("s1", ".ask"), 6.2);
+      out("s1", 7.70);
+
+      // Scene 2: 3 Pillars (8.1 - 13.2s)
+      ribbon("s2", 8.71);
+      fadeIn(S("s2", ".desc"), 8.9);
+      pop(S("s2", ".p1"), 9.69, { scale: 0.85 });
+      pop(S("s2", ".p2"), 10.88, { scale: 0.85 });
+      pop(S("s2", ".p3"), 12.05, { scale: 0.85 });
+      out("s2", 12.80);
+
+      // Scene 3: Private vs Public IP (13.2 - 20.25s)
+      ribbon("s3", 13.58);
+      pop(S("s3", ".c-lan"), 14.18, { scale: 0.85 });
+      pop(S("s3", ".c-wan"), 17.00, { scale: 0.85 });
+      pop(S("s3", ".rule-stk"), 17.5, { rotation: 2 });
+      out("s3", 19.85);
+
+      // Scene 4: Request Outbound & NAT (20.25 - 29.3s)
+      ribbon("s4", 20.53);
+      fadeIn(S("s4", ".desc"), 20.8);
+      pop(S("s4", ".d-src"), 21.0, { scale: 0.85 });
+      pop(S("s4", ".d-rtr"), 22.72, { scale: 0.85 });
+      pop(S("s4", ".d-dst"), 23.0, { scale: 0.85 });
+      tl.from(S("s4", ".s4-w"), { opacity: 0, duration: 0.3 }, 22.8);
+      tl.fromTo(S("s4", ".req-pkt"), { opacity: 0, x: -60 }, { opacity: 1, x: 60, duration: 0.5, ease: "power2.inOut" }, 21.61);
+      tl.to(S("s4", ".req-pkt"), { opacity: 0, duration: 0.2 }, 22.4);
+      pop(S("s4", ".nat-tbl"), 26.80, { scale: 0.9 });
+      tl.fromTo(S("s4", ".out-pkt"), { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, x: 40, duration: 0.6, ease: "power2.inOut" }, 24.75);
+      tl.to(S("s4", ".out-pkt"), { opacity: 0, duration: 0.25 }, 26.2);
+      pop(S("s4", ".rec-stk"), 27.56, { rotation: -3 });
+      out("s4", 28.90);
+
+      // Scene 5: Response Inbound & Lookup (29.3 - 35.9s)
+      ribbon("s5", 29.57);
+      fadeIn(S("s5", ".desc"), 29.8);
+      pop(S("s5", ".r-lap"), 29.9, { scale: 0.85 });
+      pop(S("s5", ".r-rtr"), 30.1, { scale: 0.85 });
+      pop(S("s5", ".r-dst"), 30.3, { scale: 0.85 });
+      tl.from(S("s5", ".s5-w"), { opacity: 0, duration: 0.3 }, 30.1);
+      tl.fromTo(S("s5", ".rep-pkt"), { opacity: 0, x: 40 }, { opacity: 1, x: -40, duration: 0.6, ease: "power2.inOut" }, 30.2);
+      tl.to(S("s5", ".rep-pkt"), { opacity: 0, duration: 0.25 }, 31.2);
+      pop(S("s5", ".chk-tbl"), 31.65, { scale: 0.9 });
+      tl.fromTo(S("s5", ".end-pkt"), { opacity: 0, x: 40 }, { opacity: 1, x: -40, duration: 0.6, ease: "power2.inOut" }, 32.8);
+      tl.to(S("s5", ".end-pkt"), { opacity: 0, duration: 0.25 }, 33.8);
+      pop(S("s5", ".match-stk"), 33.8, { rotation: -2 });
+      out("s5", 35.50);
+
+      // Scene 6: Outro (35.9 - 44.0s)
+      tl.fromTo(S("s6", ".bigmark"), { scale: 0, rotation: -25 }, { scale: 1, rotation: -6, duration: 0.5, ease: "back.out(2)" }, 36.28);
+      tl.to(S("s6", ".bigmark"), { scale: 1.1, duration: 0.3, yoyo: true, repeat: 3, ease: "sine.inOut" }, 36.8);
+      tl.from(S("s6", ".rc"), { y: 30, opacity: 0, duration: 0.35, stagger: 0.25, ease: "back.out(1.8)" }, 37.10);
+      pop(S("s6", ".outro-card"), 38.76, { scale: 0.85 });
+      pop(S("s6", ".final-stk"), 40.50, { rotation: 2 });
+
+      // Subtitles
+      const SUBS = [{"start":0.17,"text":"เวลาเราเปิด"},{"start":0.91,"text":"YouTube"},{"start":1.41,"text":"บนมือถือ"},{"start":2.15,"text":"แล้วเล่นเกมบน"},{"start":2.82,"text":"Laptop"},{"start":3.31,"text":"พร้อมกัน"},{"start":4.44,"text":"Router"},{"start":4.98,"text":"รู้ได้ยังไง"},{"start":5.53,"text":"ว่าข้อมูล"},{"start":6.06,"text":"ต้องส่งกลับ"},{"start":6.71,"text":"ไปที่เครื่องไหน"},{"start":8.71,"text":"คำตอบคือ"},{"start":9.69,"text":"Private IP"},{"start":11.05,"text":"Public IP"},{"start":12.05,"text":"และ NAT"},{"start":12.65,"text":"ครับ"},{"start":13.58,"text":"Private IP"},{"start":14.18,"text":"ใช้ระบุ"},{"start":14.85,"text":"อุปกรณ์ภายใน"},{"start":15.74,"text":"เครือข่าย"},{"start":17,"text":"ส่วน Public IP"},{"start":17.76,"text":"ใช้สื่อสารกับ"},{"start":18.58,"text":"Internet"},{"start":19.35,"text":"ภายนอก"},{"start":20.53,"text":"เมื่ออุปกรณ์ส่ง"},{"start":21.61,"text":"Request"},{"start":22.04,"text":"ออกไป"},{"start":22.72,"text":"Router"},{"start":23.28,"text":"จะใช้ NAT"},{"start":24.2,"text":"แปลง"},{"start":24.75,"text":"IP Address"},{"start":25.81,"text":"และมักแปลง Port"},{"start":26.8,"text":"พร้อมบันทึก"},{"start":27.56,"text":"Mapping"},{"start":28.3,"text":"ของการเชื่อมต่อไว้"},{"start":29.57,"text":"เมื่อข้อมูล"},{"start":30.3,"text":"ตอบกลับมา"},{"start":31.2,"text":"Router"},{"start":31.65,"text":"จะตรวจสอบ"},{"start":32.3,"text":"Mapping นี้"},{"start":33.26,"text":"แล้วส่งข้อมูล"},{"start":34,"text":"กลับไปยังอุปกรณ์"},{"start":34.9,"text":"ที่ถูกต้อง"},{"start":36.28,"text":"นี่จึงเป็น"},{"start":37.1,"text":"เหตุผลที่อุปกรณ์"},{"start":37.8,"text":"หลายเครื่อง"},{"start":38.76,"text":"สามารถแชร์"},{"start":39.4,"text":"Public IP"},{"start":39.96,"text":"เดียวกัน"},{"start":40.5,"text":"เพื่อออก"},{"start":41,"text":"Internet"},{"start":41.45,"text":"ได้ครับ"}];
+      const subs = document.getElementById("subs");
+      let shown = -1;
+      const showSubs = (t) => {
+        let i = -1;
+        for (let k = 0; k < SUBS.length && SUBS[k].start <= t; k++) i = k;
+        if (t >= 42.1) i = -1;
+        if (i !== shown) {
+          shown = i;
+          subs.innerHTML = i < 0 ? "" : `<div class="sl"><p>${SUBS[i].text}</p></div>`;
+          const p = subs.querySelector("p");
+          if (p && p.scrollWidth > 490) p.style.fontSize = Math.max(36, (60 * 490) / p.scrollWidth) + "px";
+        }
+        const sl = subs.querySelector(".sl");
+        if (!sl) return;
+        const e = 1 - Math.pow(1 - Math.min(Math.max((t - SUBS[i].start) / 0.18, 0), 1), 3);
+        sl.style.opacity = e;
+        sl.style.transform = `translateY(${(1 - e) * 16}px) scale(${0.92 + 0.08 * e})`;
+      };
+      window.addEventListener("hf-seek", (e) => showSubs(e.detail.time));
+      showSubs(window.__hfThreeTime || 0);
+
+      tl.set({}, {}, 44.0);
+    </script>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.2/+esm";
+      import { buildCharacter } from "./shared/character/character.js";
+      import { animateCharacter } from "./shared/character/driver.js";
+      import { buildProp } from "./shared/character/studio.js";
+
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("char"), antialias: true, alpha: true });
+      renderer.setSize(1080, 1920, false);
+      renderer.setPixelRatio(1);
+      const scene = new THREE.Scene();
+      const camera = new THREE.OrthographicCamera(0, 1080, 0, -1920, -2000, 2000);
+      camera.position.z = 1000;
+      scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+      sun.position.set(3, 5, 7);
+      scene.add(sun);
+
+      const FLOOR = 1520, SIDE = 1580, S = 115, X = 540;
+      const props = [["desk", 120, 95, 0.35, SIDE], ["rack", 940, 85, -0.35, SIDE], ["micdesk", X, S, 0, FLOOR]].map(([name, x, s, yaw, floor]) => {
+        const p = buildProp(THREE, name, { yaw });
+        p.root.position.set(x, -floor, 0);
+        p.root.scale.setScalar(s);
+        scene.add(p.root);
+        return p;
+      });
+      const me = buildCharacter(THREE, "overalls");
+      me.setSeated(0.3);
+      scene.add(me.root);
+
+      const poseKeys = [
+        [0, "deskTalk"], [0.4, "think"], [4.4, "deskTalk"], [8.1, "pointUp"],
+        [35.9, "deskTalk"], [42.0, "thumb"], [44.0, "thumb"]
+      ];
+      const placeKeys = [[0, [X, FLOOR - 0.35 * S, S]], [44.0, [X, FLOOR - 0.35 * S, S]]];
+      const quiet = [
+        [3.80, 4.44], [7.60, 8.71], [12.91, 13.58], [16.48, 17.00], [19.97, 20.53],
+        [22.34, 22.72], [25.47, 25.81], [29.01, 29.57], [30.90, 31.20], [32.95, 33.26],
+        [35.57, 36.28]
+      ];
+      const blinks = [1.2, 5.8, 10.5, 15.2, 21.0, 26.5, 32.0, 37.5, 42.5];
+
+      const pose = animateCharacter(me, {
+        poseKeys, placeKeys, quiet, talk: [0.17, 42.0], end: 44.0, blinks, hostProp: true,
+        nods: [[9.0, 9.6], [36.5, 37.1]], grinFrom: 42.0,
+      });
+      function renderAt(t) {
+        pose(t);
+        for (const p of props) p.update(t);
+        renderer.render(scene, camera);
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(window.__hfThreeTime || 0);
+    </script>
+  </body>
+</html>

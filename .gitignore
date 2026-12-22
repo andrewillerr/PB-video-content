@@ -1,0 +1,46 @@
+# Dependencies (restore with `npm install`)
+node_modules/
+
+# Python venv for local TTS
+.venv-tts/
+.venv*/
+
+# Rendered videos — regenerate with `npm run render` inside each video folder
+renders/
+*.mp4
+*.mov
+*.webm
+
+# HyperFrames per-project cache: check reports, render history, Studio state, preview thumbnails
+.hyperframes/
+.thumbnails/
+
+# Boilerplate copied into each video by `hyperframes init` (the real rules live at the root)
+videos/**/AGENTS.md
+videos/**/CLAUDE.md
+
+# Installed agent skills — restored from skills-lock.json
+.agents/skills/
+.claude/skills/
+.claude/settings.local.json
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Logs and scratch files
+*.log
+npm-debug.log*
+*.tmp
+*.bak
+*.bak.html
+
+# unDraw mirror (licence: no redistribution as a pack) — rebuild with `node scripts/undraw-sync.mjs`
+shared/illustrations/undraw/
+
+# Secrets (ElevenLabs key from `elevenlabs onboard connect`)
+.env
+.env.*

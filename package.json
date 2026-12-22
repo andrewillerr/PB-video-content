@@ -1,0 +1,31 @@
+{
+  "name": "my-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.8.207 preview",
+    "check": "npx --yes hyperframes@0.8.207 check",
+    "snapshot": "npx --yes hyperframes@0.8.207 snapshot",
+    "render": "npx --yes hyperframes@0.8.207 render",
+    "publish": "npx --yes hyperframes@0.8.207 publish",
+    "link": "node scripts/link-shared.mjs",
+    "sfx": "node scripts/sync-sfx.mjs",
+    "icons": "node scripts/extract-icons.mjs",
+    "app": "vite"
+  },
+  "dependencies": {
+    "@elevenlabs/elevenlabs-js": "^2.74.0",
+    "lucide-react": "^1.62.0",
+    "lucide-static": "^0.460.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tech-stack-icons": "^3.7.1",
+    "three": "0.181.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.1.2",
+    "tailwindcss": "^4.3.3",
+    "vite": "^8.3.5"
+  }
+}

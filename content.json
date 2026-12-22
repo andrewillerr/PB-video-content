@@ -1,0 +1,34 @@
+{
+  "stages": [
+    { "id": "idea", "label": "ไอเดีย" },
+    { "id": "script", "label": "สคริปต์" },
+    { "id": "voice", "label": "เสียง" },
+    { "id": "build", "label": "ทำฉาก" },
+    { "id": "rendered", "label": "render แล้ว" },
+    { "id": "published", "label": "ลงแล้ว" }
+  ],
+  "categories": [
+    { "n": 1, "name": "Distributed Systems & Databases" },
+    { "n": 2, "name": "Software Engineering Practices" },
+    { "n": 3, "name": "Testing" },
+    { "n": 4, "name": "Tools" },
+    { "n": 5, "name": "Algorithms & Data Structures" },
+    { "n": 6, "name": "Software Architecture" },
+    { "n": 7, "name": "Programming Paradigms" },
+    { "n": 8, "name": "Security" },
+    { "n": 9, "name": "Documentation" },
+    { "n": 10, "name": "Network" }
+  ],
+  "topics": [
+    { "id": "01-s3-upload", "category": 1, "title": "อัปโหลดไฟล์ขึ้น S3 (IAM · Bucket · Object · Metadata)", "folder": "videos/01-distributed-db/01-s3-upload", "stage": "rendered", "outfit": "uniform" },
+    { "id": "02-search-engine", "category": 1, "title": "Search Engine ทำงานยังไง (Crawling · Indexing · Ranking)", "folder": "videos/01-distributed-db/02-search-engine", "stage": "rendered", "outfit": "casual" },
+    { "id": "01-testing", "category": 3, "title": "Software Testing: Unit · Integration · E2E", "folder": "videos/03-testing/01-testing", "stage": "rendered", "outfit": "hoodie" },
+    { "id": "01-version-control", "category": 4, "title": "Git ทำงานยังไง (add · commit · branch · merge · conflict)", "folder": "videos/04-tools/01-version-control", "stage": "rendered", "outfit": "uniform" },
+    { "id": "02-git-commands", "category": 4, "title": "Git 10 คำสั่งที่ช่วยชีวิตตอนทำงานเป็นทีม", "folder": "videos/04-tools/02-git-commands", "stage": "rendered", "outfit": "suit" },
+    { "id": "03-debugger-nestjs", "category": 4, "title": "Debugger & Profiling ใน NestJS (breakpoint · Step Over · memory leak)", "folder": "videos/04-tools/03-debugger-nestjs", "stage": "rendered", "outfit": "hoodie" },
+    { "id": "04-logging", "category": 4, "title": "Logging & Monitoring (NestJS Logger · Prometheus · Grafana)", "folder": "videos/04-tools/04-logging", "stage": "rendered", "outfit": "hoodie" },
+    { "id": "01-proxy-gateway-lb", "category": 6, "title": "Reverse Proxy vs API Gateway vs Load Balancer", "folder": "videos/06-architecture/01-proxy-gateway-lb", "stage": "rendered", "outfit": "uniform" },
+    { "id": "06-network-design", "category": 10, "title": "Network Design (3 Layers · Scalability · Redundancy · Documentation)", "folder": "videos/10-network/06-network-design", "stage": "rendered", "outfit": "overalls" }
+  ],
+  "schedule": { "start": "2026-10-26" }
+}

@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <title>Session vs JWT</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="shared/runtime/theme.css">
+    <style>
+      @font-face { font-family: "Prompt"; font-weight: 400; src: url("shared/fonts/prompt-thai-400-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 600; src: url("shared/fonts/prompt-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 700; src: url("shared/fonts/prompt-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      :root { --hand: "Mali", sans-serif; --sans: "Prompt", sans-serif; --mono: "JetBrains Mono", monospace; --ink: #1d2433; --yellow: #ffd84d; --navy: #16213a;
+        --accent: #e8461e; --ss: #2563eb; --jw: #7c3aed; --bad: #dc2626; --ok: #16a34a;
+        --dots: radial-gradient(#9aa3b2 1px, transparent 1.4px) 0 0 / 6px 6px; }
+      #root, html, body { background: #f7f7f5; }
+      #bg { background: url("shared/backgrounds/grid-paper/grid-paper.svg") center / cover; }
+      #char { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 3; }
+      #watermark { color: #2a3448; }
+      .scene { z-index: 4; color: var(--ink); }
+
+      .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* inline Lucide icons */
+      .wires { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; pointer-events: none; }
+
+      /* header: title y 300 → line y 440 → content y 570 (LAYOUT-RULES 10.4.1) */
+      .ribbon { position: absolute; left: 90px; top: 300px; display: flex; align-items: center; gap: 18px; color: var(--ink); font-family: var(--sans); font-weight: 700; font-size: 96px; letter-spacing: -2px; line-height: 1.05; white-space: nowrap; }
+      .ribbon .ic { width: 80px; height: 80px; }
+      .desc { position: absolute; left: 90px; right: 160px; top: 440px; font-family: var(--hand); font-weight: 700; font-size: 42px; line-height: 1.42; color: #4b5563; white-space: nowrap; }
+      .navytag { position: absolute; left: 90px; right: 160px; top: 300px; font-family: var(--sans); font-weight: 700; font-size: 96px; letter-spacing: -2px; line-height: 1.05; white-space: nowrap; }
+      .cover { position: absolute; left: 90px; right: 160px; top: 300px; font-family: var(--sans); font-weight: 700; font-size: 88px; line-height: 1.1; letter-spacing: -2px; color: var(--ink); }
+      .cover em, .navytag em { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; color: var(--accent); letter-spacing: 0; }
+
+      /* print style: thick ink border + dotted hard shadow; fill on ::after, dots on ::before (GSAP transforms make stacking contexts) */
+      .card, .chip, .sticker, .scard, .bigmark { --fill: #fff; position: absolute; border: 4px solid var(--ink); border-radius: 28px; background: transparent; color: var(--ink); }
+      .card::before, .chip::before, .sticker::before, .scard::before, .bigmark::before { content: ""; position: absolute; inset: 10px -12px -12px 10px; border-radius: inherit; background: var(--dots); z-index: -2; }
+      .card::after, .chip::after, .sticker::after, .scard::after, .bigmark::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--fill); z-index: -1; }
+      .chip { display: flex; align-items: center; gap: 14px; padding: 12px 26px; border-radius: 22px; font-family: var(--hand); font-weight: 700; font-size: 40px; white-space: nowrap; }
+      .chip .ic { width: 46px; height: 46px; flex: none; }
+      .sticker { --fill: var(--yellow); display: flex; align-items: center; gap: 16px; padding: 18px 32px; border-radius: 22px; font-family: var(--hand); font-weight: 700; font-size: 48px; line-height: 1.3; transform: rotate(-3deg); white-space: nowrap; }
+      .sticker .ic { width: 60px; height: 60px; flex: none; }
+      .node { margin: 0; display: flex; /* theme.css .node centres on its point with a -84px margin; these cards are placed by their corner */ flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-family: var(--hand); font-weight: 700; font-size: 38px; }
+      .node .ic { width: 100px; height: 100px; }
+      .tag { position: absolute; display: flex; align-items: center; gap: 12px; padding: 10px 22px; border-radius: 20px; font-family: var(--hand); font-weight: 700; font-size: 34px; white-space: nowrap; color: #fff; background: var(--c, var(--ink)); }
+      .tag .ic { width: 40px; height: 40px; flex: none; }
+      .line2 { font-family: var(--hand); font-weight: 700; line-height: 1.3; text-wrap: pretty; }
+
+      /* hook: one login, three pages, still remembered */
+      .browser { left: 90px; right: 160px; top: 540px; height: 400px; overflow: visible; }
+      .browser .bar { display: flex; align-items: center; gap: 12px; height: 76px; padding: 0 22px; border-bottom: 4px solid var(--ink); }
+      .browser .dot3 { width: 18px; height: 18px; border-radius: 50%; background: #cbd5e1; flex: none; }
+      .browser .tb { padding: 8px 22px; border-radius: 14px; font-family: var(--hand); font-weight: 700; font-size: 30px; color: #64748b; background: #eef2f7; white-space: nowrap; }
+      .browser .tb.on { background: var(--ss); color: #fff; }
+      .browser .body { position: absolute; left: 0; right: 0; top: 80px; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+      .browser .body .ic { width: 120px; height: 120px; color: var(--ok); }
+      .browser .body b { font-family: var(--hand); font-size: 56px; }
+
+      /* answer card */
+      .ans { left: 90px; right: 160px; top: 470px; height: 520px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+      .ans .ic { width: 150px; height: 150px; color: var(--ss); }
+      .ans b { font-family: var(--sans); font-weight: 700; font-size: 84px; letter-spacing: -2px; line-height: 1.1; }
+      .ans .s2 { color: var(--accent); }
+
+      /* session / jwt flow */
+      .lane { position: absolute; left: 0; top: 0; }
+      .lane path { stroke: #64748b; stroke-width: 4; stroke-dasharray: 14 12; fill: none; }
+      .store { --fill: #eef4ff; display: flex; align-items: center; gap: 22px; padding: 0 28px; font-family: var(--hand); font-weight: 700; font-size: 36px; line-height: 1.25; }
+      .store .ic { width: 80px; height: 80px; color: var(--ss); flex: none; }
+
+      .token { left: 90px; right: 160px; top: 570px; height: 250px; display: flex; gap: 0; overflow: visible; }
+      .token .seg { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-family: var(--hand); font-weight: 700; font-size: 42px; white-space: nowrap; }
+      .token .seg .ic { width: 84px; height: 84px; }
+      .token .seg + .seg { border-left: 4px dashed var(--ink); }
+      .token .lbl { position: absolute; left: 30px; top: -30px; padding: 4px 18px; border-radius: 14px; background: var(--jw); color: #fff; font-family: var(--mono); font-weight: 700; font-size: 32px; }
+      .row { display: flex; align-items: center; gap: 18px; padding: 0 22px; font-size: 34px; white-space: nowrap; }
+      .row .ic { width: 64px; height: 64px; flex: none; }
+      .strike { position: relative; flex: none; width: 64px; height: 64px; }
+      .strike .ic { position: absolute; inset: 0; }
+      .strike .x { color: var(--bad); }
+
+      .big { display: flex; align-items: center; gap: 26px; padding: 0 34px; font-size: 46px; }
+      .big .ic { width: 96px; height: 96px; flex: none; }
+      .warn { --fill: #fee2e2; border-color: var(--bad); color: #991b1b; }
+      .warn .ic { color: var(--bad); }
+
+      /* when to use which */
+      .use { top: 300px; width: 400px; height: 690px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; text-align: center; }
+      .use .ic { width: 130px; height: 130px; color: var(--c); }
+      .use h3 { font-family: var(--sans); font-weight: 700; font-size: 76px; color: var(--c); line-height: 1.1; }
+      .use p { font-size: 40px; }
+
+      /* recap cards */
+      .scard { left: 90px; right: 160px; display: flex; align-items: center; gap: 28px; padding: 0 30px; border-radius: 30px; }
+      .scard .tl { width: 110px; height: 110px; border-radius: 26px; color: #fff; padding: 22px; flex: none; background: var(--c); }
+      .scard h3 { font-family: var(--sans); font-weight: 700; font-size: 56px; line-height: 1.15; white-space: nowrap; }
+      .scard p { font-family: var(--hand); font-weight: 700; font-size: 40px; color: #334155; white-space: nowrap; }
+
+      /* outro */
+      .bigmark { --fill: var(--yellow); left: 375px; top: 290px; width: 290px; height: 290px; border-radius: 56px; padding: 44px; }
+      .recap { position: absolute; left: 90px; right: 160px; top: 650px; display: flex; justify-content: center; align-items: center; gap: 16px; font-family: var(--hand); font-weight: 700; font-size: 36px; }
+      .recap .rc { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 22px; background: #fff; border: 4px solid var(--c); color: var(--c); white-space: nowrap; }
+      .recap .rc .ic { width: 40px; height: 40px; }
+
+      /* spoken subtitle at the desk, above TikTok's caption area (y < 1420) */
+      #subs { z-index: 5; pointer-events: none; }
+      #subs .sl { position: absolute; left: 295px; width: 490px; bottom: 465px; display: flex; justify-content: center; } /* centred on the desk; bottom edge y 1455 */
+      #subs .sl p { font-family: var(--sans); font-weight: 700; font-size: 60px; line-height: 1.2; text-align: center; white-space: nowrap; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-fps="60" data-start="0" data-duration="95" data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="95" data-track-index="0"></div>
+
+      <!-- hook: log in once, change pages, still remembered -->
+      <div id="s1" class="clip scene" data-start="0" data-duration="7.45" data-track-index="2">
+        <h1 class="cover">Session vs <em>JWT</em><br>ต่างกันยังไง?</h1>
+        <div class="card browser">
+          <div class="bar"><i class="dot3"></i><i class="dot3"></i><i class="dot3"></i><span class="tb t1">หน้า 1</span><span class="tb t2">หน้า 2</span><span class="tb t3">หน้า 3</span></div>
+          <div class="body"><i class="ic" data-i="user-check"></i><b>Login แล้ว</b></div>
+        </div>
+        <div class="sticker remember" style="left: 380px; top: 880px"><i class="ic" data-i="circle-check" style="color: var(--ok)"></i>ระบบยังจำเราได้</div>
+      </div>
+
+      <!-- HTTP is stateless: three requests, the server can't tell who -->
+      <div id="s2" class="clip scene" data-start="7.45" data-duration="6" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="globe" style="color: var(--ss)"></i>HTTP</div>
+        <div class="desc">Stateless Protocol = ไม่จำสถานะ</div>
+        <div class="card node nb" style="left: 90px; top: 580px; width: 220px; height: 260px"><i class="ic" data-i="monitor"></i>Browser</div>
+        <div class="card node ns" style="left: 700px; top: 580px; width: 220px; height: 260px"><i class="ic" data-i="server"></i>Server</div>
+        <div class="tag rq r1" style="left: 415px; top: 600px">Request</div>
+        <div class="tag rq r2" style="left: 415px; top: 680px">Request</div>
+        <div class="tag rq r3" style="left: 415px; top: 760px">Request</div>
+        <i class="ic huh" data-i="circle-help" style="position: absolute; left: 834px; top: 552px; z-index: 4; width: 76px; height: 76px; color: var(--accent); background: #fff; border-radius: 50%"></i>
+        <div class="sticker ask" style="left: 120px; top: 890px"><i class="ic" data-i="circle-help"></i><span>เว็บรู้ได้ยังไง<br>ว่าเรา Login แล้ว?</span></div>
+      </div>
+
+      <!-- the answer -->
+      <div id="s3" class="clip scene" data-start="13.45" data-duration="3.25" data-track-index="2">
+        <div class="navytag">คำตอบคือ</div>
+        <div class="card ans"><i class="ic" data-i="shield-check"></i><b>Authentication</b><b class="s2">Session</b></div>
+      </div>
+
+      <!-- session: login → server keeps the state → Session ID back in a Cookie → next request carries it -->
+      <div id="s4" class="clip scene" data-start="16.7" data-duration="17.45" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="server" style="color: var(--ss)"></i>Session</div>
+        <div class="desc">Server เก็บสถานะการ Login ไว้</div>
+        <svg class="wires lane"><path d="M300,650 L710,650"/><path d="M300,770 L710,770"/></svg>
+        <div class="card node" style="left: 90px; top: 580px; width: 210px; height: 260px"><i class="ic" data-i="monitor"></i>Browser</div>
+        <div class="card node srv" style="left: 710px; top: 580px; width: 210px; height: 260px"><i class="ic" data-i="server"></i>Server</div>
+        <div class="tag pk1" style="left: 320px; top: 620px; --c: var(--ss)"><i class="ic" data-i="user-check"></i>Login</div>
+        <div class="tag pk2" style="left: 450px; top: 740px; --c: #b45309"><i class="ic" data-i="cookie"></i>Session ID</div>
+        <div class="tag pk3" style="left: 320px; top: 620px; --c: var(--ink)">API <i class="ic" data-i="cookie" style="color: #fbbf24"></i></div>
+        <div class="card store" style="left: 560px; top: 880px; width: 360px; height: 150px"><i class="ic" data-i="database"></i><span>Session<br>Login แล้ว</span></div>
+        <div class="sticker who" style="left: 90px; top: 890px; font-size: 40px"><span>รู้ว่า Request นี้<br>เป็นของใคร</span></div>
+      </div>
+
+      <!-- jwt: data + signature in the token, server checks it without a lookup -->
+      <div id="s5" class="clip scene" data-start="34.15" data-duration="16.1" data-track-index="2">
+        <div class="chip q" style="left: 90px; top: 320px"><i class="ic" data-i="circle-help" style="color: var(--jw)"></i>แล้ว JWT ล่ะ ต่างกันยังไง?</div>
+        <div class="ribbon"><i class="ic" data-i="key-round" style="color: var(--jw)"></i>JWT</div>
+        <div class="desc">JSON Web Token</div>
+        <div class="card token">
+          <span class="lbl">Token</span>
+          <div class="seg g1"><i class="ic" data-i="file-text" style="color: var(--jw)"></i>ข้อมูล</div>
+          <div class="seg g2"><i class="ic" data-i="signature" style="color: var(--accent)"></i>ลายเซ็นดิจิทัล</div>
+        </div>
+        <div class="card row line2 k1" style="left: 90px; top: 870px; width: 405px; height: 170px"><i class="ic" data-i="shield-check" style="color: var(--ok)"></i><span>Server ตรวจ<br>Token ได้เลย</span></div>
+        <div class="card row line2 k2" style="left: 515px; top: 870px; width: 405px; height: 170px"><span class="strike"><i class="ic" data-i="database" style="color: #64748b"></i><i class="ic x" data-i="x"></i></span><span>ไม่ต้องค้น<br>Session ทุกครั้ง</span></div>
+      </div>
+
+      <!-- careful: not always safer, payload is readable -->
+      <div id="s6" class="clip scene" data-start="50.25" data-duration="11.9" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="triangle-alert" style="color: var(--bad)"></i>จำไว้</div>
+        <div class="card big line2 w1" style="left: 90px; right: 160px; top: 460px; height: 200px"><i class="ic" data-i="shield-off" style="color: var(--bad)"></i><span>JWT ไม่ได้ปลอดภัยกว่า<br>Session เสมอไป</span></div>
+        <div class="card token w2" style="top: 710px; height: 210px">
+          <span class="lbl">Payload</span>
+          <div class="seg"><i class="ic" data-i="eye" style="color: var(--jw)"></i>อ่านได้</div>
+          <div class="seg line2 lk" style="font-size: 34px; gap: 6px; text-align: center"><i class="ic" data-i="lock-open" style="color: var(--bad); width: 60px; height: 60px"></i><span>ไม่ได้ถูกเข้ารหัส<br>โดยอัตโนมัติ</span></div>
+        </div>
+        <div class="card chip warn w3" style="left: 90px; top: 960px"><i class="ic" data-i="triangle-alert"></i>ใครมี Token ก็อาจอ่าน Payload ได้</div>
+      </div>
+
+      <!-- when to use which -->
+      <div id="s7" class="clip scene" data-start="62.15" data-duration="9.6" data-track-index="2">
+        <div class="card use line2 u1" style="left: 90px; --c: var(--ss)"><i class="ic" data-i="server"></i><h3>Session</h3><p>เหมาะกับระบบ<br>ที่ต้องการควบคุม<br>สถานะจากฝั่ง<br>Server</p></div>
+        <div class="card use line2 u2" style="left: 520px; --c: var(--jw)"><i class="ic" data-i="key-round"></i><h3>JWT</h3><p>มักเหมาะกับ<br>ระบบ API<br>ที่ใช้ Token<br>ยืนยันตัวตน</p></div>
+      </div>
+
+      <!-- recap -->
+      <div id="s8" class="clip scene" data-start="71.75" data-duration="9.7" data-track-index="2">
+        <div class="navytag">สรุปง่าย ๆ</div>
+        <div class="scard" style="top: 500px; height: 210px; --c: var(--ss)"><i class="tl ic" data-i="server"></i><div><h3>Session</h3><p>ID อ้างอิงสถานะที่ Server เก็บ</p></div></div>
+        <div class="scard" style="top: 770px; height: 210px; --c: var(--jw)"><i class="tl ic" data-i="key-round"></i><div><h3>JWT</h3><p>Token มีข้อมูล + ลายเซ็น</p></div></div>
+      </div>
+
+      <!-- don't forget -->
+      <div id="s9" class="clip scene" data-start="81.45" data-duration="6.45" data-track-index="2">
+        <div class="navytag">อย่าลืม</div>
+        <div class="scard" style="top: 460px; height: 170px; --c: #b45309"><i class="tl ic" data-i="cookie"></i><h3>Cookie ที่ปลอดภัย</h3></div>
+        <div class="scard" style="top: 665px; height: 170px; --c: var(--jw)"><i class="tl ic" data-i="timer"></i><h3>Token หมดอายุ</h3></div>
+        <div class="scard" style="top: 870px; height: 170px; --c: var(--bad)"><i class="tl ic" data-i="log-out"></i><h3>Logout</h3></div>
+      </div>
+
+      <!-- save call -->
+      <div id="o" class="clip scene" data-start="87.9" data-duration="7.1" data-track-index="2">
+        <div class="bigmark"><i class="ic" data-i="bookmark" style="display: block; width: 100%; height: 100%"></i></div>
+        <div class="recap">
+          <span class="rc" style="--c: #b45309"><i class="ic" data-i="cookie"></i>Cookie</span>
+          <span class="rc" style="--c: var(--jw)"><i class="ic" data-i="timer"></i>หมดอายุ</span>
+          <span class="rc" style="--c: var(--bad)"><i class="ic" data-i="log-out"></i>Logout</span>
+        </div>
+        <div class="sticker safe" style="left: 110px; top: 810px"><i class="ic" data-i="shield-check" style="color: var(--ok)"></i>ควบคุมสิทธิ์อย่างปลอดภัย</div>
+      </div>
+
+      <!-- spoken subtitle, 1–2 words at a time (data: voice.json → chunks) -->
+      <div id="subs" class="clip" data-start="0" data-duration="95" data-track-index="8" data-layout-allow-overlap></div>
+      <canvas id="char" class="clip" data-start="0" data-duration="95" data-track-index="3"></canvas>
+      <div id="watermark" class="clip" data-start="0" data-duration="95" data-track-index="4">@p.the.dev</div>
+
+      <audio id="voice" src="voice.mp3" data-start="0" data-duration="93.52" data-track-index="9" data-volume="1"></audio>
+      <!--SFX:start-->
+      <audio id="sfx-001-pop" src="shared/sfx/pop.wav" data-start="1.55" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-002-pop" src="shared/sfx/pop.wav" data-start="2.04" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-003-tick" src="shared/sfx/tick.wav" data-start="3.76" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-004-tick" src="shared/sfx/tick.wav" data-start="4.5" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-005-tick" src="shared/sfx/tick.wav" data-start="5.1" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-006-pop" src="shared/sfx/pop.wav" data-start="5.56" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-007-whoosh" src="shared/sfx/whoosh.wav" data-start="7.35" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-008-tick" src="shared/sfx/tick.wav" data-start="9.2" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-009-tick" src="shared/sfx/tick.wav" data-start="9.5" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-010-tick" src="shared/sfx/tick.wav" data-start="9.8" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-011-pop" src="shared/sfx/pop.wav" data-start="10.2" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-012-pop" src="shared/sfx/pop.wav" data-start="10.95" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-013-whoosh" src="shared/sfx/whoosh.wav" data-start="13.35" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-014-pop" src="shared/sfx/pop.wav" data-start="13.55" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-015-ding" src="shared/sfx/ding.wav" data-start="15.79" data-duration="0.6" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="sfx-016-whoosh" src="shared/sfx/whoosh.wav" data-start="16.6" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-017-key" src="shared/sfx/key.wav" data-start="18.55" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-018-pop" src="shared/sfx/pop.wav" data-start="20.83" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-019-key" src="shared/sfx/key.wav" data-start="23.79" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-020-key" src="shared/sfx/key.wav" data-start="29.75" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-021-ding" src="shared/sfx/ding.wav" data-start="31.36" data-duration="0.6" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="sfx-022-pop" src="shared/sfx/pop.wav" data-start="32.51" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-023-whoosh" src="shared/sfx/whoosh.wav" data-start="34.05" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-024-pop" src="shared/sfx/pop.wav" data-start="34.79" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-025-pop" src="shared/sfx/pop.wav" data-start="39.84" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-026-pop" src="shared/sfx/pop.wav" data-start="40.3" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-027-pop" src="shared/sfx/pop.wav" data-start="42" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-028-ding" src="shared/sfx/ding.wav" data-start="45.42" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-029-pop" src="shared/sfx/pop.wav" data-start="47.8" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-030-buzz" src="shared/sfx/buzz.wav" data-start="48.3" data-duration="0.4" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-031-whoosh" src="shared/sfx/whoosh.wav" data-start="50.15" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-032-buzz" src="shared/sfx/buzz.wav" data-start="51.66" data-duration="0.4" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-033-pop" src="shared/sfx/pop.wav" data-start="55.08" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-034-buzz" src="shared/sfx/buzz.wav" data-start="59.96" data-duration="0.4" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-035-whoosh" src="shared/sfx/whoosh.wav" data-start="62.05" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-036-pop" src="shared/sfx/pop.wav" data-start="62.25" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-037-pop" src="shared/sfx/pop.wav" data-start="66.6" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-038-whoosh" src="shared/sfx/whoosh.wav" data-start="71.65" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-039-pop" src="shared/sfx/pop.wav" data-start="73.46" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-040-pop" src="shared/sfx/pop.wav" data-start="77.04" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-041-whoosh" src="shared/sfx/whoosh.wav" data-start="81.35" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-042-pop" src="shared/sfx/pop.wav" data-start="83.82" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-043-pop" src="shared/sfx/pop.wav" data-start="85.04" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-044-pop" src="shared/sfx/pop.wav" data-start="87.06" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-045-whoosh" src="shared/sfx/whoosh.wav" data-start="87.8" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-046-sparkle" src="shared/sfx/sparkle.wav" data-start="88.13" data-duration="0.8" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-047-pop" src="shared/sfx/pop.wav" data-start="89.08" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-048-pop" src="shared/sfx/pop.wav" data-start="89.28" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-049-pop" src="shared/sfx/pop.wav" data-start="89.48" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-050-pop" src="shared/sfx/pop.wav" data-start="91.41" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <!--SFX:end-->
+    </div>
+
+    <script src="shared/runtime/motion.js"></script>
+    <script>
+      // inline Lucide icons: filled before the timeline is built
+      const ICON = {"user-check":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /><circle cx=\"9\" cy=\"7\" r=\"4\" /><polyline points=\"16 11 18 13 22 9\" />","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m9 12 2 2 4-4\" />","globe":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\" /><path d=\"M2 12h20\" />","monitor":"<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\" /><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\" /><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\" />","server":"<rect width=\"20\" height=\"8\" x=\"2\" y=\"2\" rx=\"2\" ry=\"2\" /><rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\" ry=\"2\" /><line x1=\"6\" x2=\"6.01\" y1=\"6\" y2=\"6\" /><line x1=\"6\" x2=\"6.01\" y1=\"18\" y2=\"18\" />","circle-help":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\" /><path d=\"M12 17h.01\" />","shield-check":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /><path d=\"m9 12 2 2 4-4\" />","cookie":"<path d=\"M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5\" /><path d=\"M8.5 8.5v.01\" /><path d=\"M16 15.5v.01\" /><path d=\"M12 12v.01\" /><path d=\"M11 17v.01\" /><path d=\"M7 14v.01\" />","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\" /><path d=\"M3 5V19A9 3 0 0 0 21 19V5\" /><path d=\"M3 12A9 3 0 0 0 21 12\" />","key-round":"<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\" /><circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />","file-text":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\" /><path d=\"M14 2v4a2 2 0 0 0 2 2h4\" /><path d=\"M10 9H8\" /><path d=\"M16 13H8\" /><path d=\"M16 17H8\" />","signature":"<path d=\"m21 17-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284\" /><path d=\"M3 21h18\" />","x":"<path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" />","triangle-alert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /><path d=\"M12 9v4\" /><path d=\"M12 17h.01\" />","shield-off":"<path d=\"m2 2 20 20\" /><path d=\"M5 5a1 1 0 0 0-1 1v7c0 5 3.5 7.5 7.67 8.94a1 1 0 0 0 .67.01c2.35-.82 4.48-1.97 5.9-3.71\" /><path d=\"M9.309 3.652A12.252 12.252 0 0 0 11.24 2.28a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1v7a9.784 9.784 0 0 1-.08 1.264\" />","eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />","lock-open":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /><path d=\"M7 11V7a5 5 0 0 1 9.9-1\" />","timer":"<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\" /><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\" /><circle cx=\"12\" cy=\"14\" r=\"8\" />","log-out":"<path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\" /><polyline points=\"16 17 21 12 16 7\" /><line x1=\"21\" x2=\"9\" y1=\"12\" y2=\"12\" />","bookmark":"<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\" />"};
+      document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[el.dataset.i]}</svg>`));
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      const m = HFMotion(tl);
+      const S = (id, q) => q.split(",").map((x) => `#${id} ${x.trim()}`).join(", ");
+      const pop = (q, at, extra = {}) => tl.from(q, { scale: 0, opacity: 0, duration: 0.35, ease: "back.out(2)", ...extra }, at);
+      const ribbon = (id, at) => tl.from(S(id, ".ribbon"), { x: -100, opacity: 0, duration: 0.4, ease: "back.out(1.6)" }, at);
+      const rise = (q, at) => tl.from(q, { y: 30, opacity: 0, duration: 0.35 }, at);
+      const out = (q, at) => tl.to(q, { opacity: 0, y: -20, duration: 0.3 }, at);
+      // every cue is a voice time (whisper words snapped to the silencedetect pauses)
+
+      // hook: the title is the cover (frame 0); browser logs in once, three pages, still remembered
+      pop(S("s1", ".body"), 2.04, { scale: 0.6 });
+      // the active tab moves page 1 → 2 → 3
+      [3.76, 4.5, 5.1].forEach((t, n) => tl.set(S("s1", `.t${n + 1}`), { backgroundColor: "#2563eb", color: "#fff" }, t));
+      [4.5, 5.1].forEach((t, n) => tl.set(S("s1", `.t${n + 1}`), { backgroundColor: "#eef2f7", color: "#64748b" }, t));
+      pop(S("s1", ".remember"), 5.56, { rotation: -12 });
+
+      // http: three requests reach the server, it can't tell who sent them
+      ribbon("s2", 7.55);
+      tl.from(S("s2", ".desc"), { opacity: 0, x: -24, duration: 0.4 }, 9.01);
+      rise(S("s2", ".nb, .ns"), 8.1);
+      [9.2, 9.5, 9.8].forEach((t, n) => tl.from(S("s2", `.r${n + 1}`), { x: -60, opacity: 0, duration: 0.35, ease: "power2.out" }, t));
+      pop(S("s2", ".huh"), 10.2);
+      pop(S("s2", ".ask"), 10.95, { rotation: -10 });
+
+      // answer
+      pop(S("s3", ".ans"), 13.55, { scale: 0.7 });
+      tl.from(S("s3", ".ans .s2"), { opacity: 0, y: 20, duration: 0.3 }, 15.79);
+
+      // session flow
+      ribbon("s4", 17.0);
+      tl.from(S("s4", ".node, .lane"), { opacity: 0, duration: 0.35 }, 17.2);
+      m.travel(S("s4", ".pk1"), 18.55, 200, 0, 0.8);
+      pop(S("s4", ".store"), 20.83, { scale: 0.6 });
+      tl.from(S("s4", ".desc"), { opacity: 0, x: -24, duration: 0.4 }, 21.43);
+      tl.fromTo(S("s4", ".pk2"), { x: 0, opacity: 0 }, { x: -85, opacity: 1, duration: 0.9, ease: "power1.inOut" }, 23.79);
+      m.pulse(S("s4", ".pk2"), 26.11, 1.12);
+      out(S("s4", ".pk2"), 29.75);
+      m.travel(S("s4", ".pk3"), 29.75, 230, 0, 0.9);
+      m.pulse(S("s4", ".srv, .store"), 31.36, 1.06);
+      pop(S("s4", ".who"), 32.51, { rotation: -10 });
+
+      // jwt
+      pop(S("s5", ".q"), 34.79, { scale: 0.7 });
+      out(S("s5", ".q"), 36.75);
+      ribbon("s5", 37.16);
+      tl.from(S("s5", ".desc"), { opacity: 0, x: -24, duration: 0.4 }, 38.04);
+      rise(S("s5", ".token"), 39.84);
+      tl.from(S("s5", ".g1"), { opacity: 0, scale: 0.8, duration: 0.35 }, 40.3);
+      tl.from(S("s5", ".g2"), { opacity: 0, scale: 0.8, duration: 0.35 }, 42.0);
+      pop(S("s5", ".k1"), 45.42, { scale: 0.6 });
+      pop(S("s5", ".k2"), 47.8, { scale: 0.6 });
+      tl.from(S("s5", ".k2 .x"), { scale: 0, opacity: 0, duration: 0.3, ease: "back.out(2)" }, 48.3);
+
+      // careful
+      ribbon("s6", 50.35);
+      pop(S("s6", ".w1"), 51.66, { scale: 0.7 });
+      m.shake(S("s6", ".w1"), 52.8);
+      rise(S("s6", ".w2"), 55.08);
+      tl.from(S("s6", ".w2 .lk"), { opacity: 0, duration: 0.35 }, 57.34);
+      pop(S("s6", ".w3"), 59.96, { scale: 0.7 });
+
+      // when to use which
+      pop(S("s7", ".u1"), 62.25, { scale: 0.7 });
+      pop(S("s7", ".u2"), 66.6, { scale: 0.7 });
+
+      // recap
+      tl.from(S("s8", ".navytag"), { y: -30, opacity: 0, duration: 0.4, ease: "back.out(1.6)" }, 71.85);
+      gsap.utils.toArray(S("s8", ".scard")).forEach((el, n) => tl.from(el, { opacity: 0, x: -60, duration: 0.4, ease: "back.out(1.6)" }, [73.46, 77.04][n]));
+
+      // don't forget
+      tl.from(S("s9", ".navytag"), { y: -30, opacity: 0, duration: 0.4, ease: "back.out(1.6)" }, 83.0);
+      gsap.utils.toArray(S("s9", ".scard")).forEach((el, n) => tl.from(el, { opacity: 0, x: -60, duration: 0.4, ease: "back.out(1.6)" }, [83.82, 85.04, 87.06][n]));
+
+      // save call
+      tl.fromTo(S("o", ".bigmark"), { scale: 0, rotation: -25 }, { scale: 1, rotation: -6, duration: 0.5, ease: "back.out(2)" }, 88.13);
+      tl.to(S("o", ".bigmark"), { scale: 1.1, duration: 0.3, yoyo: true, repeat: 5, ease: "sine.inOut" }, 88.8);
+      tl.from(S("o", ".rc"), { y: 30, opacity: 0, duration: 0.35, stagger: 0.2, ease: "back.out(1.8)" }, 89.08);
+      pop(S("o", ".safe"), 91.41, { rotation: -12 });
+
+      // subtitles: each chunk shows from its start until the next chunk starts
+      const SUBS = [{"start":0,"text":"เคยสงสัยไหม"},{"start":1.19,"text":"ว่า"},{"start":1.52,"text":"ทำไมเรา"},{"start":2.04,"text":"Login"},{"start":2.42,"text":"เข้าเว็บ"},{"start":3.01,"text":"ครั้งเดียว"},{"start":3.76,"text":"แล้วเปลี่ยน"},{"start":4.5,"text":"หน้าไปกี่"},{"start":5.1,"text":"ครั้ง"},{"start":5.44,"text":"ระบบก็ยังจำ"},{"start":6.7,"text":"เราได้"},{"start":7.38,"text":"ทั้งที่"},{"start":8.1,"text":"HTTP"},{"start":8.53,"text":"เป็น"},{"start":9.01,"text":"Stateless"},{"start":9.9,"text":"Protocol"},{"start":10.84,"text":"แล้วเว็บรู้"},{"start":11.67,"text":"ได้ยังไงว่า"},{"start":12.51,"text":"เรา"},{"start":12.74,"text":"Login"},{"start":13.12,"text":"แล้ว"},{"start":13.42,"text":"คำตอบคือ"},{"start":14.22,"text":"Authentication"},{"start":15.79,"text":"Session"},{"start":15.9,"text":"ครับ"},{"start":16.62,"text":"วิธีแรกคือ"},{"start":17.7,"text":"Session"},{"start":18.42,"text":"เมื่อเรา"},{"start":19,"text":"Login"},{"start":19.36,"text":"สำเร็จ"},{"start":19.8,"text":"Server"},{"start":20.28,"text":"จะสร้าง"},{"start":20.83,"text":"Session"},{"start":21.43,"text":"เก็บสถานะการ"},{"start":22.55,"text":"Login"},{"start":23.02,"text":"ไว้"},{"start":23.3,"text":"แล้วส่ง"},{"start":23.79,"text":"Session"},{"start":24.29,"text":"ID"},{"start":24.43,"text":"กลับมาให้"},{"start":25.19,"text":"Browser"},{"start":25.77,"text":"ผ่าน"},{"start":26.11,"text":"Cookie"},{"start":26.6,"text":"ครั้งต่อไป"},{"start":27.41,"text":"ที่เราเรียก"},{"start":28.31,"text":"API"},{"start":28.64,"text":"Browser"},{"start":29.2,"text":"ก็จะส่ง"},{"start":29.75,"text":"Cookie"},{"start":30.21,"text":"กลับไปด้วย"},{"start":30.96,"text":"ทำให้"},{"start":31.36,"text":"Server"},{"start":31.86,"text":"รู้ว่า"},{"start":32.51,"text":"Request"},{"start":32.93,"text":"นี้เป็นของ"},{"start":33.83,"text":"ใคร"},{"start":34.1,"text":"แล้ว"},{"start":34.79,"text":"JWT"},{"start":35.31,"text":"ล่ะ"},{"start":35.88,"text":"ต่างกันยังไง"},{"start":37.06,"text":"JWT"},{"start":37.48,"text":"หรือ"},{"start":38.04,"text":"JSON"},{"start":38.69,"text":"Web"},{"start":39.05,"text":"Token"},{"start":39.84,"text":"จะเก็บข้อมูล"},{"start":40.65,"text":"บางอย่างไว้"},{"start":41.39,"text":"ใน"},{"start":41.52,"text":"Token"},{"start":42,"text":"พร้อมลายเซ็น"},{"start":42.83,"text":"ดิจิทัลที่"},{"start":43.51,"text":"ใช้ตรวจสอบ"},{"start":44.2,"text":"ความถูกต้อง"},{"start":44.96,"text":"Server"},{"start":45.42,"text":"สามารถ"},{"start":45.88,"text":"ตรวจสอบ"},{"start":46.41,"text":"Token"},{"start":46.72,"text":"ได้"},{"start":47.08,"text":"โดยไม่จำเป็น"},{"start":47.8,"text":"ต้องค้น"},{"start":48.22,"text":"Session"},{"start":48.66,"text":"ในฐานข้อมูล"},{"start":49.55,"text":"ทุกครั้ง"},{"start":50.2,"text":"แต่จำไว้นะ"},{"start":51.07,"text":"ครับ"},{"start":51.42,"text":"JWT"},{"start":51.66,"text":"ไม่ได้แปลว่า"},{"start":52.76,"text":"ปลอดภัยกว่า"},{"start":53.77,"text":"Session"},{"start":54.45,"text":"เสมอไป"},{"start":55.08,"text":"และข้อมูลใน"},{"start":56.08,"text":"JWT"},{"start":56.36,"text":"แบบทั่วไป"},{"start":57.34,"text":"ไม่ได้ถูก"},{"start":58.01,"text":"เข้ารหัสโดย"},{"start":58.83,"text":"อัตโนมัติ"},{"start":59.5,"text":"ใครมี"},{"start":59.96,"text":"Token"},{"start":60.5,"text":"ก็อาจอ่าน"},{"start":61.23,"text":"Payload"},{"start":61.82,"text":"ได้"},{"start":62.12,"text":"Session"},{"start":62.52,"text":"เหมาะกับระบบ"},{"start":63.45,"text":"ที่ต้องการ"},{"start":64.23,"text":"ควบคุมสถานะ"},{"start":65.08,"text":"จากฝั่ง"},{"start":65.62,"text":"Server"},{"start":66.16,"text":"ส่วน"},{"start":66.6,"text":"JWT"},{"start":66.93,"text":"มักเหมาะกับ"},{"start":68.14,"text":"ระบบ"},{"start":68.58,"text":"API"},{"start":69,"text":"ที่ต้องการ"},{"start":69.65,"text":"ใช้"},{"start":69.84,"text":"Token"},{"start":70.16,"text":"ในการยืนยัน"},{"start":71.14,"text":"ตัวตน"},{"start":71.58,"text":"สรุปง่าย ๆ"},{"start":73.46,"text":"Session"},{"start":74.22,"text":"ใช้"},{"start":74.55,"text":"ID"},{"start":74.78,"text":"อ้างอิงสถานะ"},{"start":75.64,"text":"ที่"},{"start":75.85,"text":"Server"},{"start":76.3,"text":"เก็บไว้"},{"start":77.04,"text":"JWT"},{"start":77.28,"text":"ใช้"},{"start":77.53,"text":"Token"},{"start":77.97,"text":"ที่มีข้อมูล"},{"start":79.03,"text":"และลายเซ็น"},{"start":79.99,"text":"สำหรับ"},{"start":80.57,"text":"ตรวจสอบ"},{"start":81.24,"text":"แต่ไม่ว่าจะ"},{"start":82.12,"text":"เลือกแบบไหน"},{"start":83,"text":"อย่าลืม"},{"start":83.44,"text":"เรื่อง"},{"start":83.82,"text":"Cookie"},{"start":84.21,"text":"ที่ปลอดภัย"},{"start":85.04,"text":"การหมดอายุ"},{"start":85.84,"text":"ของ"},{"start":86.08,"text":"Token"},{"start":86.5,"text":"และการ"},{"start":87.06,"text":"Logout"},{"start":87.3,"text":"ด้วยครับ"},{"start":87.82,"text":"เพราะ"},{"start":88.13,"text":"Authentication"},{"start":89.08,"text":"ที่ดีไม่ใช่"},{"start":89.98,"text":"แค่"},{"start":90.22,"text":"Login"},{"start":90.64,"text":"ได้"},{"start":90.94,"text":"แต่ต้อง"},{"start":91.41,"text":"ควบคุมสิทธิ์"},{"start":92.21,"text":"ได้อย่าง"},{"start":92.74,"text":"ปลอดภัยด้วย"}];
+      const subs = document.getElementById("subs");
+      let shown = -2;
+      const showSubs = (t) => {
+        let i = -1;
+        for (let k = 0; k < SUBS.length && SUBS[k].start <= t; k++) i = k;
+        if (t >= 93.52) i = -1;
+        if (i !== shown) {
+          shown = i;
+          subs.innerHTML = i < 0 ? "" : `<div class="sl"><p>${SUBS[i].text}</p></div>`;
+          // one line only (wrapping cuts Thai words): a long chunk shrinks to the desk width, never below 36 px
+          const p = subs.querySelector("p");
+          if (p && p.scrollWidth > 490) p.style.fontSize = Math.max(36, (60 * 490) / p.scrollWidth) + "px";
+        }
+        // each chunk pops in over 0.18 s, from the seek time so every frame renders the same
+        const sl = subs.querySelector(".sl");
+        if (!sl) return;
+        const e = 1 - Math.pow(1 - Math.min(Math.max((t - SUBS[i].start) / 0.18, 0), 1), 3);
+        sl.style.opacity = e;
+        sl.style.transform = `translateY(${(1 - e) * 16}px) scale(${0.92 + 0.08 * e})`;
+      };
+      window.addEventListener("hf-seek", (e) => showSubs(e.detail.time));
+      showSubs(window.__hfThreeTime || 0);
+
+      tl.set({}, {}, 95);
+    </script>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.2/+esm";
+      import { buildCharacter } from "./shared/character/character.js";
+      import { animateCharacter } from "./shared/character/driver.js";
+      import { buildProp } from "./shared/character/studio.js";
+
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("char"), antialias: true, alpha: true });
+      renderer.setSize(1080, 1920, false);
+      renderer.setPixelRatio(1);
+      const scene = new THREE.Scene();
+      // orthographic in frame pixels: x right, y up (so screen y = -world y)
+      const camera = new THREE.OrthographicCamera(0, 1080, 0, -1920, -2000, 2000);
+      camera.position.z = 1000;
+      scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+      sun.position.set(3, 5, 7);
+      scene.add(sun);
+
+      // seated host at the mic desk, computer desk on the left, server rack on the right (LAYOUT-RULES 10.3)
+      const FLOOR = 1520, SIDE = 1580, S = 115, X = 540;
+      const props = [["desk", 120, 95, 0.35, SIDE], ["rack", 940, 85, -0.35, SIDE], ["micdesk", X, S, 0, FLOOR]].map(([name, x, s, yaw, floor]) => {
+        const p = buildProp(THREE, name, { yaw });
+        p.root.position.set(x, -floor, 0);
+        p.root.scale.setScalar(s);
+        scene.add(p.root);
+        return p;
+      });
+      const me = buildCharacter(THREE, "casual"); // one outfit per clip
+      me.setSeated(0.3);
+      scene.add(me.root);
+
+      // pointer comes out on its own while pointing (hostProp), hands back on the desk otherwise
+      const poseKeys = [
+        [0, "deskTalk"], [7.4, "deskTalk"], [7.8, "pointUp"], [10.7, "pointUp"], [11.1, "think"], [13.2, "think"], [13.6, "deskTalk"],
+        [16.7, "deskTalk"], [17.1, "pointUp"], [34.0, "pointUp"], [34.4, "think"], [36.8, "think"], [37.2, "pointUp"],
+        [50.1, "pointUp"], [50.5, "deskTalk"], [51.3, "deskTalk"], [51.7, "pointUp"], [71.5, "pointUp"], [71.9, "deskTalk"],
+        [73.2, "deskTalk"], [73.6, "pointUp"], [81.2, "pointUp"], [81.6, "deskTalk"], [83.4, "deskTalk"], [83.8, "pointUp"],
+        [87.6, "pointUp"], [88.0, "deskTalk"], [92.6, "deskTalk"], [93.0, "thumb"], [95, "thumb"],
+      ];
+      const placeKeys = [[0, [X, FLOOR - 0.35 * S, S]], [95, [X, FLOOR - 0.35 * S, S]]];
+      // pauses in the voiceover (ffmpeg silencedetect): the mouth only moves outside these
+      const quiet = [[1.28, 1.63], [3.58, 3.88], [5.22, 5.56], [6.76, 7.53], [10.37, 10.95], [12.86, 13.54], [16.05, 16.74], [18.01, 18.55], [19.59, 19.92], [23.04, 23.31], [26.21, 26.69], [28.45, 28.71], [30.64, 31.02], [33.53, 34.2], [35.6, 35.94], [36.54, 37.16], [39.61, 39.91], [44.68, 45.02], [49.9, 50.29], [51.01, 51.48], [54.72, 55.08], [59.08, 59.55], [61.87, 62.21], [65.88, 66.25], [71.31, 71.82], [72.06, 72.4], [73.2, 73.55], [76.8, 77.26], [80.97, 81.49], [82.79, 83.1], [87.62, 87.96], [90.79, 91.15]];
+      const blinks = [1.2, 5.8, 11.0, 16.5, 22.0, 28.0, 33.5, 39.0, 45.5, 50.0, 56.0, 60.0, 66.0, 70.0, 75.5, 80.0, 85.0, 90.0, 94.0];
+
+      const pose = animateCharacter(me, {
+        poseKeys, placeKeys, quiet, talk: [0.05, 93.4], end: 95, blinks, hostProp: true,
+        nods: [[15.0, 15.7], [46.6, 47.3], [76.2, 76.9]], grinFrom: 93.0,
+      });
+      function renderAt(t) {
+        pose(t);
+        for (const p of props) p.update(t);
+        renderer.render(scene, camera);
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(window.__hfThreeTime || 0);
+    </script>
+  </body>
+</html>

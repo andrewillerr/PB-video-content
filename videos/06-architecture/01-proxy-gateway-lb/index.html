@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <title>Reverse Proxy vs API Gateway vs Load Balancer</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="shared/runtime/theme.css">
+    <style>
+      @font-face { font-family: "Prompt"; font-weight: 400; src: url("shared/fonts/prompt-thai-400-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 600; src: url("shared/fonts/prompt-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 700; src: url("shared/fonts/prompt-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      :root { --hand: "Mali", sans-serif; --sans: "Prompt", sans-serif; --mono: "JB Mono", monospace; --ink: #1d2433; --yellow: #ffd84d; --navy: #16213a;
+        --rp: #2563eb; --rp-l: #e0ecff; --gw: #16a34a; --gw-l: #dcf5e4; --lb: #ea580c; --lb-l: #ffead6; }
+      #root, html, body { background: #e7edf3; }
+      #bg { background: linear-gradient(180deg, #d7e2ee 0%, #e9eef3 52%, #e6ddd0 52.2%, #efe8dc 100%); }
+      #bg .win { position: absolute; top: 120px; width: 300px; height: 760px; border-radius: 18px; background: linear-gradient(180deg, #f6fbff, #dce8f4); filter: blur(10px); opacity: 0.9; }
+      #bg .plant { position: absolute; border-radius: 50%; background: #8fb39a; filter: blur(22px); opacity: 0.75; }
+      .tint { z-index: 1; }
+      #char { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 3; }
+      #watermark { color: #2a3448; }
+      .scene { z-index: 4; color: var(--ink); }
+
+      /* text blocks */
+      /* hand-drawn look: blob bubbles, brush ribbons, rounded handwriting font, everything a little tilted */
+      .bubble { position: absolute; left: 90px; right: 90px; top: 320px; padding: 44px 54px 48px; border-radius: 70px 48px 64px 40px / 52px 70px 44px 66px; background: #fff;
+        box-shadow: 0 18px 40px rgba(22, 33, 58, 0.16); font-family: var(--hand); font-weight: 700; font-size: 64px; line-height: 1.4; text-wrap: pretty; transform: rotate(-3deg); }
+      .bubble::after { content: ""; position: absolute; left: 190px; bottom: -34px; border: 22px solid transparent; border-top: 22px solid #fff; border-left: 22px solid #fff; }
+      .bubble .bl { display: block; }
+      .hl { display: inline-block; padding: 0 14px; border-radius: 14px; background: var(--yellow); white-space: nowrap; }
+      .ribbon { position: absolute; left: 70px; top: 330px; padding: 22px 70px 28px 60px; color: #fff; font-family: var(--hand); font-weight: 700; font-size: 80px; line-height: 1.15; white-space: nowrap;
+        transform: rotate(-3deg); filter: drop-shadow(0 10px 14px rgba(22, 33, 58, 0.22));
+        clip-path: polygon(2% 12%, 18% 4%, 40% 9%, 62% 2%, 84% 7%, 99% 0%, 96% 22%, 100% 46%, 97% 70%, 100% 94%, 80% 89%, 58% 97%, 36% 90%, 14% 98%, 0% 90%, 3% 66%, 0% 42%, 4% 24%); }
+      .desc { position: absolute; left: 90px; right: 90px; top: 498px; font-family: var(--hand); font-weight: 700; font-size: 46px; line-height: 1.42; transform: rotate(-1.5deg); }
+      .desc .dl { display: block; white-space: nowrap; }
+      .desc small { font-size: 28px; font-weight: 600; color: #475569; }
+      .mk { background: linear-gradient(transparent 58%, rgba(255, 216, 77, 0.85) 58%); }
+      .navytag { position: absolute; left: 0; right: 0; top: 336px; display: flex; justify-content: center; }
+      .navytag span { padding: 14px 56px 20px; border-radius: 60px 44px 64px 40px / 44px 60px 40px 64px; background: var(--navy); color: #fff; font-family: var(--hand); font-weight: 700; font-size: 70px;
+        box-shadow: 0 12px 26px rgba(22, 33, 58, 0.25); transform: rotate(-2deg); }
+      .note { position: absolute; left: 470px; right: 80px; top: 1250px; padding: 30px 40px 34px; border-radius: 80px 56px 90px 60px / 60px 90px 56px 80px; background: #fde98a;
+        font-family: var(--hand); font-weight: 700; font-size: 42px; line-height: 1.6; transform: rotate(-4deg); box-shadow: 0 10px 22px rgba(22, 33, 58, 0.1); }
+      .note::before { content: ""; position: absolute; left: -30px; top: 60px; border: 18px solid transparent; border-right: 26px solid #fde98a; border-left: 0; }
+      .note b { font-weight: 700; }
+      .hand { position: absolute; font-family: var(--hand); font-weight: 700; font-size: 34px; line-height: 1.35; color: #334155; transform: rotate(5deg); text-align: center; }
+
+      /* diagram pieces */
+      .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* inline Lucide icons */
+      .wires { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; pointer-events: none; }
+      .wires path { fill: none; stroke: #64748b; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+      .user { position: absolute; width: 150px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 600; font-size: 28px; }
+      .user .ic { width: 96px; height: 96px; color: #3b82f6; }
+      .box { position: absolute; border-radius: 28px; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+        font-weight: 700; font-size: 27px; text-align: center; line-height: 1.2; box-shadow: 0 14px 28px rgba(22, 33, 58, 0.22); }
+      .box .ic { width: 72px; height: 72px; }
+      .svc { position: absolute; left: 730px; width: 260px; height: 86px; border-radius: 20px; background: #fff; border: 3px solid #cfe9d8; display: flex; align-items: center; gap: 14px;
+        padding: 0 18px; font-weight: 600; font-size: 27px; white-space: nowrap; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1); }
+      .svc .ic { width: 44px; height: 44px; color: var(--gw); flex: none; }
+      .srv { position: absolute; display: flex; align-items: center; gap: 14px; padding: 0 18px; border-radius: 18px; background: #fff; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1);
+        font-weight: 600; font-size: 28px; white-space: nowrap; }
+      .srv .ic { width: 48px; height: 48px; color: #334155; flex: none; }
+      .bar { position: absolute; left: 18px; right: 18px; bottom: 14px; height: 12px; border-radius: 6px; background: #e2e8f0; overflow: hidden; }
+      .bar i { position: absolute; inset: 0; background: var(--lb); transform-origin: 0 50%; transform: scaleX(0); }
+      .hidebox { position: absolute; left: 760px; top: 700px; width: 230px; height: 360px; border: 4px dashed #64748b; border-radius: 24px; }
+      .cap { position: absolute; text-align: center; font-weight: 600; font-size: 26px; line-height: 1.3; color: #334155; white-space: nowrap; }
+      .chip { position: absolute; top: 1036px; width: 280px; height: 118px; border-radius: 24px; background: #fff; border: 3px solid #cfe9d8; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 8px; text-align: center; font-weight: 600; font-size: 26px; line-height: 1.25; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1); }
+      .chip .ic { width: 42px; height: 42px; color: var(--gw); }
+      .chips3 .chip { font-family: var(--hand); font-weight: 700; font-size: 27px; gap: 4px; }
+      .rack { position: absolute; width: 120px; height: 62px; border-radius: 12px; background: linear-gradient(#2b3b5e, #1c2843); box-shadow: 0 6px 12px rgba(22, 33, 58, 0.25);
+        background-image: linear-gradient(#3d5080 0 0), linear-gradient(#3d5080 0 0), linear-gradient(#2b3b5e, #1c2843); background-size: 64px 6px, 64px 6px, 100% 100%;
+        background-position: 14px 18px, 14px 36px, 0 0; background-repeat: no-repeat; }
+      .rack::after { content: ""; position: absolute; right: 14px; top: 16px; width: 10px; height: 10px; border-radius: 50%; background: #4ade80; box-shadow: 0 18px 0 #4ade80; }
+      .spark { position: absolute; width: 60px; height: 60px; }
+      .spark path { fill: none; stroke: #1d2433; stroke-width: 5; stroke-linecap: round; }
+      .pkt { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 4px 10px rgba(22, 33, 58, 0.3); z-index: 2; }
+      .label { position: absolute; font-family: var(--mono); font-weight: 700; font-size: 24px; color: #475569; white-space: nowrap; }
+
+      /* summary cards */
+      .scard { position: absolute; left: 90px; right: 90px; height: 180px; border-radius: 32px; display: flex; align-items: center; gap: 30px; padding: 0 36px;
+        box-shadow: 0 12px 24px rgba(22, 33, 58, 0.12); }
+      .scard .tile { width: 112px; height: 112px; border-radius: 28px; color: #fff; padding: 22px; flex: none; }
+      .scard h3 { font-weight: 700; font-size: 50px; line-height: 1.15; white-space: nowrap; }
+      .scard p { font-weight: 600; font-size: 32px; color: #334155; white-space: nowrap; }
+
+      /* stack (scene 6, 7) */
+      .bar3 { position: absolute; height: 90px; border-radius: 22px; color: #fff; display: flex; align-items: center; justify-content: center; gap: 18px; font-weight: 700; font-size: 36px;
+        box-shadow: 0 10px 22px rgba(22, 33, 58, 0.2); white-space: nowrap; }
+      .bar3 .ic { width: 50px; height: 50px; }
+      .cloud { position: absolute; height: 84px; border-radius: 999px; background: #fff; border: 4px solid #93c5fd; display: flex; align-items: center; justify-content: center; gap: 14px;
+        font-weight: 700; font-size: 34px; color: var(--rp); }
+      .cloud .ic { width: 48px; height: 48px; }
+      .tileS { position: absolute; border-radius: 22px; background: #fff; border: 3px solid #dbe3ee; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+        font-weight: 600; font-size: 28px; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1); white-space: nowrap; }
+      .tileS .ic { width: 64px; height: 64px; color: #334155; }
+      .browser { position: absolute; left: 90px; right: 90px; top: 460px; height: 700px; border-radius: 30px; background: rgba(255, 255, 255, 0.95); border: 3px solid #cfd8e6;
+        box-shadow: 0 18px 36px rgba(22, 33, 58, 0.16); }
+      .browser .top { display: flex; align-items: center; gap: 12px; padding: 18px 24px; border-bottom: 3px solid #e2e8f0; }
+      .browser .top i { width: 18px; height: 18px; border-radius: 50%; background: #ef4444; } .browser .top i:nth-child(2) { background: #f59e0b; } .browser .top i:nth-child(3) { background: #22c55e; }
+      .browser .url { margin-left: 14px; flex: 1; padding: 6px 22px; border-radius: 999px; background: #f1f5f9; font-family: var(--mono); font-size: 26px; color: #475569; }
+
+      /* intro props */
+      .qmark { position: absolute; left: 540px; top: 880px; font-family: var(--hand); font-weight: 700; font-size: 170px; color: var(--ink); transform: rotate(10deg); }
+      .laptop { position: absolute; left: 600px; top: 1270px; width: 390px; }
+      .laptop .scr { height: 230px; border-radius: 18px 18px 6px 6px; background: var(--navy); border: 10px solid #3b4252; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+      .laptop .scr i { display: block; height: 12px; border-radius: 6px; background: #7dd3fc; opacity: 0.8; }
+      .laptop .base { height: 26px; margin: 0 -26px; border-radius: 0 0 22px 22px; background: #cbd5e1; }
+
+      /* dark scenes */
+      .dark { background: radial-gradient(circle at 30% 20%, #2b3c63 0%, #142038 55%, #0d1628 100%); }
+      .sumline { position: absolute; left: 110px; font-family: var(--hand); font-weight: 700; color: #fff; transform: rotate(-4deg); }
+      .sumline .n { font-size: 58px; line-height: 1.45; white-space: nowrap; }
+      .sumline .v { font-size: 54px; line-height: 1.45; color: var(--yellow); white-space: nowrap; }
+      .sumline svg { position: absolute; left: 60px; bottom: -14px; width: 420px; height: 24px; overflow: visible; }
+      .sumline svg path { fill: none; stroke: var(--yellow); stroke-width: 6; stroke-linecap: round; }
+      .sticker { position: absolute; font-family: var(--hand); padding: 18px 34px; border-radius: 22px; background: var(--yellow); border: 4px solid var(--ink); font-size: 50px; font-weight: 700; color: var(--ink);
+        transform: rotate(-6deg); box-shadow: 0 10px 0 var(--ink); white-space: nowrap; }
+      .tags { position: absolute; left: 110px; top: 830px; font-family: var(--hand); font-weight: 700; font-size: 48px; line-height: 1.6; color: #e2e8f0; transform: rotate(-6deg); }
+      .heart { position: absolute; width: 100px; height: 100px; color: #ef4444; }
+      .heart svg { fill: #ef4444; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-fps="60" data-start="0" data-duration="61" data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="61" data-track-index="0">
+        <div class="win" style="left: 60px"></div><div class="win" style="left: 400px"></div><div class="win" style="left: 740px"></div>
+        <div class="plant" style="left: -80px; top: 1180px; width: 260px; height: 420px"></div>
+        <div class="plant" style="left: 900px; top: 1240px; width: 260px; height: 380px"></div>
+      </div>
+      <!-- per-section colour wash, under the character -->
+      <div class="clip tint" data-start="8.8" data-duration="8.4" data-track-index="1" style="background: rgba(219, 234, 254, 0.78)"></div>
+      <div class="clip tint" data-start="17.2" data-duration="9.6" data-track-index="1" style="background: rgba(220, 245, 228, 0.8)"></div>
+      <div class="clip tint" data-start="26.8" data-duration="8.7" data-track-index="1" style="background: rgba(255, 237, 214, 0.82)"></div>
+      <div class="clip tint" data-start="35.5" data-duration="18.6" data-track-index="1" style="background: rgba(226, 236, 250, 0.72)"></div>
+      <div class="clip tint dark" data-start="54.1" data-duration="6.9" data-track-index="1"></div>
+
+      <!-- 1. hook -->
+      <div id="s1" class="clip scene" data-start="0" data-duration="8.8" data-track-index="2">
+        <div class="bubble"><span class="bl">ถ้าทำเว็บ แล้วสงสัยไหมว่า</span><span class="bl"><span class="hl">Reverse Proxy</span>,</span><span class="bl"><span class="hl">API Gateway</span> และ</span><span class="bl"><span class="hl">Load Balancer</span></span><span class="bl">ต่างกันยังไง?</span></div>
+        <div class="qmark">?</div>
+        <svg class="spark" viewBox="0 0 60 60" style="left: 500px; top: 1090px"><path d="M8,10 L22,20 M4,32 L20,32 M8,52 L22,44"/></svg>
+        <div class="laptop"><div class="scr"><i style="width: 70%"></i><i style="width: 45%"></i><i style="width: 85%"></i><i style="width: 55%"></i><i style="width: 65%"></i></div><div class="base"></div></div>
+      </div>
+
+      <!-- 2. reverse proxy -->
+      <div id="s2" class="clip scene" data-start="8.8" data-duration="8.4" data-track-index="2">
+        <div class="ribbon" style="background: var(--rp)">Reverse Proxy</div>
+        <div class="desc"><span class="dl">เป็นตัวกลางรับคำขอจากคนใช้</span><span class="dl">แล้วส่งต่อไปยังเซิร์ฟเวอร์</span><span class="dl">ช่วย<span class="mk">ซ่อนเซิร์ฟเวอร์จริง</span>จากคนภายนอก</span><span class="dl">ได้ด้วย</span></div>
+        <svg class="wires" viewBox="0 0 1080 1920">
+          <path class="w-in" d="M240,920 L425,920 M410,906 L428,920 L410,934"/>
+          <path class="w-out" style="stroke-dasharray: 10 10" d="M655,920 C705,920 715,821 792,821 M655,920 C710,920 720,901 792,901 M655,920 C710,920 720,981 792,981 M655,920 C705,920 715,1061 792,1061"/>
+        </svg>
+        <div class="user" style="left: 90px; top: 862px"><i class="ic" data-i="user"></i>ผู้ใช้</div>
+        <div class="label" style="left: 248px; top: 872px">HTTP/HTTPS</div>
+        <div class="box rp" style="left: 440px; top: 830px; width: 215px; height: 180px; background: var(--rp)"><i class="ic" data-i="server-cog"></i>Reverse<br>Proxy</div>
+        <div class="hidebox" style="left: 780px; top: 772px; width: 160px; height: 340px"></div>
+        <div class="rack" style="left: 800px; top: 790px"></div>
+        <div class="rack" style="left: 800px; top: 870px"></div>
+        <div class="rack" style="left: 800px; top: 950px"></div>
+        <div class="rack" style="left: 800px; top: 1030px"></div>
+        <div class="cap hid" style="left: 740px; width: 240px; top: 1124px">เซิร์ฟเวอร์จริง<br>(ซ่อนอยู่)</div>
+        <div class="note" style="top: 1270px"><b>ตัวแรก</b><br>ช่วยรับส่งคำขอ<br>และซ่อนเซิร์ฟเวอร์</div>
+      </div>
+
+      <!-- 3. api gateway -->
+      <div id="s3" class="clip scene" data-start="17.2" data-duration="9.6" data-track-index="2">
+        <div class="ribbon" style="background: var(--gw)">API Gateway</div>
+        <div class="desc"><span class="dl">เป็นด่านหน้าของ API</span><span class="dl">ช่วยตรวจสอบสิทธิ์ จำกัดจำนวน</span><span class="dl">การเรียกใช้ และส่งคำขอไปยัง</span><span class="dl">ระบบที่ถูกต้อง</span></div>
+        <svg class="wires" viewBox="0 0 1080 1920">
+          <path class="w-in" d="M240,890 L415,890 M400,876 L418,890 L400,904"/>
+          <path class="w-out" d="M635,890 C680,890 690,819 728,819 M635,890 C682,890 690,899 728,899 M635,890 C680,890 690,979 728,979"/>
+          <path class="w-down" style="stroke-dasharray: 8 10" d="M527,975 L527,1028"/>
+        </svg>
+        <div class="user" style="left: 90px; top: 832px"><i class="ic" data-i="user"></i>ผู้ใช้</div>
+        <div class="box gw" style="left: 420px; top: 805px; width: 215px; height: 170px; background: var(--gw)"><i class="ic" data-i="shield-check"></i>API Gateway</div>
+        <div class="svcbox" style="position: absolute; left: 715px; top: 768px; width: 290px; height: 262px; border: 3px solid #b6e6c5; border-radius: 24px; background: rgba(255, 255, 255, 0.5)"></div>
+        <div class="svc auth" style="top: 785px; height: 68px"><i class="ic" data-i="lock"></i>Auth Service</div>
+        <div class="svc usr" style="top: 865px; height: 68px"><i class="ic" data-i="user-round"></i>User Service</div>
+        <div class="svc prd" style="top: 945px; height: 68px"><i class="ic" data-i="package"></i>Product Service</div>
+        <div class="chips3" style="position: absolute; left: 90px; right: 90px; top: 1026px; height: 130px; border-radius: 24px; background: #fff; border: 3px solid #b6e6c5; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1)">
+          <div class="chip c1" style="position: absolute; left: 0; top: 0; width: 300px; height: 124px; border: 0; box-shadow: none; background: none"><i class="ic" data-i="shield-check"></i>ตรวจสอบสิทธิ์</div>
+          <div class="chip c2" style="position: absolute; left: 300px; top: 0; width: 300px; height: 124px; border: 0; border-left: 3px dashed #b6e6c5; border-radius: 0; box-shadow: none; background: none"><i class="ic" data-i="gauge"></i>จำกัดจำนวน<br>การเรียกใช้</div>
+          <div class="chip c3" style="position: absolute; left: 600px; top: 0; width: 294px; height: 124px; border: 0; border-left: 3px dashed #b6e6c5; border-radius: 0; box-shadow: none; background: none"><i class="ic" data-i="route"></i>ส่งไปยังระบบ<br>ที่ถูกต้อง</div>
+        </div>
+        <div class="note" style="top: 1262px"><b>ตัวที่สอง</b><br>ช่วยจัดการ API</div>
+      </div>
+
+      <!-- 4. load balancer -->
+      <div id="s4" class="clip scene" data-start="26.8" data-duration="8.7" data-track-index="2">
+        <div class="ribbon" style="background: var(--lb)">Load Balancer</div>
+        <div class="desc" style="font-size: 40px"><span class="dl">มีหน้าที่กระจายงานไปยังเซิร์ฟเวอร์หลายเครื่อง</span><span class="dl">เพื่อไม่ให้เครื่องใดเครื่องหนึ่ง</span><span class="dl">ทำงานหนักเกินไป</span></div>
+        <svg class="wires" viewBox="0 0 1080 1920">
+          <path class="w-in" d="M240,890 L415,890 M400,876 L418,890 L400,904"/>
+          <path class="w-out" d="M635,890 C680,890 690,791 752,791 M635,890 L752,901 M635,890 C680,890 690,1011 752,1011"/>
+        </svg>
+        <div class="user" style="left: 90px; top: 832px"><i class="ic" data-i="user"></i>ผู้ใช้</div>
+        <div class="box lb" style="left: 420px; top: 805px; width: 215px; height: 170px; background: var(--lb)"><i class="ic" data-i="network"></i>Load Balancer</div>
+        <div class="lrow" style="position: absolute; left: 758px; top: 760px; width: 232px; height: 80px"><div class="rack" style="left: 0; top: 0; width: 110px"></div><div class="cap" style="left: 124px; top: 6px; font-size: 28px">Server 1</div><div class="bar" style="left: 124px; right: 0; bottom: 18px"><i></i></div></div>
+        <div class="lrow" style="position: absolute; left: 758px; top: 870px; width: 232px; height: 80px"><div class="rack" style="left: 0; top: 0; width: 110px"></div><div class="cap" style="left: 124px; top: 6px; font-size: 28px">Server 2</div><div class="bar" style="left: 124px; right: 0; bottom: 18px"><i></i></div></div>
+        <div class="lrow" style="position: absolute; left: 758px; top: 980px; width: 232px; height: 80px"><div class="rack" style="left: 0; top: 0; width: 110px"></div><div class="cap" style="left: 124px; top: 6px; font-size: 28px">Server 3</div><div class="bar" style="left: 124px; right: 0; bottom: 18px"><i></i></div></div>
+        <div class="note" style="top: 1262px"><b>ตัวสุดท้าย</b><br>ช่วยแบ่งงาน</div>
+      </div>
+
+      <!-- 5. quick recap -->
+      <div id="s5" class="clip scene" data-start="35.5" data-duration="8.8" data-track-index="2">
+        <div class="navytag"><span>สรุปง่าย ๆ</span></div>
+        <div class="scard k1" style="top: 470px; background: var(--rp-l); border: 3px solid #bcd3fb"><div class="tile ic" data-i="server-cog" style="background: var(--rp)"></div><div><h3>Reverse Proxy</h3><p>ช่วยรับส่งคำขอ และซ่อนเซิร์ฟเวอร์</p></div></div>
+        <div class="scard k2" style="top: 680px; background: var(--gw-l); border: 3px solid #b6e6c5"><div class="tile ic" data-i="shield-check" style="background: var(--gw)"></div><div><h3>API Gateway</h3><p>ช่วยจัดการ API</p></div></div>
+        <div class="scard k3" style="top: 890px; background: var(--lb-l); border: 3px solid #fbd0a7"><div class="tile ic" data-i="network" style="background: var(--lb)"></div><div><h3>Load Balancer</h3><p>ช่วยแบ่งงาน</p></div></div>
+        <div class="note" data-layout-allow-overlap style="left: 430px; top: 1130px; font-size: 34px"><b>จำง่าย ๆ</b><br><span class="r1">ตัวแรกช่วยรับส่งคำขอ</span><br><span class="r2">ตัวที่สองช่วยจัดการ API</span><br><span class="r3">และตัวสุดท้ายช่วยแบ่งงาน</span></div>
+      </div>
+
+      <!-- 6. all three together -->
+      <div id="s6" class="clip scene" data-start="44.3" data-duration="5.9" data-track-index="2">
+        <div class="desc" style="top: 330px; font-size: 60px; font-weight: 700; line-height: 1.35">ทั้งสามอย่าง<br>ทำงานร่วมกันได้</div>
+        <svg class="wires" viewBox="0 0 1080 1920">
+          <path class="w6" d="M540,624 L540,672 M528,660 L540,674 L552,660"/>
+          <path class="w6" d="M540,770 L540,812 M528,800 L540,814 L552,800"/>
+          <path class="w6" d="M540,910 L540,952 M528,940 L540,954 L552,940"/>
+          <path class="w6" d="M540,1050 L340,1122 M540,1050 L540,1122 M540,1050 L740,1122"/>
+        </svg>
+        <div class="cloud st" style="left: 400px; top: 540px; width: 280px"><i class="ic" data-i="cloud"></i>Internet</div>
+        <div class="bar3 st" style="left: 330px; top: 680px; width: 420px; background: var(--rp)"><i class="ic" data-i="server-cog"></i>Reverse Proxy</div>
+        <div class="bar3 st" style="left: 330px; top: 820px; width: 420px; background: var(--gw)"><i class="ic" data-i="shield-check"></i>API Gateway</div>
+        <div class="bar3 st" style="left: 330px; top: 960px; width: 420px; background: var(--lb)"><i class="ic" data-i="network"></i>Load Balancer</div>
+        <div class="tileS st" style="left: 250px; top: 1130px; width: 180px; height: 160px"><div class="rack" style="position: relative; width: 110px"></div>Server 1</div>
+        <div class="tileS st" style="left: 450px; top: 1130px; width: 180px; height: 160px"><div class="rack" style="position: relative; width: 110px"></div>Server 2</div>
+        <div class="tileS st" style="left: 650px; top: 1130px; width: 180px; height: 160px"><div class="rack" style="position: relative; width: 110px"></div>Server 3</div>
+        <div class="hand" style="left: 780px; top: 640px">ทำงานเป็น<br>ทีมเดียวกัน<br>ในระบบเดียว<br>ได้เลย!</div>
+      </div>
+
+      <!-- 7. real-world example -->
+      <div id="s7" class="clip scene" data-start="50.2" data-duration="3.9" data-track-index="2">
+        <div class="navytag"><span>ตัวอย่างจริง</span></div>
+        <div class="browser"><div class="top"><i></i><i></i><i></i><div class="url">www.yourapp.com</div></div></div>
+        <svg class="wires" viewBox="0 0 1080 1920">
+          <path class="w7" d="M232,600 L292,600 M280,588 L294,600 L280,612"/>
+          <path class="w7" d="M500,636 L500,664 M490,654 L500,666 L510,654"/>
+          <path class="w7" d="M500,746 L500,774 M490,764 L500,776 L510,764"/>
+          <path class="w7" d="M500,856 C500,890 260,890 260,926 M500,856 L500,926 M500,856 C500,890 740,890 740,926"/>
+        </svg>
+        <div class="user" style="left: 110px; top: 556px; width: 130px"><i class="ic" data-i="user" style="width: 76px; height: 76px"></i>ผู้ใช้</div>
+        <div class="bar3 e" style="left: 300px; top: 560px; width: 400px; height: 76px; font-size: 32px; background: var(--rp)"><i class="ic" data-i="server-cog"></i>Reverse Proxy</div>
+        <div class="bar3 e" style="left: 300px; top: 670px; width: 400px; height: 76px; font-size: 32px; background: var(--gw)"><i class="ic" data-i="shield-check"></i>API Gateway</div>
+        <div class="bar3 e" style="left: 300px; top: 780px; width: 400px; height: 76px; font-size: 32px; background: var(--lb)"><i class="ic" data-i="network"></i>Load Balancer</div>
+        <div class="tileS t7" style="left: 145px; top: 930px; width: 230px; height: 160px"><i class="ic" data-i="globe" style="color: var(--rp)"></i>Web App</div>
+        <div class="tileS t7" style="left: 385px; top: 930px; width: 230px; height: 160px"><i class="ic" data-i="smartphone" style="color: var(--gw)"></i>Mobile API</div>
+        <div class="tileS t7" style="left: 625px; top: 930px; width: 230px; height: 160px"><i class="ic" data-i="settings" style="color: var(--lb)"></i>Admin Service</div>
+        <div class="hand" style="left: 760px; top: 600px">แบบนี้<br>ก็ได้เช่นกัน!</div>
+        <div class="note" style="left: 430px; top: 1230px; font-size: 34px">หลายเว็บใช้<br>ทั้ง 3 อย่างร่วมกัน<br>เพื่อความปลอดภัย<br>และความเสถียร</div>
+      </div>
+
+      <!-- 8. one-liner recap -->
+      <div id="s8" class="clip scene" data-start="54.1" data-duration="3.2" data-track-index="2">
+        <div class="bubble" style="left: 300px; right: auto; top: 340px; font-size: 54px; padding: 24px 46px; transform: rotate(-4deg)">สรุปสั้น ๆ</div>
+        <div class="sumline l1" data-layout-allow-overlap style="top: 540px"><div class="n">Reverse Proxy</div><div class="v">= รับส่ง + ซ่อน</div><svg viewBox="0 0 420 24"><path d="M4,14 C120,4 280,22 416,10"/></svg></div>
+        <div class="sumline l2" data-layout-allow-overlap style="top: 740px"><div class="n">API Gateway</div><div class="v">= จัดการ API</div><svg viewBox="0 0 420 24"><path d="M4,14 C120,4 280,22 416,10"/></svg></div>
+        <div class="sumline l3" data-layout-allow-overlap style="top: 940px"><div class="n">Load Balancer</div><div class="v">= แบ่งงาน</div><svg viewBox="0 0 420 24"><path d="M4,14 C120,4 280,22 416,10"/></svg></div>
+        <div class="sticker" style="left: 90px; top: 1300px">เข้าใจง่าย ใช้ได้จริง!</div>
+      </div>
+
+      <!-- 9. follow -->
+      <div id="s9" class="clip scene" data-start="57.3" data-duration="3.7" data-track-index="2">
+        <div class="bubble" style="top: 360px; font-size: 64px; transform: rotate(-3deg)">ถ้าชอบคอนเทนต์แบบนี้<br><span class="hl">กดติดตาม</span>ไว้เลย!</div>
+        <div class="heart ic" data-i="heart" style="left: 850px; top: 560px"></div>
+        <div class="tags">#DevTips &nbsp;#SystemDesign<br>#Backend &nbsp;#Tech</div>
+      </div>
+
+      <canvas id="char" class="clip" data-start="0" data-duration="61" data-track-index="3"></canvas>
+      <div id="watermark" class="clip" data-start="0" data-duration="61" data-track-index="4">@p.the.dev</div>
+
+      <audio id="voice" src="voice.mp3" data-start="0" data-duration="45.6" data-track-index="5" data-volume="1"></audio>
+      <!--SFX:start-->
+      <audio id="sfx-001-pop" src="shared/sfx/pop.wav" data-start="0.6" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-002-whoosh" src="shared/sfx/whoosh.wav" data-start="8.8" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-003-pop" src="shared/sfx/pop.wav" data-start="9.5" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-004-pop" src="shared/sfx/pop.wav" data-start="10.9" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-005-draw" src="shared/sfx/draw.wav" data-start="11.1" data-duration="0.5" data-volume="0.3" data-track-index="6"></audio>
+      <audio id="sfx-006-draw" src="shared/sfx/draw.wav" data-start="12.8" data-duration="0.5" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="sfx-007-pop" src="shared/sfx/pop.wav" data-start="12.9" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-008-chime" src="shared/sfx/chime.wav" data-start="14.8" data-duration="0.7" data-volume="0.45" data-track-index="6"></audio>
+      <audio id="sfx-009-bubble" src="shared/sfx/bubble.wav" data-start="16.6" data-duration="0.28" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-010-whoosh" src="shared/sfx/whoosh.wav" data-start="17.1" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-011-pop" src="shared/sfx/pop.wav" data-start="17.84" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-012-draw" src="shared/sfx/draw.wav" data-start="17.98" data-duration="0.5" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="sfx-013-pop" src="shared/sfx/pop.wav" data-start="18.28" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-014-pop" src="shared/sfx/pop.wav" data-start="18.87" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-015-draw" src="shared/sfx/draw.wav" data-start="18.87" data-duration="0.5" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="sfx-016-pop" src="shared/sfx/pop.wav" data-start="19.4" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-017-pop" src="shared/sfx/pop.wav" data-start="22.4" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-018-pop" src="shared/sfx/pop.wav" data-start="24.3" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-019-chime" src="shared/sfx/chime.wav" data-start="24.74" data-duration="0.7" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-020-bubble" src="shared/sfx/bubble.wav" data-start="25.33" data-duration="0.28" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-021-whoosh" src="shared/sfx/whoosh.wav" data-start="26.7" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-022-pop" src="shared/sfx/pop.wav" data-start="27.3" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-023-draw" src="shared/sfx/draw.wav" data-start="27.42" data-duration="0.5" data-volume="0.3" data-track-index="6"></audio>
+      <audio id="sfx-024-pop" src="shared/sfx/pop.wav" data-start="27.55" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-025-pop" src="shared/sfx/pop.wav" data-start="28.04" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-026-draw" src="shared/sfx/draw.wav" data-start="28.29" data-duration="0.5" data-volume="0.3" data-track-index="6"></audio>
+      <audio id="sfx-027-tick" src="shared/sfx/tick.wav" data-start="31.09" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-028-tick" src="shared/sfx/tick.wav" data-start="31.77" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-029-tick" src="shared/sfx/tick.wav" data-start="32.45" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-030-tick" src="shared/sfx/tick.wav" data-start="33.14" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-031-tick" src="shared/sfx/tick.wav" data-start="33.82" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-032-bubble" src="shared/sfx/bubble.wav" data-start="34.26" data-duration="0.28" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-033-tick" src="shared/sfx/tick.wav" data-start="34.51" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-034-whoosh" src="shared/sfx/whoosh.wav" data-start="35.4" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-035-bubble" src="shared/sfx/bubble.wav" data-start="35.9" data-duration="0.28" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-036-pop" src="shared/sfx/pop.wav" data-start="37.64" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-037-pop" src="shared/sfx/pop.wav" data-start="40.02" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-038-pop" src="shared/sfx/pop.wav" data-start="42.28" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-039-whoosh" src="shared/sfx/whoosh.wav" data-start="44.2" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-040-pop" src="shared/sfx/pop.wav" data-start="44.7" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-041-pop" src="shared/sfx/pop.wav" data-start="45.1" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-042-draw" src="shared/sfx/draw.wav" data-start="45.1" data-duration="0.5" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="sfx-043-pop" src="shared/sfx/pop.wav" data-start="45.5" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-044-pop" src="shared/sfx/pop.wav" data-start="45.9" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-045-bubble" src="shared/sfx/bubble.wav" data-start="46.5" data-duration="0.28" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-046-ding" src="shared/sfx/ding.wav" data-start="48.8" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-047-whoosh" src="shared/sfx/whoosh.wav" data-start="50.1" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-048-pop" src="shared/sfx/pop.wav" data-start="50.3" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-049-draw" src="shared/sfx/draw.wav" data-start="50.9" data-duration="0.5" data-volume="0.3" data-track-index="5"></audio>
+      <audio id="sfx-050-pop" src="shared/sfx/pop.wav" data-start="51.2" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-051-bubble" src="shared/sfx/bubble.wav" data-start="52.3" data-duration="0.28" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-052-whoosh" src="shared/sfx/whoosh.wav" data-start="54" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-053-bubble" src="shared/sfx/bubble.wav" data-start="54.2" data-duration="0.28" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-054-draw" src="shared/sfx/draw.wav" data-start="54.8" data-duration="0.5" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="sfx-055-draw" src="shared/sfx/draw.wav" data-start="55.3" data-duration="0.5" data-volume="0.3" data-track-index="5"></audio>
+      <audio id="sfx-056-draw" src="shared/sfx/draw.wav" data-start="55.8" data-duration="0.5" data-volume="0.3" data-track-index="6"></audio>
+      <audio id="sfx-057-thud" src="shared/sfx/thud.wav" data-start="56.1" data-duration="0.3" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-058-whoosh" src="shared/sfx/whoosh.wav" data-start="57.2" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-059-bubble" src="shared/sfx/bubble.wav" data-start="57.4" data-duration="0.28" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-060-sparkle" src="shared/sfx/sparkle.wav" data-start="57.9" data-duration="0.8" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-061-pop" src="shared/sfx/pop.wav" data-start="58.1" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <!--SFX:end-->
+    </div>
+
+    <script src="shared/runtime/motion.js"></script>
+    <script>
+      // inline Lucide icons: <i class="ic" data-i="name"> gets its SVG before the timeline is built
+      const ICON = {
+        user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+        "user-round": '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+        server: '<rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/>',
+        "server-cog": '<circle cx="12" cy="12" r="3"/><path d="M4.5 10H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-.5"/><path d="M4.5 14H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2h-.5"/><path d="M6 6h.01"/><path d="M6 18h.01"/><path d="m15.7 13.4-.9-.3"/><path d="m9.2 10.9-.9-.3"/><path d="m10.6 15.7.3-.9"/><path d="m13.6 15.7-.4-1"/><path d="m10.8 9.3-.4-1"/><path d="m8.3 13.6 1-.4"/><path d="m14.7 10.8 1-.4"/><path d="m13.4 8.3-.3.9"/>',
+        "shield-check": '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+        lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+        package: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/>',
+        network: '<rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/>',
+        gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+        route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+        cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+        globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+        smartphone: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+        settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+        heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+      };
+      document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = `<svg viewBox="0 0 24 24">${ICON[el.dataset.i]}</svg>`));
+
+      // cue times below were first laid out on a guessed sentence map; retime() moves them onto the real
+      // voice (subtitle starts, snapped to the pauses in voice.mp3). "@12.3" means an exact voice time, not retimed.
+      const ANCHORS = [[0, 0], [17.2, 17.2], [17.5, 17.25], [24, 26.8], [31, 35.5], [39.8, 44.3], [1000, 1004.5]];
+      window.retime = (t) => {
+        if (typeof t === "string") return t.startsWith("@") ? +t.slice(1) : t;
+        for (let i = 1; i < ANCHORS.length; i++) {
+          const [a0, b0] = ANCHORS[i - 1], [a1, b1] = ANCHORS[i];
+          if (t <= a1) return b0 + ((t - a0) / (a1 - a0)) * (b1 - b0);
+        }
+        return t;
+      };
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      for (const fn of ["to", "from", "fromTo", "set"]) {
+        const orig = tl[fn].bind(tl);
+        tl[fn] = (...args) => { const i = args.length - 1; if (typeof args[i] === "number" || typeof args[i] === "string") args[i] = retime(args[i]); return orig(...args); };
+      }
+      window.__timelines["main"] = tl;
+      const m = HFMotion(tl);
+      const S = (n, q) => q.split(",").map((x) => `#s${n} ${x.trim()}`).join(", ");
+      // a packet dot that runs from (x1,y1) to (x2,y2) inside a scene
+      const packet = (n, at, x1, y1, x2, y2, dur, color) => {
+        const d = document.createElement("div");
+        d.className = "pkt";
+        Object.assign(d.style, { left: x1 + "px", top: y1 + "px", background: color });
+        document.getElementById("s" + n).appendChild(d);
+        m.travel(d, at, x2 - x1, y2 - y1, dur);
+      };
+      // each description line appears when the voice reaches it (times from the pauses in voice.mp3)
+      const lines = (n, times) => gsap.utils.toArray(S(n, ".desc .dl")).forEach((el, i) =>
+        tl.from(el, { opacity: 0, x: -30, duration: 0.4, ease: "power2.out" }, times[i]));
+      const ribbon = (n, at) => tl.from(S(n, ".ribbon"), { x: -120, opacity: 0, rotation: -8, duration: 0.5, ease: "back.out(1.6)" }, at);
+      const note = (n, at) => tl.from(S(n, ".note"), { scale: 0.7, opacity: 0, transformOrigin: "0% 30%", duration: 0.45, ease: "back.out(1.8)" }, at);
+      const tints = gsap.utils.toArray(".tint");
+      [8.9, 17.5, 24, 31, 49.6].forEach((at, i) => tl.from(tints[i], { opacity: 0, duration: 0.45 }, at));
+
+      // 1. hook: the three names light up as they are said
+      gsap.utils.toArray(S(1, ".bubble .bl")).slice(1).forEach((el, i) =>
+        tl.from(el, { opacity: 0, y: 12, duration: 0.3, ease: "power2.out" }, ["@2.3", "@3.3", "@4.6", "@5.6"][i]));
+      tl.from(S(1, ".qmark"), { scale: 0, rotation: -40, duration: 0.5, ease: "back.out(2)" }, 0.6);
+      tl.to(S(1, ".qmark"), { y: -16, duration: 0.5, yoyo: true, repeat: 7, ease: "sine.inOut" }, 1.2);
+      tl.from(S(1, ".laptop"), { y: 40, opacity: 0, duration: 0.5, ease: "power2.out" }, 0.9);
+      tl.from(S(1, ".laptop .scr i"), { scaleX: 0, transformOrigin: "0 50%", duration: 0.3, stagger: 0.25 }, 1.4);
+
+      // 2. reverse proxy: request in, out to the servers, then the servers go behind the curtain
+      ribbon(2, 8.9); lines(2, [9.15, 12.71, 14.68, 16.4]);
+      m.popIn(S(2, ".rp"), 9.5);
+      m.popIn(S(2, ".user"), 10.9);
+      m.draw(S(2, ".w-in"), 11.1, 0.4);
+      tl.from(S(2, ".label"), { opacity: 0, y: 10, duration: 0.3 }, 11.2);
+      packet(2, 11.6, 240, 920, 432, 920, 0.5, "var(--rp)");
+      tl.from(S(2, ".w-out"), { opacity: 0, duration: 0.4 }, 12.8); // dashed, so it fades in instead of drawing
+      tl.from(S(2, ".rack"), { x: 40, opacity: 0, duration: 0.35, stagger: 0.1, ease: "power2.out" }, 12.9);
+      packet(2, 13.5, 655, 920, 800, 901, 0.45, "var(--rp)");
+      tl.from(S(2, ".hidebox"), { opacity: 0, scale: 1.08, duration: 0.4 }, 14.8);
+      tl.to(S(2, ".rack"), { opacity: 0.45, duration: 0.4 }, 14.9);
+      tl.from(S(2, ".hid"), { opacity: 0, y: 10, duration: 0.35 }, 15.0);
+      m.pulse(S(2, ".rp"), 15.1, 1.08);
+      note(2, 16.6);
+
+      // 3. api gateway: checks pop on their words, then the request is routed
+      ribbon(3, "@17.2"); lines(3, ["@17.79", "@19.23", "@22.32", "@25.0"]);
+      m.popIn(S(3, ".user"), 17.9);
+      m.draw(S(3, ".w-in"), 18.0, 0.35);
+      m.popIn(S(3, ".gw"), 18.2);
+      packet(3, 18.4, 240, 890, 422, 890, 0.45, "var(--gw)");
+      tl.from(S(3, ".w-down"), { opacity: 0, duration: 0.3 }, 19.1);
+      tl.from(S(3, ".chips3, .svcbox"), { opacity: 0, duration: 0.35 }, 18.6);
+      tl.from(S(3, ".svc"), { x: 40, opacity: 0, duration: 0.35, stagger: 0.12, ease: "power2.out" }, 18.6);
+      m.draw(S(3, ".w-out"), 18.6, 0.5);
+      m.popIn(S(3, ".c1"), "@19.4"); m.pulse(S(3, ".auth"), 19.5, 1.06);
+      m.popIn(S(3, ".c2"), "@22.4");
+      tl.to(S(3, ".c2 .ic"), { rotation: 20, duration: 0.15, yoyo: true, repeat: 3, transformOrigin: "50% 70%" }, 21.4);
+      m.popIn(S(3, ".c3"), "@24.3");
+      packet(3, 22.6, 635, 890, 735, 899, 0.4, "var(--gw)");
+      tl.to(S(3, ".usr"), { borderColor: "#16a34a", duration: 0.25 }, 22.95);
+      note(3, 23.0);
+
+      // 4. load balancer: six requests dealt round-robin, every server ends equally busy
+      ribbon(4, "@26.8"); lines(4, ["@26.8", "@31.18", "@33.2"]);
+      m.popIn(S(4, ".user"), 24.4);
+      m.draw(S(4, ".w-in"), 24.5, 0.35);
+      m.popIn(S(4, ".lb"), 24.6);
+      tl.from(S(4, ".lrow"), { x: 40, opacity: 0, duration: 0.35, stagger: 0.12, ease: "power2.out" }, 25.0);
+      m.draw(S(4, ".w-out"), 25.2, 0.5);
+      const bars = gsap.utils.toArray(S(4, ".bar i"));
+      const lanes = [791, 901, 1011];
+      for (let k = 0; k < 6; k++) {
+        const at = 26.9 + k * 0.55, s = k % 3;
+        packet(4, at, 240, 890, 425, 890, 0.25, "var(--lb)");
+        packet(4, at + 0.25, 635, 890, 760, lanes[s], 0.3, "var(--lb)");
+        tl.to(bars[s], { scaleX: (Math.floor(k / 3) + 1) * 0.33, duration: 0.25, ease: "power2.out" }, at + 0.55);
+      }
+      note(4, 30.0);
+
+      // 5. recap cards, each lit when the voice names it
+      tl.from(S(5, ".navytag span"), { y: -30, opacity: 0, duration: 0.45, ease: "back.out(1.6)" }, 31.0);
+      [37.64, 40.02, 42.28].forEach((at, i) => tl.from(S(5, `.k${i + 1}`), { x: 80, opacity: 0, duration: 0.45, ease: "power3.out" }, "@" + at));
+      note(5, "@35.9");
+      [[".k1", ".r1", 37.64], [".k2", ".r2", 40.02], [".k3", ".r3", 42.28]].forEach(([c, r, at]) => {
+        m.pulse(S(5, c), "@" + (at + 0.45), 1.04);
+        tl.from(S(5, r), { opacity: 0, duration: 0.3 }, "@" + at);
+      });
+
+      // 6. the stack builds top-down, one request flows through it
+      tl.from(S(6, ".desc"), { y: 30, opacity: 0, duration: 0.45, ease: "power2.out" }, 39.8);
+      tl.from(S(6, ".st"), { scale: 0.7, opacity: 0, duration: 0.35, stagger: 0.18, ease: "back.out(1.8)" }, 40.2);
+      m.draw(S(6, ".w6"), 40.6, 0.8);
+      tl.from(S(6, ".hand"), { opacity: 0, rotation: -10, duration: 0.4 }, 42.0);
+      packet(6, 42.4, 540, 600, 540, 725, 0.5, "var(--rp)");
+      packet(6, 42.9, 540, 725, 540, 865, 0.5, "var(--gw)");
+      packet(6, 43.4, 540, 865, 540, 1005, 0.5, "var(--lb)");
+      packet(6, 43.9, 540, 1005, 540, 1140, 0.45, "var(--lb)");
+      m.pulse(S(6, ".tileS"), 44.3, 1.08);
+
+      // 7. real-world example in a browser window
+      tl.from(S(7, ".navytag span"), { y: -30, opacity: 0, duration: 0.45, ease: "back.out(1.6)" }, 45.7);
+      tl.from(S(7, ".browser"), { y: 40, opacity: 0, duration: 0.45, ease: "power2.out" }, 45.8);
+      tl.from(S(7, ".user, .e"), { x: -30, opacity: 0, duration: 0.3, stagger: 0.15 }, 46.1);
+      m.draw(S(7, ".w7"), 46.4, 0.6);
+      tl.from(S(7, ".t7"), { y: 30, opacity: 0, duration: 0.35, stagger: 0.12, ease: "back.out(1.6)" }, 46.7);
+      packet(7, 47.1, 232, 600, 300, 598, 0.25, "var(--rp)");
+      packet(7, 47.4, 500, 636, 500, 930, 0.7, "var(--lb)");
+      tl.from(S(7, ".hand"), { opacity: 0, rotation: -10, duration: 0.4 }, 47.3);
+      note(7, 47.8);
+
+      // 8. one-liners on the dark board, underlines drawn in
+      tl.from(S(8, ".bubble"), { scale: 0.6, opacity: 0, duration: 0.4, ease: "back.out(2)" }, 49.7);
+      ["l1", "l2", "l3"].forEach((l, i) => {
+        tl.from(S(8, `.${l}`), { x: -60, opacity: 0, duration: 0.4, ease: "power3.out" }, 50.0 + i * 0.5);
+        m.draw(S(8, `.${l} path`), 50.3 + i * 0.5, 0.35);
+      });
+      tl.fromTo(S(8, ".sticker"), { scale: 0, rotation: -30 }, { scale: 1, rotation: -6, duration: 0.45, ease: "back.out(2)" }, 51.6);
+      tl.to("#watermark", { color: "#cbd5e1", duration: 0.3 }, 49.6);
+
+      // 9. follow call
+      tl.from(S(9, ".bubble"), { scale: 0.7, opacity: 0, duration: 0.45, ease: "back.out(1.8)" }, 52.9);
+      tl.from(S(9, ".heart"), { scale: 0, duration: 0.4, ease: "back.out(2.4)" }, 53.4);
+      tl.to(S(9, ".heart"), { scale: 1.18, duration: 0.25, yoyo: true, repeat: 5, ease: "sine.inOut" }, 54.0);
+      tl.from(S(9, ".tags"), { y: 30, opacity: 0, duration: 0.45, ease: "power2.out" }, 53.6);
+
+      tl.set({}, {}, 56.5);
+    </script>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.2/+esm";
+      import { buildCharacter } from "./shared/character/character.js";
+      import { animateCharacter } from "./shared/character/driver.js";
+
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("char"), antialias: true, alpha: true });
+      renderer.setSize(1080, 1920, false);
+      renderer.setPixelRatio(1);
+      const scene = new THREE.Scene();
+      // orthographic in frame pixels: x right, y up (so screen y = -world y)
+      const camera = new THREE.OrthographicCamera(0, 1080, 0, -1920, -2000, 2000);
+      camera.position.z = 1000;
+      scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+      sun.position.set(3, 5, 7);
+      scene.add(sun);
+      const me = buildCharacter(THREE, "uniform"); // one outfit per clip
+      scene.add(me.root);
+
+      const poseKeys = [
+        [0, "idle"], [0.4, "think"], [6.9, "think"], [7.3, "thumb"], [8.6, "thumb"],
+        [9.1, "pointUp"], [12.6, "pointUp"], [13.0, "pointIn"], [17.2, "pointIn"],
+        [17.7, "pointUp"], [21.0, "pointUp"], [21.4, "pointIn"], [23.8, "pointIn"],
+        [24.2, "pointUp"], [26.6, "pointUp"], [27.0, "wave"], [30.8, "wave"],
+        [31.2, "pointUp"], [39.4, "pointUp"],
+        [40.0, "pointLeft"], [45.4, "pointLeft"],
+        [45.9, "pointUp"], [49.3, "pointUp"],
+        [49.8, "thumb"], [52.5, "thumb"],
+        [53.0, "wave"], [56.5, "wave"],
+      ];
+      // [screen x, feet y, pixels per unit]
+      const placeKeys = [
+        [0, [330, 1600, 160]], [8.6, [330, 1600, 160]], [9.1, [230, 1600, 125]], [17.2, [230, 1600, 125]], [17.7, [225, 1600, 108]], [23.7, [225, 1600, 108]],
+        [24.2, [230, 1600, 125]], [39.5, [230, 1600, 125]], [40.0, [900, 1600, 105]], [45.4, [900, 1600, 105]], [45.9, [235, 1600, 108]], [49.3, [235, 1600, 108]],
+        [49.8, [850, 1600, 118]], [52.5, [850, 1600, 118]], [53.0, [790, 1600, 150]], [56.5, [790, 1600, 150]],
+      ];
+      // pauses in the voiceover (ffmpeg silencedetect): the mouth only moves outside these
+      const quiet = [[0.64, 1.15], [6.71, 7.25], [8.51, 9.15], [12.38, 12.71], [14.24, 14.68], [17.18, 17.79], [18.85, 19.23], [20.66, 21.05], [21.94, 22.32], [23.80, 24.15], [26.29, 26.80], [27.99, 28.30], [30.79, 31.18], [33.73, 34.27], [34.98, 35.50], [37.22, 37.64], [39.58, 40.02], [41.69, 42.28]];
+      const blinks = [2.1, 6.0, 11.2, 15.9, 20.3, 26.0, 33.0, 38.4, 43.0, 47.5, 51.0, 55.0];
+
+      const rt = window.retime, win = (list) => list.map(([a, b]) => [rt(a), rt(b)]);
+      const pose = animateCharacter(me, {
+        poseKeys: poseKeys.map(([t, p]) => [rt(t), p]), placeKeys: placeKeys.map(([t, p]) => [rt(t), p]),
+        quiet, talk: [0.05, 45.36], end: 61, blinks: blinks.map(rt),
+        waves: win([[27.2, 30.7], [53.1, 57]]), bounce: win([[53.1, 57]]), nods: win([[29.1, 30.2], [44.2, 45.2]]), grinFrom: rt(52.9),
+      });
+      function renderAt(t) {
+        pose(t);
+        me.setProp("pointer", t >= 8.8 && t < 26.8); // teacher's stick while explaining the first two
+        renderer.render(scene, camera);
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(window.__hfThreeTime || 0);
+    </script>
+  </body>
+</html>

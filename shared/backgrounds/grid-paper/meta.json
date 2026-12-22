@@ -1,0 +1,8 @@
+{
+  "id": "grid-paper",
+  "name": "กระดาษตารางขยำ",
+  "fits": "เรื่องทั่วไป, สรุป, cheat sheet",
+  "tone": "light",
+  "file": "grid-paper.svg",
+  "usage": "#bg { background: url(\"shared/backgrounds/grid-paper/grid-paper.svg\") center / cover; }"
+}

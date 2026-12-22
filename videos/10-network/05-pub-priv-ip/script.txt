@@ -1,0 +1,17 @@
+[curious] เวลาเราเปิด YouTube บนมือถือ แล้วเล่นเกมบน Laptop พร้อมกัน... Router รู้ได้ยังไงว่าข้อมูลต้องส่งกลับไปที่เครื่องไหน?
+
+[pause]
+
+[explaining] คำตอบคือ Private IP, Public IP และ NAT ครับ
+
+[steady] Private IP ใช้ระบุอุปกรณ์ภายในเครือข่าย ส่วน Public IP ใช้สื่อสารกับ Internet ภายนอก
+
+[explaining] เมื่ออุปกรณ์ส่ง Request ออกไป Router จะใช้ NAT แปลง IP Address และมักแปลง Port พร้อมบันทึก Mapping ของการเชื่อมต่อไว้
+
+[pause]
+
+[explaining] เมื่อข้อมูลตอบกลับมา Router จะตรวจสอบ Mapping นี้ แล้วส่งข้อมูลกลับไปยังอุปกรณ์ที่ถูกต้อง
+
+[pause]
+
+[calm] นี่จึงเป็นเหตุผลที่อุปกรณ์หลายเครื่อง สามารถแชร์ Public IP เดียวกันเพื่อออก Internet ได้ครับ

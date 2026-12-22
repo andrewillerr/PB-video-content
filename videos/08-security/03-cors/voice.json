@@ -1,0 +1,604 @@
+{
+ "source": "whisper large-v3",
+ "words": [
+  {
+   "start": 0,
+   "end": 0.42,
+   "text": "ทำไม"
+  },
+  {
+   "start": 0.42,
+   "end": 0.73,
+   "text": " API"
+  },
+  {
+   "start": 0.73,
+   "end": 1.67,
+   "text": " เรียกผ่าน"
+  },
+  {
+   "start": 1.67,
+   "end": 2.38,
+   "text": " Postman"
+  },
+  {
+   "start": 2.38,
+   "end": 2.75,
+   "text": " ได้"
+  },
+  {
+   "start": 2.75,
+   "end": 3.58,
+   "text": " แต่พอเรียกจาก"
+  },
+  {
+   "start": 3.58,
+   "end": 4.22,
+   "text": " Browser"
+  },
+  {
+   "start": 4.22,
+   "end": 5.24,
+   "text": " กลับเจอ"
+  },
+  {
+   "start": 5.24,
+   "end": 5.72,
+   "text": " CORS"
+  },
+  {
+   "start": 5.72,
+   "end": 6.42,
+   "text": " Error"
+  },
+  {
+   "start": 7.02,
+   "end": 6.91,
+   "text": "เพราะ"
+  },
+  {
+   "start": 6.91,
+   "end": 7.54,
+   "text": " Browser"
+  },
+  {
+   "start": 7.54,
+   "end": 8.09,
+   "text": " มีกฎ"
+  },
+  {
+   "start": 8.09,
+   "end": 9.3,
+   "text": " Same-Origin"
+  },
+  {
+   "start": 9.3,
+   "end": 9.68,
+   "text": " Policy"
+  },
+  {
+   "start": 9.68,
+   "end": 10.88,
+   "text": " ที่ควบคุมการเข้าถึง"
+  },
+  {
+   "start": 10.88,
+   "end": 11.44,
+   "text": " Response"
+  },
+  {
+   "start": 11.44,
+   "end": 12.14,
+   "text": " จากต่าง"
+  },
+  {
+   "start": 12.14,
+   "end": 12.8,
+   "text": " Origin"
+  },
+  {
+   "start": 13.02,
+   "end": 13.23,
+   "text": "เช่น"
+  },
+  {
+   "start": 13.76,
+   "end": 13.86,
+   "text": " Frontend"
+  },
+  {
+   "start": 13.86,
+   "end": 14.16,
+   "text": " อยู่"
+  },
+  {
+   "start": 14.16,
+   "end": 14.47,
+   "text": " Port"
+  },
+  {
+   "start": 14.47,
+   "end": 15.41,
+   "text": " 3000"
+  },
+  {
+   "start": 15.56,
+   "end": 15.74,
+   "text": " ส่วน"
+  },
+  {
+   "start": 15.74,
+   "end": 16.17,
+   "text": " Backend"
+  },
+  {
+   "start": 16.17,
+   "end": 16.42,
+   "text": " อยู่"
+  },
+  {
+   "start": 16.42,
+   "end": 16.67,
+   "text": " Port"
+  },
+  {
+   "start": 16.67,
+   "end": 17.5,
+   "text": " 4000"
+  },
+  {
+   "start": 17.69,
+   "end": 19.46,
+   "text": "ทั้งคู่จึงถือว่าเป็นคนละ"
+  },
+  {
+   "start": 19.46,
+   "end": 20.2,
+   "text": " Origin"
+  },
+  {
+   "start": 20.63,
+   "end": 20.56,
+   "text": "ใน"
+  },
+  {
+   "start": 20.56,
+   "end": 21.7,
+   "text": " NestJS"
+  },
+  {
+   "start": 21.7,
+   "end": 22.53,
+   "text": " เราตั้งค่า"
+  },
+  {
+   "start": 22.53,
+   "end": 22.87,
+   "text": " CORS"
+  },
+  {
+   "start": 22.87,
+   "end": 23.45,
+   "text": " ได้ด้วย"
+  },
+  {
+   "start": 23.45,
+   "end": 25.12,
+   "text": " app.enableCors()"
+  },
+  {
+   "start": 25.12,
+   "end": 25.45,
+   "text": " ใน"
+  },
+  {
+   "start": 25.45,
+   "end": 26.7,
+   "text": " main.ts"
+  },
+  {
+   "start": 26.91,
+   "end": 27.57,
+   "text": "แต่ต้องกำหนด"
+  },
+  {
+   "start": 27.57,
+   "end": 28.04,
+   "text": " Origin"
+  },
+  {
+   "start": 28.04,
+   "end": 28.9,
+   "text": " ให้เหมาะสม"
+  },
+  {
+   "start": 29.04,
+   "end": 29.59,
+   "text": " เพราะ"
+  },
+  {
+   "start": 29.59,
+   "end": 29.95,
+   "text": " CORS"
+  },
+  {
+   "start": 29.95,
+   "end": 30.92,
+   "text": " ไม่ใช่ระบบ"
+  },
+  {
+   "start": 30.92,
+   "end": 32.4,
+   "text": " Authentication"
+  },
+  {
+   "start": 32.71,
+   "end": 32.95,
+   "text": "เข้าใจ"
+  },
+  {
+   "start": 32.95,
+   "end": 33.33,
+   "text": " CORS"
+  },
+  {
+   "start": 33.33,
+   "end": 36.2,
+   "text": " ก็ช่วยให้เราแก้ปัญหาได้ตรงจุด"
+  },
+  {
+   "start": 36.4,
+   "end": 38.8,
+   "text": " โดยไม่ต้องเปิดสิทธิ์กว้างเกินความจำเป็น"
+  }
+ ],
+ "lines": [
+  {
+   "start": 0,
+   "end": 2.38,
+   "text": "ทำไม API เรียกผ่าน Postman"
+  },
+  {
+   "start": 2.38,
+   "end": 4.22,
+   "text": "ได้ แต่พอเรียกจาก Browser"
+  },
+  {
+   "start": 4.22,
+   "end": 7.54,
+   "text": "กลับเจอ CORS Errorเพราะ Browser"
+  },
+  {
+   "start": 7.54,
+   "end": 10.88,
+   "text": "มีกฎ Same Origin Policy ที่ควบคุมการเข้าถึง"
+  },
+  {
+   "start": 10.88,
+   "end": 13.23,
+   "text": "Response จากต่าง Originเช่น"
+  },
+  {
+   "start": 13.23,
+   "end": 15.74,
+   "text": "Frontend อยู่ Port 3000 ส่วน"
+  },
+  {
+   "start": 15.74,
+   "end": 19.46,
+   "text": "Backend อยู่ Port 4000ทั้งคู่จึงถือว่าเป็นคนละ"
+  },
+  {
+   "start": 19.46,
+   "end": 22.53,
+   "text": "Originใน NestJS เราตั้งค่า"
+  },
+  {
+   "start": 22.53,
+   "end": 25.12,
+   "text": "CORS ได้ด้วย App.EnableCourse"
+  },
+  {
+   "start": 25.12,
+   "end": 28.04,
+   "text": "ใน Main.tsแต่ต้องกำหนด Origin"
+  },
+  {
+   "start": 28.04,
+   "end": 30.92,
+   "text": "ให้เหมาะสม เพราะ CORS ไม่ใช่ระบบ"
+  },
+  {
+   "start": 30.92,
+   "end": 33.33,
+   "text": "Authenticationเข้าใจ CORS"
+  },
+  {
+   "start": 33.33,
+   "end": 36.2,
+   "text": "ก็ช่วยให้เราแก้ปัญหาได้ตรงจุด"
+  },
+  {
+   "start": 36.2,
+   "end": 38.8,
+   "text": "โดยไม่ต้องเปิดสิทธิ์กว้างเกินความจำเป็น"
+  }
+ ],
+ "chunks": [
+  {
+   "start": 0,
+   "end": 0.42,
+   "text": "ทำไม"
+  },
+  {
+   "start": 0.42,
+   "end": 0.73,
+   "text": "API"
+  },
+  {
+   "start": 0.73,
+   "end": 1.67,
+   "text": "เรียกผ่าน"
+  },
+  {
+   "start": 1.67,
+   "end": 2.38,
+   "text": "Postman"
+  },
+  {
+   "start": 2.38,
+   "end": 2.75,
+   "text": "ได้"
+  },
+  {
+   "start": 2.75,
+   "end": 3.39,
+   "text": "แต่พอเรียก"
+  },
+  {
+   "start": 3.39,
+   "end": 3.58,
+   "text": "จาก"
+  },
+  {
+   "start": 3.58,
+   "end": 4.22,
+   "text": "Browser"
+  },
+  {
+   "start": 4.22,
+   "end": 5.24,
+   "text": "กลับเจอ"
+  },
+  {
+   "start": 5.24,
+   "end": 5.72,
+   "text": "CORS"
+  },
+  {
+   "start": 5.72,
+   "end": 6.42,
+   "text": "Error"
+  },
+  {
+   "start": 7.02,
+   "end": 6.91,
+   "text": "เพราะ"
+  },
+  {
+   "start": 7.3,
+   "end": 7.54,
+   "text": "Browser"
+  },
+  {
+   "start": 7.54,
+   "end": 8.09,
+   "text": "มีกฎ"
+  },
+  {
+   "start": 8.09,
+   "end": 9.3,
+   "text": "Same-Origin"
+  },
+  {
+   "start": 9.3,
+   "end": 9.68,
+   "text": "Policy"
+  },
+  {
+   "start": 9.68,
+   "end": 10.25,
+   "text": "ที่ควบคุม"
+  },
+  {
+   "start": 10.25,
+   "end": 10.88,
+   "text": "การเข้าถึง"
+  },
+  {
+   "start": 10.88,
+   "end": 11.44,
+   "text": "Response"
+  },
+  {
+   "start": 11.44,
+   "end": 12.14,
+   "text": "จากต่าง"
+  },
+  {
+   "start": 12.14,
+   "end": 12.8,
+   "text": "Origin"
+  },
+  {
+   "start": 13.02,
+   "end": 13.23,
+   "text": "เช่น"
+  },
+  {
+   "start": 13.76,
+   "end": 14.16,
+   "text": "Frontend อยู่"
+  },
+  {
+   "start": 14.16,
+   "end": 15.41,
+   "text": "Port 3000"
+  },
+  {
+   "start": 15.56,
+   "end": 15.74,
+   "text": "ส่วน"
+  },
+  {
+   "start": 15.74,
+   "end": 16.42,
+   "text": "Backend อยู่"
+  },
+  {
+   "start": 16.42,
+   "end": 17.5,
+   "text": "Port 4000"
+  },
+  {
+   "start": 17.69,
+   "end": 18.43,
+   "text": "ทั้งคู่จึง"
+  },
+  {
+   "start": 18.43,
+   "end": 19.17,
+   "text": "ถือว่าเป็น"
+  },
+  {
+   "start": 19.17,
+   "end": 19.46,
+   "text": "คนละ"
+  },
+  {
+   "start": 19.46,
+   "end": 20.2,
+   "text": "Origin"
+  },
+  {
+   "start": 20.63,
+   "end": 20.56,
+   "text": "ใน"
+  },
+  {
+   "start": 20.9,
+   "end": 21.7,
+   "text": "NestJS"
+  },
+  {
+   "start": 21.7,
+   "end": 22.53,
+   "text": "เราตั้งค่า"
+  },
+  {
+   "start": 22.53,
+   "end": 22.87,
+   "text": "CORS"
+  },
+  {
+   "start": 22.87,
+   "end": 23.45,
+   "text": "ได้ด้วย"
+  },
+  {
+   "start": 23.45,
+   "end": 25.12,
+   "text": "app.enableCors()"
+  },
+  {
+   "start": 25.12,
+   "end": 25.45,
+   "text": "ใน"
+  },
+  {
+   "start": 25.45,
+   "end": 26.7,
+   "text": "main.ts"
+  },
+  {
+   "start": 26.91,
+   "end": 27.57,
+   "text": "แต่ต้องกำหนด"
+  },
+  {
+   "start": 27.57,
+   "end": 28.04,
+   "text": "Origin"
+  },
+  {
+   "start": 28.04,
+   "end": 28.9,
+   "text": "ให้เหมาะสม"
+  },
+  {
+   "start": 29.04,
+   "end": 29.59,
+   "text": "เพราะ"
+  },
+  {
+   "start": 29.59,
+   "end": 29.95,
+   "text": "CORS"
+  },
+  {
+   "start": 29.95,
+   "end": 30.92,
+   "text": "ไม่ใช่ระบบ"
+  },
+  {
+   "start": 30.92,
+   "end": 32.4,
+   "text": "Authentication"
+  },
+  {
+   "start": 32.71,
+   "end": 32.95,
+   "text": "เข้าใจ"
+  },
+  {
+   "start": 32.95,
+   "end": 33.33,
+   "text": "CORS"
+  },
+  {
+   "start": 33.33,
+   "end": 34.52,
+   "text": "ก็ช่วยให้เรา"
+  },
+  {
+   "start": 34.52,
+   "end": 35.61,
+   "text": "แก้ปัญหาได้"
+  },
+  {
+   "start": 35.61,
+   "end": 36.2,
+   "text": "ตรงจุด"
+  },
+  {
+   "start": 36.4,
+   "end": 37.02,
+   "text": "โดยไม่ต้อง"
+  },
+  {
+   "start": 37.02,
+   "end": 37.63,
+   "text": "เปิดสิทธิ์"
+  },
+  {
+   "start": 37.63,
+   "end": 38.18,
+   "text": "กว้างเกิน"
+  },
+  {
+   "start": 38.18,
+   "end": 38.8,
+   "text": "ความจำเป็นครับ"
+  }
+ ]
+}

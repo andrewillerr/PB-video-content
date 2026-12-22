@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <title>Logging Monitoring</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="shared/runtime/theme.css">
+    <style>
+      @font-face { font-family: "Prompt"; font-weight: 400; src: url("shared/fonts/prompt-thai-400-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 600; src: url("shared/fonts/prompt-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 700; src: url("shared/fonts/prompt-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      :root { --hand: "Mali", sans-serif; --sans: "Prompt", sans-serif; --mono: "JB Mono", monospace; --ink: #1d2433; --yellow: #ffd84d; --navy: #16213a;
+        --lg: #2563eb; --pm: #e6522c; --gf: #f59e0b; --bad: #dc2626; --ok: #16a34a; }
+      #root, html, body { background: #f7f7f5; }
+      #bg { background: url("shared/backgrounds/grid-paper/grid-paper.svg") center / cover; }
+      #char { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 3; }
+      #watermark { color: #2a3448; }
+      .scene { z-index: 4; color: var(--ink); }
+
+      .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* inline Lucide icons */
+      .ic.si svg { fill: currentColor; stroke: none; }
+      .wires { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; pointer-events: none; }
+      .hl { display: inline-block; padding: 0 14px; border-radius: 14px; background: var(--yellow); color: var(--ink); white-space: nowrap; }
+      .ribbon { position: absolute; left: 70px; top: 330px; display: flex; align-items: center; gap: 18px; padding: 22px 70px 28px 60px; color: #fff; font-family: var(--hand); font-weight: 700; font-size: 80px; line-height: 1.15; white-space: nowrap;
+        transform: rotate(-3deg); filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35));
+        clip-path: polygon(2% 12%, 18% 4%, 40% 9%, 62% 2%, 84% 7%, 99% 0%, 96% 22%, 100% 46%, 97% 70%, 100% 94%, 80% 89%, 58% 97%, 36% 90%, 14% 98%, 0% 90%, 3% 66%, 0% 42%, 4% 24%); }
+      .ribbon .ic { width: 72px; height: 72px; }
+      .desc { position: absolute; left: 90px; right: 90px; top: 498px; font-family: var(--hand); font-weight: 700; font-size: 46px; line-height: 1.42; color: var(--ink); transform: rotate(-1.5deg); }
+      .desc .dl { display: block; white-space: nowrap; }
+      .navytag { position: absolute; left: 0; right: 0; top: 336px; display: flex; justify-content: center; }
+      .navytag span { padding: 14px 56px 20px; border-radius: 60px 44px 64px 40px / 44px 60px 40px 64px; background: var(--navy); color: #fff; font-family: var(--hand); font-weight: 700; font-size: 66px;
+        box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35); transform: rotate(-2deg); white-space: nowrap; }
+      .card { position: absolute; border-radius: 28px; background: #fff; color: var(--ink); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35); }
+      .sticker { position: absolute; display: flex; align-items: center; gap: 14px; font-family: var(--hand); padding: 16px 32px; border-radius: 22px; background: var(--yellow); border: 4px solid var(--ink); font-size: 48px; font-weight: 700; color: var(--ink);
+        transform: rotate(-5deg); box-shadow: 0 10px 0 var(--ink); white-space: nowrap; }
+      .sticker .ic { width: 54px; height: 54px; }
+      .chip { position: absolute; display: flex; align-items: center; gap: 14px; padding: 14px 28px; border-radius: 22px; background: #fff; color: var(--ink); font-family: var(--hand); font-weight: 700; font-size: 42px; white-space: nowrap;
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35); }
+      .chip .ic { width: 50px; height: 50px; flex: none; }
+      .warn { position: absolute; display: flex; align-items: center; gap: 14px; padding: 16px 26px; border-radius: 22px; background: #fee2e2; border: 4px solid #ef4444; color: #991b1b;
+        font-family: var(--hand); font-weight: 700; font-size: 36px; white-space: nowrap; transform: rotate(-3deg); }
+      .warn .ic { width: 48px; height: 48px; color: var(--bad); flex: none; }
+
+      /* hook: 3 a.m. */
+      .clock { position: absolute; left: 0; right: 0; top: 380px; display: flex; justify-content: center; align-items: center; gap: 24px; font-family: var(--mono); font-weight: 700; font-size: 170px; color: var(--ink); }
+      .clock .ic { width: 110px; height: 110px; color: #d97706; }
+      .down { left: 120px; right: 120px; top: 700px; height: 340px; flex-direction: column; display: flex; align-items: center; justify-content: center; gap: 20px; border: 6px solid var(--bad); font-family: var(--hand); font-weight: 700; font-size: 84px; color: var(--bad); }
+      .down .ic { width: 120px; height: 120px; }
+      .slow { left: 90px; right: 90px; top: 640px; height: 320px; background: #0f1729; border: 3px solid #2c3c5e; color: #f1f5f9; }
+      .slow .lbl, .dash .lbl { position: absolute; font-family: var(--hand); font-weight: 700; font-size: 32px; color: #cbd5e1; white-space: nowrap; }
+
+      /* production needs */
+      .need { top: 640px; width: 420px; height: 360px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; font-weight: 700; font-size: 50px; border: 5px solid var(--c); }
+      .need .ic { width: 130px; height: 130px; color: var(--c); }
+      .need small { font-family: var(--hand); font-size: 32px; color: #475569; }
+      .prod { position: absolute; left: 90px; right: 90px; top: 500px; text-align: center; font-family: var(--hand); font-weight: 700; font-size: 40px; color: #475569; white-space: nowrap; }
+
+      /* logging: a logger printing lines */
+      .term { position: absolute; left: 90px; right: 90px; top: 600px; border-radius: 26px; background: #0f1729; border: 3px solid #2c3c5e; box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45); overflow: hidden; font-family: var(--mono); font-weight: 700; }
+      .term .tab { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 24px; background: #16213a; border-bottom: 3px solid #2c3c5e; font-size: 28px; color: #cbd5e1; }
+      .term .tab .ic { width: 34px; height: 34px; color: #fff; }
+      .term .rows { position: relative; height: 240px; overflow: hidden; }
+      .lgl { position: relative; display: flex; align-items: center; gap: 16px; height: 80px; padding: 0 24px; font-size: 28px; color: #e6edf7; white-space: nowrap; }
+      .lgl .lv { width: 112px; } .lgl .t { color: #94a3b8; } .lgl .th { margin-left: auto; font-family: var(--hand); font-size: 28px; color: #94a3b8; }
+      .lgl.i .lv { color: #7dd3fc; } .lgl.w .lv { color: #fde047; } .lgl.e .lv { color: #fca5a5; } .lgl.e { background: rgba(239, 68, 68, 0.18); }
+      .flood { position: absolute; left: 0; right: 0; top: 0; }
+
+      /* prometheus: three metrics */
+      .q { font-size: 38px; }
+      .met { top: 640px; width: 280px; height: 340px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border-top: 12px solid var(--pm); text-align: center; }
+      .met .ic { width: 72px; height: 72px; color: var(--pm); }
+      .met b { font-family: var(--mono); font-size: 58px; }
+      .met span { font-family: var(--hand); font-weight: 700; font-size: 30px; color: #334155; white-space: nowrap; }
+
+      /* grafana dashboard */
+      .dash { position: absolute; left: 90px; right: 90px; top: 500px; height: 560px; border-radius: 26px; background: #111827; border: 3px solid #374151; box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45); }
+      .dash .bar { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 24px; border-bottom: 3px solid #374151; font-family: var(--hand); font-weight: 700; font-size: 30px; color: #e5e7eb; }
+      .dash .bar .ic { width: 36px; height: 36px; color: #f46800; }
+      .alert { position: absolute; right: 110px; top: 580px; display: flex; align-items: center; gap: 12px; padding: 12px 24px; border-radius: 18px; background: var(--bad); color: #fff; font-family: var(--hand); font-weight: 700; font-size: 34px; white-space: nowrap; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4); }
+      .alert .ic { width: 42px; height: 42px; }
+
+      /* recap */
+      .scard { position: absolute; left: 90px; right: 90px; height: 170px; border-radius: 30px; background: #fff; color: var(--ink); display: flex; align-items: center; gap: 28px; padding: 0 32px; box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35); }
+      .scard .tl { width: 100px; height: 100px; border-radius: 26px; color: #fff; padding: 20px; flex: none; }
+      .scard h3 { font-weight: 700; font-size: 46px; line-height: 1.15; white-space: nowrap; }
+      .scard p { font-family: var(--hand); font-weight: 700; font-size: 36px; color: #334155; white-space: nowrap; }
+
+      /* outro */
+      .bigmark { position: absolute; left: 395px; top: 370px; width: 290px; height: 290px; border-radius: 56px; background: var(--yellow); border: 5px solid var(--ink); color: var(--ink); padding: 44px; box-shadow: 0 12px 0 var(--ink); }
+      .recap { position: absolute; left: 90px; right: 90px; top: 790px; display: flex; justify-content: center; align-items: center; gap: 16px; font-family: var(--hand); font-weight: 700; font-size: 36px; }
+      .recap .rc { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 22px; background: #fff; border: 4px solid var(--c); color: var(--c); white-space: nowrap; }
+      .recap .rc .ic { width: 40px; height: 40px; }
+
+      /* spoken subtitle at the desk, above TikTok's caption area (y < 1420) */
+      #subs { z-index: 5; pointer-events: none; }
+      #subs .sl { position: absolute; left: 295px; width: 490px; bottom: 465px; display: flex; justify-content: center; } /* centred on the desk (x 540, front 520 px wide); bottom edge y 1455, mid desk front */
+      #subs .sl p { font-family: var(--sans); font-weight: 700; font-size: 60px; line-height: 1.2; text-align: center; white-space: nowrap; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+      #subs .w { color: rgba(255, 255, 255, 0.42); } #subs .w.on { color: #ffffff; }
+      #subs .w + .w::before { content: " "; }
+      /* ---- TikTok-safe layout: content x 90–920 (right buttons from x 930), from y 240 (top bar ends ~200);
+         header: title 300 → line 440 → content 570 ---- */
+      .ribbon { top: 300px !important; }
+      .navytag { left: 90px !important; right: 160px !important; top: 300px !important; justify-content: flex-start !important; }
+      .desc { top: 440px !important; right: 160px !important; font-size: 42px !important; }
+      .prod { top: 440px !important; left: 90px !important; right: 160px !important; text-align: left !important; }
+      .clock { top: 260px !important; }
+      .down { top: 560px !important; height: 360px !important; right: 190px !important; }
+      .slow { top: 540px !important; height: 360px !important; right: 160px !important; }
+      .need { top: 570px !important; width: 395px !important; height: 380px !important; }
+      .term { top: 570px !important; right: 160px !important; }
+      .lgl { height: 72px !important; }
+      .term .rows { height: 216px !important; }
+      .met { top: 570px !important; width: 250px !important; height: 370px !important; }
+      .dash { top: 450px !important; right: 160px !important; height: 520px !important; }
+      .alert { right: 180px !important; top: 530px !important; }
+      .scard { right: 160px !important; height: 170px !important; }
+      .bigmark { left: 375px !important; top: 290px !important; }
+      .recap { left: 90px !important; right: 160px !important; top: 640px !important; }
+      /* cover = frame 0 (LAYOUT-RULES 11): title on screen from the first frame, accent word in italic serif */
+      .cover { position: absolute; left: 90px; right: 160px; top: 300px; font-family: var(--sans); font-weight: 700; font-size: 88px; line-height: 1.05; letter-spacing: -2px; color: var(--ink); }
+      .cover em { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; color: var(--accent); letter-spacing: 0; }
+      #s1 .clock { top: 610px !important; font-size: 110px; justify-content: flex-start; left: 90px; }
+      #s1 .clock .ic { width: 80px; height: 80px; }
+      #s1 .down { top: 770px !important; height: 210px !important; flex-direction: row; gap: 28px; }
+      #s1 .slow .lbl:last-of-type { top: 232px !important; }
+      #s1 .slow { top: 760px !important; height: 280px !important; }
+      #s1 .slow svg { height: 280px !important; }
+      /* ---- print style ---- */
+      :root { --accent: #e8461e; --dots: radial-gradient(#9aa3b2 1px, transparent 1.4px) 0 0 / 6px 6px; }
+      .ribbon { left: 90px; top: 368px; padding: 0; background: none !important; color: var(--ink) !important; clip-path: none; filter: none; transform: none;
+        font-family: var(--sans); font-size: 96px; letter-spacing: -2px; line-height: 1.05; }
+      .ribbon .ic { width: 80px; height: 80px; }
+      #lg .ribbon .ic { color: var(--lg); } #pm .ribbon .ic { color: #e6522c; } #gf .ribbon .ic { color: #f46800; }
+      .navytag { top: 360px; }
+      .navytag span { background: none; color: var(--ink); box-shadow: none; transform: none; padding: 0; font-family: var(--sans); font-size: 96px; letter-spacing: -2px; }
+      .prod { top: 520px; color: #4b5563; }
+      /* cards: thick ink border + dotted hard shadow instead of a soft blur */
+      .card, .term, .dash, .scard, .chip, .bigmark { border: 4px solid var(--ink) !important; box-shadow: none !important; }
+      .rc { border-width: 4px !important; box-shadow: none !important; }
+      /* GSAP transforms make each card its own stacking context, so a z-index:-1 shadow would paint over the card
+         background: the fill moves to ::after (-1) and the dot shadow to ::before (-2), both under the content */
+      .card, .term, .dash, .scard, .chip, .bigmark, .sticker { --fill: #fff; background: transparent !important; }
+      .term, .slow { --fill: #0f1729; } .dash { --fill: #111827; } .bigmark, .sticker { --fill: var(--yellow); }
+      .card::before, .term::before, .dash::before, .scard::before, .chip::before, .bigmark::before, .sticker::before { content: ""; position: absolute; inset: 10px -12px -12px 10px; border-radius: inherit; background: var(--dots); z-index: -2; }
+      .card::after, .term::after, .dash::after, .scard::after, .chip::after, .bigmark::after, .sticker::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--fill); z-index: -1; }
+      .term, .dash { overflow: visible; }
+      .term .rows { border-radius: 0 0 22px 22px; }
+      .need, .met { border-top-width: 4px !important; }
+      .met .ic { color: #e6522c; }
+      .met { border-top: 4px solid var(--ink) !important; }
+      .met b { color: var(--accent); }
+
+      .rc { color: var(--c) !important; border-color: var(--c) !important; }
+      .sticker { box-shadow: none; border-width: 4px; }
+      .down { color: var(--accent); border-color: var(--ink) !important; }
+      .alert { background: var(--accent); box-shadow: none; }
+      .slow .lat, .dash .trend { stroke: var(--accent) !important; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-fps="60" data-start="0" data-duration="73" data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="73" data-track-index="0"></div>
+
+      <!-- hook: 3 a.m., down, then slow -->
+      <div id="s1" class="clip scene" data-start="0" data-duration="9.7" data-track-index="2">
+        <h1 class="cover">Logging &amp;<br>Monitoring<br>ใน <em>NestJS.</em></h1>
+        <div class="clock"><i class="ic" data-i="moon"></i><span>03:00</span></div>
+        <div class="card down"><i class="ic" data-i="server-crash"></i>API ล่ม!</div>
+        <div class="card slow">
+          <svg class="wires" viewBox="0 0 900 320" preserveAspectRatio="none" style="width: 830px; height: 320px"><path class="ax" d="M60,30 L60,270 L860,270" style="stroke: #64748b; stroke-width: 4; fill: none"/><path class="lat" d="M60,250 L200,244 L340,230 L480,200 L620,150 L760,90 L850,50" style="stroke: #ef4444; stroke-width: 8; fill: none; stroke-linecap: round"/></svg>
+          <div class="lbl" style="left: 80px; top: 22px">เวลาตอบกลับ</div>
+          <div class="lbl" style="right: 30px; top: 272px">ช้าลงเรื่อย ๆ</div>
+        </div>
+        <div class="sticker where" style="left: 430px; top: 700px"><i class="ic" data-i="circle-help"></i>ปัญหาอยู่ตรงไหน?</div>
+      </div>
+      <!-- production needs two things -->
+      <div id="s2" class="clip scene" data-start="9.7" data-duration="4.6" data-track-index="2">
+        <div class="ribbon" style="background: #7c3aed">ระบบ Production</div>
+        <div class="prod">= ระบบที่ผู้ใช้ใช้งานจริง ต้องมี</div>
+        <div class="card need n1" style="left: 90px; --c: var(--lg)"><i class="ic" data-i="scroll-text"></i>Logging<small>จดว่าเกิดอะไรขึ้น</small></div>
+        <div class="card need n2" style="left: 525px; --c: var(--pm)"><i class="ic" data-i="activity"></i>Monitoring<small>เฝ้าดูสุขภาพระบบ</small></div>
+      </div>
+      <!-- logging -->
+      <div id="lg" class="clip scene" data-start="14.3" data-duration="17.1" data-track-index="2">
+        <div class="ribbon" style="background: var(--lg)"><i class="ic" data-i="scroll-text"></i>Logging</div>
+        <div class="desc"><span class="dl">ใช้ Logger จดเหตุการณ์ในระบบ</span></div>
+        <div class="term">
+          <div class="tab"><i class="ic si" data-i="nestjs" style="color: #e0234e"></i>NestJS · Logger</div>
+          <div class="rows">
+            <div class="flood" data-layout-allow-overflow>
+              <div class="lgl i"><span class="lv">[INFO]</span><span class="t">03:00:01</span><span>GET /api/users 200</span><span class="th">ปกติ</span></div>
+              <div class="lgl w"><span class="lv">[WARN]</span><span class="t">03:00:02</span><span>GET /api/orders 2400ms</span><span class="th">ช้า</span></div>
+              <div class="lgl e"><span class="lv">[ERROR]</span><span class="t tt">03:00:03</span><span class="pth">POST /api/pay 500</span><span class="th">พัง!</span></div>
+              <div class="lgl i" data-layout-ignore><span class="lv">[INFO]</span><span class="t">03:00:04</span><span>GET /api/cart 200</span><span class="th">ปกติ</span></div>
+              <div class="lgl i" data-layout-ignore><span class="lv">[INFO]</span><span class="t">03:00:04</span><span>GET /api/users 200</span><span class="th">ปกติ</span></div>
+              <div class="lgl w" data-layout-ignore><span class="lv">[WARN]</span><span class="t">03:00:05</span><span>GET /api/orders 3100ms</span><span class="th">ช้า</span></div>
+              <div class="lgl i" data-layout-ignore><span class="lv">[INFO]</span><span class="t">03:00:05</span><span>GET /api/home 200</span><span class="th">ปกติ</span></div>
+              <div class="lgl e" data-layout-ignore><span class="lv">[ERROR]</span><span class="t">03:00:06</span><span>POST /api/pay 500</span><span class="th">พัง!</span></div>
+              <div class="lgl i" data-layout-ignore><span class="lv">[INFO]</span><span class="t">03:00:06</span><span>GET /api/users 200</span><span class="th">ปกติ</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="chip c1" style="left: 90px; top: 890px"><i class="ic" data-i="clock" style="color: var(--bad)"></i>พังตอนไหน</div>
+        <div class="chip c2" style="left: 470px; top: 890px"><i class="ic" data-i="circle-x" style="color: var(--bad)"></i>Request ไหนผิด</div>
+        <div class="warn notenough" style="left: 300px; top: 890px"><i class="ic" data-i="triangle-alert"></i>ไม่เห็นภาพรวม!</div>
+      </div>
+      <!-- prometheus -->
+      <div id="pm" class="clip scene" data-start="31.4" data-duration="12.6" data-track-index="2">
+        <div class="chip q q1" style="left: 90px; top: 300px"><i class="ic" data-i="hash" style="color: var(--pm)"></i>Request เข้ามาเท่าไหร่?</div>
+        <div class="chip q q2" style="left: 90px; top: 430px"><i class="ic" data-i="timer" style="color: var(--pm)"></i>Response Time สูงผิดปกติไหม?</div>
+        <div class="ribbon" style="background: var(--pm)"><i class="ic si" data-i="prometheus"></i>Prometheus</div>
+        <div class="desc"><span class="dl">เก็บ Metrics = ตัวเลขวัดสุขภาพระบบ</span></div>
+        <div class="card met m1" style="left: 90px"><i class="ic" data-i="hash"></i><b>1,240</b><span>Request / นาที</span></div>
+        <div class="card met m2" style="left: 380px"><i class="ic" data-i="triangle-alert"></i><b>2.1%</b><span>Error Rate</span></div>
+        <div class="card met m3" style="left: 670px"><i class="ic" data-i="timer"></i><b>320ms</b><span>Response Time</span></div>
+      </div>
+      <!-- grafana -->
+      <div id="gf" class="clip scene" data-start="44" data-duration="9.15" data-track-index="2">
+        <div class="chip q q3" style="left: 90px; top: 300px"><i class="ic" data-i="chart-line" style="color: var(--gf)"></i>อยากดูเป็นกราฟง่าย ๆ?</div>
+        <div class="ribbon" style="background: var(--gf); color: var(--ink)"><i class="ic si" data-i="grafana"></i>Grafana</div>
+        <div class="dash">
+          <div class="bar"><i class="ic" data-i="layout-dashboard"></i>Dashboard: API</div>
+          <svg class="wires" viewBox="0 0 900 470" preserveAspectRatio="none" style="width: 900px; height: 560px">
+            <path class="thr" d="M50,190 L860,190" style="stroke: #ef4444; stroke-width: 4; stroke-dasharray: 14 10; fill: none"/>
+            <path class="trend" d="M50,400 L150,390 L250,395 L350,370 L450,360 L550,330 L650,290 L750,220 L850,150" style="stroke: #22d3ee; stroke-width: 8; fill: none; stroke-linecap: round; stroke-linejoin: round"/>
+          </svg>
+          <div class="lbl" style="left: 40px; top: 74px">Response Time</div>
+          <div class="lbl tl2" style="left: 40px; top: 150px; color: #fca5a5">ขีดจำกัด</div>
+        </div>
+        <div class="alert"><i class="ic" data-i="bell-ring"></i>Alert! ช้าผิดปกติ</div>
+      </div>
+      <!-- recap -->
+      <div id="r" class="clip scene" data-start="53.15" data-duration="11.3" data-track-index="2">
+        <div class="navytag"><span>จำง่าย ๆ</span></div>
+        <div class="scard" style="top: 450px"><i class="tl ic" data-i="scroll-text" style="background: var(--lg)"></i><div><h3>Logging</h3><p>รู้ว่าเกิดอะไรขึ้น</p></div></div>
+        <div class="scard" style="top: 642px"><i class="tl ic si" data-i="prometheus" style="background: var(--pm)"></i><div><h3>Prometheus</h3><p>เก็บ Metrics ของระบบ</p></div></div>
+        <div class="scard" style="top: 834px"><i class="tl ic si" data-i="grafana" style="background: var(--gf)"></i><div><h3>Grafana</h3><p>เห็นข้อมูลเป็นภาพ</p></div></div>
+      </div>
+      <!-- save call -->
+      <div id="o" class="clip scene" data-start="64.45" data-duration="8.55" data-track-index="2">
+        <div class="bigmark"><i class="ic" data-i="bookmark" style="width: 100%; height: 100%"></i></div>
+        <div class="recap">
+          <span class="rc" style="--c: #2563eb"><i class="ic" data-i="scroll-text"></i>Logging</span>
+          <span class="rc" style="--c: #e6522c"><i class="ic si" data-i="prometheus"></i>Prometheus</span>
+          <span class="rc" style="--c: #d97706"><i class="ic si" data-i="grafana"></i>Grafana</span>
+        </div>
+        <div class="sticker know" style="left: 140px; top: 800px; font-size: 52px"><i class="ic" data-i="bell-ring"></i>รู้ทันตอนระบบมีปัญหา</div>
+      </div>
+
+      <!-- spoken subtitle, one line at a time, words light up as they are said (data: voice.json) -->
+      <div id="subs" class="clip" data-start="0" data-duration="73" data-track-index="8" data-layout-allow-overlap></div>
+      <canvas id="char" class="clip" data-start="0" data-duration="73" data-track-index="3"></canvas>
+      <div id="watermark" class="clip" data-start="0" data-duration="73" data-track-index="4">@p.the.dev</div>
+
+      <audio id="voice" src="voice.mp3" data-start="0" data-duration="71.24" data-track-index="5" data-volume="1"></audio>
+      <!--SFX:start-->
+      <audio id="sfx-001-buzz" src="shared/sfx/buzz.wav" data-start="1" data-duration="0.4" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-002-draw" src="shared/sfx/draw.wav" data-start="5.41" data-duration="0.5" data-volume="0.3" data-track-index="6"></audio>
+      <audio id="sfx-003-pop" src="shared/sfx/pop.wav" data-start="7.47" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-004-whoosh" src="shared/sfx/whoosh.wav" data-start="9.6" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-005-pop" src="shared/sfx/pop.wav" data-start="12.45" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-006-pop" src="shared/sfx/pop.wav" data-start="13.25" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-007-whoosh" src="shared/sfx/whoosh.wav" data-start="14.2" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-008-key" src="shared/sfx/key.wav" data-start="18.6" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-009-key" src="shared/sfx/key.wav" data-start="19.5" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-010-key" src="shared/sfx/key.wav" data-start="20.39" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-011-pop" src="shared/sfx/pop.wav" data-start="22.66" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-012-pop" src="shared/sfx/pop.wav" data-start="24.88" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-013-tick" src="shared/sfx/tick.wav" data-start="27.3" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-014-tick" src="shared/sfx/tick.wav" data-start="27.6" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-015-tick" src="shared/sfx/tick.wav" data-start="27.9" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-016-tick" src="shared/sfx/tick.wav" data-start="28.2" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-017-tick" src="shared/sfx/tick.wav" data-start="28.5" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-018-buzz" src="shared/sfx/buzz.wav" data-start="29.52" data-duration="0.4" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-019-whoosh" src="shared/sfx/whoosh.wav" data-start="31.3" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-020-pop" src="shared/sfx/pop.wav" data-start="31.69" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-021-pop" src="shared/sfx/pop.wav" data-start="35.01" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-022-pop" src="shared/sfx/pop.wav" data-start="40.89" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-023-pop" src="shared/sfx/pop.wav" data-start="42.1" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-024-pop" src="shared/sfx/pop.wav" data-start="42.87" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-025-whoosh" src="shared/sfx/whoosh.wav" data-start="43.9" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-026-pop" src="shared/sfx/pop.wav" data-start="44.26" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-027-draw" src="shared/sfx/draw.wav" data-start="49.35" data-duration="0.5" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="sfx-028-buzz" src="shared/sfx/buzz.wav" data-start="51.61" data-duration="0.4" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-029-whoosh" src="shared/sfx/whoosh.wav" data-start="53.05" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-030-pop" src="shared/sfx/pop.wav" data-start="54.57" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-031-pop" src="shared/sfx/pop.wav" data-start="58.17" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-032-pop" src="shared/sfx/pop.wav" data-start="61.04" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-033-whoosh" src="shared/sfx/whoosh.wav" data-start="64.35" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-034-sparkle" src="shared/sfx/sparkle.wav" data-start="64.6" data-duration="0.8" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-035-pop" src="shared/sfx/pop.wav" data-start="65.93" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-036-pop" src="shared/sfx/pop.wav" data-start="66.13" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-037-pop" src="shared/sfx/pop.wav" data-start="66.33" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-038-pop" src="shared/sfx/pop.wav" data-start="68.13" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <!--SFX:end-->
+    </div>
+
+    <script src="shared/runtime/motion.js"></script>
+    <script>
+      // inline Lucide icons (and Simple Icons brand logos with class "si"): filled before the timeline is built
+      const ICON = {"moon":"<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\" />","server-crash":"<path d=\"M6 10H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2\" /><path d=\"M6 14H4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2h-2\" /><path d=\"M6 6h.01\" /><path d=\"M6 18h.01\" /><path d=\"m13 6-4 6h6l-4 6\" />","circle-help":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\" /><path d=\"M12 17h.01\" />","scroll-text":"<path d=\"M15 12h-5\" /><path d=\"M15 8h-5\" /><path d=\"M19 17V5a2 2 0 0 0-2-2H4\" /><path d=\"M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3\" />","activity":"<path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\" />","nestjs":"<svg role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M14.131.047c-.173 0-.334.037-.483.087.316.21.49.49.576.806.007.043.019.074.025.117a.681.681 0 0 1 .013.112c.024.545-.143.614-.26.936-.18.415-.13.861.086 1.22a.74.74 0 0 0 .074.137c-.235-1.568 1.073-1.803 1.314-2.293.019-.428-.334-.713-.613-.911a1.37 1.37 0 0 0-.732-.21zM16.102.4c-.024.143-.006.106-.012.18-.006.05-.006.112-.012.161-.013.05-.025.1-.044.149-.012.05-.03.1-.05.149l-.067.142c-.02.025-.031.05-.05.075l-.037.055a2.152 2.152 0 0 1-.093.124c-.037.038-.068.081-.112.112v.006c-.037.031-.074.068-.118.1-.13.099-.278.173-.415.266-.043.03-.087.056-.124.093a.906.906 0 0 0-.118.099c-.043.037-.074.074-.111.118-.031.037-.068.08-.093.124a1.582 1.582 0 0 0-.087.13c-.025.05-.043.093-.068.142-.019.05-.037.093-.05.143a2.007 2.007 0 0 0-.043.155c-.006.025-.006.056-.012.08-.007.025-.007.05-.013.075 0 .05-.006.105-.006.155 0 .037 0 .074.006.111 0 .05.006.1.019.155.006.05.018.1.03.15.02.049.032.098.05.148.013.03.031.062.044.087l-1.426-.552c-.241-.068-.477-.13-.719-.186l-.39-.093c-.372-.074-.75-.13-1.128-.167-.013 0-.019-.006-.031-.006A11.082 11.082 0 0 0 8.9 2.855c-.378.025-.756.074-1.134.136a12.45 12.45 0 0 0-.837.174l-.279.074c-.092.037-.18.08-.266.118l-.205.093c-.012.006-.024.006-.03.012-.063.031-.118.056-.174.087a2.738 2.738 0 0 0-.236.118c-.043.018-.086.043-.124.062a.559.559 0 0 1-.055.03c-.056.032-.112.063-.162.094a1.56 1.56 0 0 0-.148.093c-.044.03-.087.055-.124.086-.006.007-.013.007-.019.013-.037.025-.08.056-.118.087l-.012.012-.093.074c-.012.007-.025.019-.037.025-.031.025-.062.056-.093.08-.006.013-.019.02-.025.025-.037.038-.074.069-.111.106-.007 0-.007.006-.013.012a1.742 1.742 0 0 0-.111.106c-.007.006-.007.012-.013.012a1.454 1.454 0 0 0-.093.1c-.012.012-.03.024-.043.036a1.374 1.374 0 0 1-.106.112c-.006.012-.018.019-.024.03-.05.05-.093.1-.143.15l-.018.018c-.1.106-.205.211-.317.304-.111.1-.229.192-.347.273a3.777 3.777 0 0 1-.762.421c-.13.056-.267.106-.403.149-.26.056-.527.161-.756.18-.05 0-.105.012-.155.018l-.155.037-.149.056c-.05.019-.099.044-.148.068-.044.031-.093.056-.137.087a1.011 1.011 0 0 0-.124.106c-.043.03-.087.074-.124.111-.037.043-.074.08-.105.124-.031.05-.068.093-.093.143a1.092 1.092 0 0 0-.087.142c-.025.056-.05.106-.068.161-.019.05-.037.106-.056.161-.012.05-.025.1-.03.15 0 .005-.007.012-.007.018-.012.056-.012.13-.019.167C.006 7.95 0 7.986 0 8.03a.657.657 0 0 0 .074.31v.006c.019.037.044.075.069.112.024.037.05.074.08.111.031.031.068.069.106.1a.906.906 0 0 0 .117.099c.149.13.186.173.378.272.031.019.062.031.1.05.006 0 .012.006.018.006 0 .013 0 .019.006.031a1.272 1.272 0 0 0 .08.298c.02.037.032.074.05.111.007.013.013.025.02.031.024.05.049.093.073.137l.093.13c.031.037.069.08.106.118.037.037.074.068.118.105 0 0 .006.006.012.006.037.031.074.062.112.087a.986.986 0 0 0 .136.08c.043.025.093.05.142.069a.73.73 0 0 0 .124.043c.007.006.013.006.025.012.025.007.056.013.08.019-.018.335-.024.65.026.762.055.124.328-.254.6-.688-.036.428-.061.93 0 1.079.069.155.44-.329.763-.862 4.395-1.016 8.405 2.02 8.826 6.31-.08-.67-.905-1.041-1.283-.948-.186.458-.502 1.047-1.01 1.413.043-.41.025-.83-.062-1.24a4.009 4.009 0 0 1-.769 1.562c-.588.043-1.177-.242-1.487-.67-.025-.018-.031-.055-.05-.08-.018-.043-.037-.087-.05-.13a.515.515 0 0 1-.037-.13c-.006-.044-.006-.087-.006-.137v-.093a.992.992 0 0 1 .031-.13c.013-.043.025-.086.044-.13.024-.043.043-.087.074-.13.105-.298.105-.54-.087-.682a.706.706 0 0 0-.118-.062c-.024-.006-.055-.018-.08-.025l-.05-.018a.847.847 0 0 0-.13-.031.472.472 0 0 0-.13-.019 1.01 1.01 0 0 0-.136-.012c-.031 0-.062.006-.093.006a.484.484 0 0 0-.137.019c-.043.006-.086.012-.13.024a1.068 1.068 0 0 0-.13.044c-.043.018-.08.037-.124.056-.037.018-.074.043-.118.062-1.444.942-.582 3.148.403 3.787-.372.068-.75.148-.855.229l-.013.012c.267.161.546.298.837.416.397.13.818.247 1.004.297v.006a5.996 5.996 0 0 0 1.562.112c2.746-.192 4.996-2.281 5.405-5.033l.037.161c.019.112.043.23.056.347v.006c.012.056.018.112.025.162v.024c.006.056.012.112.012.162.006.068.012.136.012.204v.1c0 .03.007.067.007.098 0 .038-.007.075-.007.112v.087c0 .043-.006.08-.006.124 0 .025 0 .05-.006.08 0 .044-.006.087-.006.137-.006.018-.006.037-.006.055l-.02.143c0 .019 0 .037-.005.056-.007.062-.019.118-.025.18v.012l-.037.174v.018l-.037.167c0 .007-.007.02-.007.025a1.663 1.663 0 0 1-.043.168v.018c-.019.062-.037.118-.05.174-.006.006-.006.012-.006.012l-.056.186c-.024.062-.043.118-.068.18-.025.062-.043.124-.068.18-.025.062-.05.117-.074.18h-.007c-.024.055-.05.117-.08.173a.302.302 0 0 1-.019.043c-.006.006-.006.013-.012.019a5.867 5.867 0 0 1-1.742 2.082c-.05.031-.099.069-.149.106-.012.012-.03.018-.043.03a2.603 2.603 0 0 1-.136.094l.018.037h.007l.26-.037h.006c.161-.025.322-.056.483-.087.044-.006.093-.019.137-.031l.087-.019c.043-.006.086-.018.13-.024.037-.013.074-.02.111-.031.62-.15 1.221-.354 1.798-.595a9.926 9.926 0 0 1-3.85 3.142c.714-.05 1.426-.167 2.114-.366a9.903 9.903 0 0 0 5.857-4.68 9.893 9.893 0 0 1-1.667 3.986 9.758 9.758 0 0 0 1.655-1.376 9.824 9.824 0 0 0 2.61-5.268c.21.98.272 1.99.18 2.987 4.474-6.241.371-12.712-1.346-14.416-.006-.013-.012-.019-.012-.031-.006.006-.006.006-.006.012 0-.006 0-.006-.007-.012 0 .074-.006.148-.012.223a8.34 8.34 0 0 1-.062.415c-.03.136-.068.273-.105.41-.044.13-.093.266-.15.396a5.322 5.322 0 0 1-.185.378 4.735 4.735 0 0 1-.477.688c-.093.111-.192.21-.292.31a3.994 3.994 0 0 1-.18.155l-.142.124a3.459 3.459 0 0 1-.347.241 4.295 4.295 0 0 1-.366.211c-.13.062-.26.118-.39.174a4.364 4.364 0 0 1-.818.223c-.143.025-.285.037-.422.05a4.914 4.914 0 0 1-.297.012 4.66 4.66 0 0 1-.422-.025 3.137 3.137 0 0 1-.421-.062 3.136 3.136 0 0 1-.415-.105h-.007c.137-.013.273-.025.41-.05a4.493 4.493 0 0 0 .818-.223c.136-.05.266-.112.39-.174.13-.062.248-.13.372-.204.118-.08.235-.161.347-.248.112-.087.217-.18.316-.279.105-.093.198-.198.291-.304.093-.111.18-.223.26-.334.013-.019.026-.044.038-.062.062-.1.124-.199.18-.298a4.272 4.272 0 0 0 .334-.775c.044-.13.075-.266.106-.403.025-.142.05-.278.062-.415.012-.142.025-.285.025-.421 0-.1-.007-.199-.013-.298a6.726 6.726 0 0 0-.05-.415 4.493 4.493 0 0 0-.092-.415c-.044-.13-.087-.267-.137-.397-.05-.13-.111-.26-.173-.384-.069-.124-.137-.248-.211-.366a6.843 6.843 0 0 0-.248-.34c-.093-.106-.186-.212-.285-.317a3.878 3.878 0 0 0-.161-.155c-.28-.217-.57-.421-.862-.607a1.154 1.154 0 0 0-.124-.062 2.415 2.415 0 0 0-.589-.26Z\"/></svg>","clock":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><polyline points=\"12 6 12 12 16 14\" />","circle-x":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m15 9-6 6\" /><path d=\"m9 9 6 6\" />","hash":"<line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\" /><line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\" /><line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\" /><line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\" />","timer":"<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\" /><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\" /><circle cx=\"12\" cy=\"14\" r=\"8\" />","prometheus":"<svg role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12 0C5.373 0 0 5.372 0 12c0 6.627 5.373 12 12 12s12-5.373 12-12c0-6.628-5.373-12-12-12zm0 22.46c-1.885 0-3.414-1.26-3.414-2.814h6.828c0 1.553-1.528 2.813-3.414 2.813zm5.64-3.745H6.36v-2.046h11.28v2.046zm-.04-3.098H6.391c-.037-.043-.075-.086-.111-.13-1.155-1.401-1.427-2.133-1.69-2.879-.005-.025 1.4.287 2.395.511 0 0 .513.119 1.262.255-.72-.843-1.147-1.915-1.147-3.01 0-2.406 1.845-4.508 1.18-6.207.648.053 1.34 1.367 1.387 3.422.689-.951.977-2.69.977-3.755 0-1.103.727-2.385 1.454-2.429-.648 1.069.168 1.984.894 4.256.272.854.237 2.29.447 3.201.07-1.892.395-4.652 1.595-5.605-.529 1.2.079 2.702.494 3.424.671 1.164 1.078 2.047 1.078 3.716a4.642 4.642 0 01-1.11 2.996c.792-.149 1.34-.283 1.34-.283l2.573-.502s-.374 1.538-1.81 3.019z\"/></svg>","triangle-alert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /><path d=\"M12 9v4\" /><path d=\"M12 17h.01\" />","chart-line":"<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /><path d=\"m19 9-5 5-4-4-3 3\" />","grafana":"<svg role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M23.02 10.59a8.578 8.578 0 0 0-.862-3.034 8.911 8.911 0 0 0-1.789-2.445c.337-1.342-.413-2.505-.413-2.505-1.292-.08-2.113.4-2.416.62-.052-.02-.102-.044-.154-.064-.22-.089-.446-.172-.677-.247-.231-.073-.47-.14-.711-.197a9.867 9.867 0 0 0-.875-.161C14.557.753 12.94 0 12.94 0c-1.804 1.145-2.147 2.744-2.147 2.744l-.018.093c-.098.029-.2.057-.298.088-.138.042-.275.094-.413.143-.138.055-.275.107-.41.166a8.869 8.869 0 0 0-1.557.87l-.063-.029c-2.497-.955-4.716.195-4.716.195-.203 2.658.996 4.33 1.235 4.636a11.608 11.608 0 0 0-.607 2.635C1.636 12.677.953 15.014.953 15.014c1.926 2.214 4.171 2.351 4.171 2.351.003-.002.006-.002.006-.005.285.509.615.994.986 1.446.156.19.32.371.488.548-.704 2.009.099 3.68.099 3.68 2.144.08 3.553-.937 3.849-1.173a9.784 9.784 0 0 0 3.164.501h.08l.055-.003.107-.002.103-.005.003.002c1.01 1.44 2.788 1.646 2.788 1.646 1.264-1.332 1.337-2.653 1.337-2.94v-.058c0-.02-.003-.039-.003-.06.265-.187.52-.387.758-.6a7.875 7.875 0 0 0 1.415-1.7c1.43.083 2.437-.885 2.437-.885-.236-1.49-1.085-2.216-1.264-2.354l-.018-.013-.016-.013a.217.217 0 0 1-.031-.02c.008-.092.016-.18.02-.27.011-.162.016-.323.016-.48v-.253l-.005-.098-.008-.135a1.891 1.891 0 0 0-.01-.13c-.003-.042-.008-.083-.013-.125l-.016-.124-.018-.122a6.215 6.215 0 0 0-2.032-3.73 6.015 6.015 0 0 0-3.222-1.46 6.292 6.292 0 0 0-.85-.048l-.107.002h-.063l-.044.003-.104.008a4.777 4.777 0 0 0-3.335 1.695c-.332.4-.592.84-.768 1.297a4.594 4.594 0 0 0-.312 1.817l.003.091c.005.055.007.11.013.164a3.615 3.615 0 0 0 .698 1.82 3.53 3.53 0 0 0 1.827 1.282c.33.098.66.14.971.137.039 0 .078 0 .114-.002l.063-.003c.02 0 .041-.003.062-.003.034-.002.065-.007.099-.01.007 0 .018-.003.028-.003l.031-.005.06-.008a1.18 1.18 0 0 0 .112-.02c.036-.008.072-.013.109-.024a2.634 2.634 0 0 0 .914-.415c.028-.02.056-.041.085-.065a.248.248 0 0 0 .039-.35.244.244 0 0 0-.309-.06l-.078.042c-.09.044-.184.083-.283.116a2.476 2.476 0 0 1-.475.096c-.028.003-.054.006-.083.006l-.083.002c-.026 0-.054 0-.08-.002l-.102-.006h-.012l-.024.006c-.016-.003-.031-.003-.044-.006-.031-.002-.06-.007-.091-.01a2.59 2.59 0 0 1-.724-.213 2.557 2.557 0 0 1-.667-.438 2.52 2.52 0 0 1-.805-1.475 2.306 2.306 0 0 1-.029-.444l.006-.122v-.023l.002-.031c.003-.021.003-.04.005-.06a3.163 3.163 0 0 1 1.352-2.29 3.12 3.12 0 0 1 .937-.43 2.946 2.946 0 0 1 .776-.101h.06l.07.002.045.003h.026l.07.005a4.041 4.041 0 0 1 1.635.49 3.94 3.94 0 0 1 1.602 1.662 3.77 3.77 0 0 1 .397 1.414l.005.076.003.075c.002.026.002.05.002.075 0 .024.003.052 0 .07v.065l-.002.073-.008.174a6.195 6.195 0 0 1-.08.639 5.1 5.1 0 0 1-.267.927 5.31 5.31 0 0 1-.624 1.13 5.052 5.052 0 0 1-3.237 2.014 4.82 4.82 0 0 1-.649.066l-.039.003h-.287a6.607 6.607 0 0 1-1.716-.265 6.776 6.776 0 0 1-3.4-2.274 6.75 6.75 0 0 1-.746-1.15 6.616 6.616 0 0 1-.714-2.596l-.005-.083-.002-.02v-.056l-.003-.073v-.096l-.003-.104v-.07l.003-.163c.008-.22.026-.45.054-.678a8.707 8.707 0 0 1 .28-1.355c.128-.444.286-.872.473-1.277a7.04 7.04 0 0 1 1.456-2.1 5.925 5.925 0 0 1 .953-.763c.169-.111.343-.213.524-.306.089-.05.182-.091.273-.135.047-.02.093-.042.138-.062a7.177 7.177 0 0 1 .714-.267l.145-.045c.049-.015.098-.026.148-.041.098-.029.197-.052.296-.076.049-.013.1-.02.15-.033l.15-.032.151-.028.076-.013.075-.01.153-.024c.057-.01.114-.013.171-.023l.169-.021c.036-.003.073-.008.106-.01l.073-.008.036-.003.042-.002c.057-.003.114-.008.171-.01l.086-.006h.023l.037-.003.145-.007a7.999 7.999 0 0 1 1.708.125 7.917 7.917 0 0 1 2.048.68 8.253 8.253 0 0 1 1.672 1.09l.09.077.089.078c.06.052.114.107.171.159.057.052.112.106.166.16.052.055.107.107.159.164a8.671 8.671 0 0 1 1.41 1.978c.012.026.028.052.04.078l.04.078.075.156c.023.051.05.1.07.153l.065.15a8.848 8.848 0 0 1 .45 1.34.19.19 0 0 0 .201.142.186.186 0 0 0 .172-.184c.01-.246.002-.532-.024-.856z\"/></svg>","layout-dashboard":"<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\" /><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\" /><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\" /><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\" />","bell-ring":"<path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\" /><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\" /><path d=\"M4 2C2.8 3.7 2 5.7 2 8\" /><path d=\"M22 8c0-2.3-.8-4.3-2-6\" />","bookmark":"<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\" />"};
+      document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = el.classList.contains("si") ? ICON[el.dataset.i] : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[el.dataset.i]}</svg>`));
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      const m = HFMotion(tl);
+      const S = (id, q) => q.split(",").map((x) => `#${id} ${x.trim()}`).join(", ");
+      const pop = (q, at, extra = {}) => tl.from(q, { scale: 0, opacity: 0, duration: 0.35, ease: "back.out(2)", ...extra }, at);
+      const ribbon = (id, at) => tl.from(S(id, ".ribbon"), { x: -100, opacity: 0, rotation: -8, duration: 0.4, ease: "back.out(1.6)" }, at);
+      const out = (q, at) => tl.to(q, { opacity: 0, y: -20, duration: 0.3 }, at);
+      // every cue is a voice time (whisper words snapped to the silencedetect pauses)
+
+      // hook: 3 a.m. → API down; then not down, just slower and slower; where is the problem?
+      pop(S("s1", ".down"), 1.0, { scale: 0.6 });
+      m.shake(S("s1", ".down"), 1.6);
+      out(S("s1", ".down"), 3.6);
+      tl.from(S("s1", ".slow"), { y: 30, opacity: 0, duration: 0.35 }, 3.9);
+      m.draw(S("s1", ".ax"), 3.9, 0.3);
+      m.draw(S("s1", ".lat"), 5.41, 1.5);
+      m.pulse(S("s1", ".slow .lbl"), 6.9, 1.1);
+      pop(S("s1", ".where"), 7.47, { rotation: -15 });
+
+      // production: logging + monitoring
+      ribbon("s2", 10.16);
+      tl.from(S("s2", ".prod"), { opacity: 0, duration: 0.3 }, 11.25);
+      pop(S("s2", ".n1"), 12.45, { scale: 0.6 });
+      pop(S("s2", ".n2"), 13.25, { scale: 0.6 });
+
+      // logging: NestJS Logger prints lines, the error says when and which request; then the flood
+      ribbon("lg", 14.69);
+      tl.from(S("lg", ".term"), { y: 30, opacity: 0, duration: 0.35 }, 16.23);
+      tl.from(S("lg", ".desc .dl"), { opacity: 0, x: -24, duration: 0.4 }, 17.38);
+      gsap.utils.toArray(S("lg", ".flood .lgl")).slice(0, 3).forEach((el, n) => tl.from(el, { opacity: 0, x: -30, duration: 0.25 }, [18.6, 19.5, 20.39][n]));
+      gsap.utils.toArray(S("lg", ".flood .lgl")).slice(3).forEach((el) => tl.set(el, { opacity: 0 }, 14.3));
+      pop(S("lg", ".c1"), 22.66);
+      m.pulse(S("lg", ".tt"), 23.47, 1.2);
+      pop(S("lg", ".c2"), 24.88);
+      m.pulse(S("lg", ".pth"), 25.3, 1.12);
+      // "logs alone are not enough": the tags clear, lines pour in and scroll past faster than anyone can read
+      out(S("lg", ".c1, .c2"), 26.9);
+      tl.to(S("lg", ".flood .lgl"), { opacity: 1, duration: 0.15, stagger: 0.1 }, 27.2);
+      tl.to(S("lg", ".flood"), { y: -432, duration: 2.6, ease: "none" }, 27.4);
+      pop(S("lg", ".notenough"), 29.52);
+
+      // prometheus: two questions, then the name and three numbers
+      pop(S("pm", ".q1"), 31.69, { scale: 0.7 });
+      pop(S("pm", ".q2"), 35.01, { scale: 0.7 });
+      out(S("pm", ".q1, .q2"), 37.7);
+      ribbon("pm", 38.1);
+      tl.from(S("pm", ".desc .dl"), { opacity: 0, x: -24, duration: 0.4 }, 40.05);
+      pop(S("pm", ".m1"), 40.89, { scale: 0.6 });
+      pop(S("pm", ".m2"), 42.1, { scale: 0.6 });
+      pop(S("pm", ".m3"), 42.87, { scale: 0.6 });
+
+      // grafana: dashboard trend climbs to the limit, alert fires
+      pop(S("gf", ".q3"), 44.26, { scale: 0.7 });
+      out(S("gf", ".q3"), 47.1);
+      ribbon("gf", 47.59);
+      tl.from(S("gf", ".dash"), { y: 30, opacity: 0, duration: 0.35 }, 48.23);
+      m.draw(S("gf", ".trend"), 49.35, 1.4);
+      tl.from(S("gf", ".thr, .tl2"), { opacity: 0, duration: 0.3 }, 50.88);
+      pop(S("gf", ".alert"), 51.61, { rotation: -10 });
+      m.shake(S("gf", ".alert"), 52.1);
+
+      // recap
+      tl.from(S("r", ".navytag span"), { y: -30, opacity: 0, duration: 0.4, ease: "back.out(1.6)" }, 53.36);
+      m.pulse(S("r", ".scard:first-of-type h3"), 56.4, 1.1);
+      gsap.utils.toArray(S("r", ".scard")).forEach((el, n) => tl.from(el, { opacity: 0, x: -60, duration: 0.4, ease: "back.out(1.6)" }, [54.57, 58.17, 61.04][n]));
+
+      // save call
+      tl.fromTo(S("o", ".bigmark"), { scale: 0, rotation: -25 }, { scale: 1, rotation: -6, duration: 0.5, ease: "back.out(2)" }, 64.6);
+      tl.to(S("o", ".bigmark"), { scale: 1.1, duration: 0.3, yoyo: true, repeat: 5, ease: "sine.inOut" }, 65.3);
+      tl.from(S("o", ".rc"), { y: 30, opacity: 0, duration: 0.35, stagger: 0.2, ease: "back.out(1.8)" }, 65.93);
+      pop(S("o", ".know"), 68.13, { rotation: -15 });
+
+      // subtitles: each line shows from its first word to the next line; a word turns white when it is said
+      const SUBS = [{"start":0,"end":0.33,"words":[[0,"ถ้า"]]},{"start":0.33,"end":0.68,"words":[[0.33,"API"]]},{"start":0.68,"end":1.34,"words":[[0.68,"พังตอน"]]},{"start":1.34,"end":1.56,"words":[[1.34,"ตี"]]},{"start":1.56,"end":2,"words":[[1.56,"3"]]},{"start":2,"end":2.49,"words":[[2,"คุณจะ"]]},{"start":2.49,"end":3.07,"words":[[2.49,"รู้ได้"]]},{"start":3.07,"end":3.56,"words":[[3.07,"ยังไง"]]},{"start":3.56,"end":4.17,"words":[[3.56,"แล้วถ้า"]]},{"start":4.17,"end":4.79,"words":[[4.17,"ระบบไม่"]]},{"start":4.79,"end":5.31,"words":[[4.79,"ได้พัง"]]},{"start":5.31,"end":5.97,"words":[[5.31,"แต่เริ่ม"]]},{"start":5.97,"end":6.39,"words":[[5.97,"ช้าลง"]]},{"start":6.39,"end":6.97,"words":[[6.39,"เรื่อย ๆ"]]},{"start":6.97,"end":7.28,"words":[[6.97,"ล่ะ"]]},{"start":7.28,"end":7.67,"words":[[7.28,"คุณจะ"]]},{"start":7.67,"end":8.13,"words":[[7.67,"รู้ได้"]]},{"start":8.13,"end":8.52,"words":[[8.13,"ยังไง"]]},{"start":8.52,"end":9.14,"words":[[8.52,"ว่าปัญหา"]]},{"start":9.14,"end":9.92,"words":[[9.14,"อยู่ตรงไหน"]]},{"start":9.92,"end":10.34,"words":[[9.92,"นี่คือ"]]},{"start":10.34,"end":10.97,"words":[[10.34,"เหตุผลที่"]]},{"start":10.97,"end":11.25,"words":[[10.97,"ระบบ"]]},{"start":11.25,"end":12.08,"words":[[11.25,"Production"]]},{"start":12.08,"end":12.62,"words":[[12.08,"ต้องมี"]]},{"start":12.62,"end":13.25,"words":[[12.62,"Logging"]]},{"start":13.25,"end":13.75,"words":[[13.25,"และ"]]},{"start":13.75,"end":14.44,"words":[[13.75,"Monitoring"]]},{"start":14.44,"end":15.08,"words":[[14.44,"เริ่มจาก"]]},{"start":15.08,"end":15.72,"words":[[15.08,"Logging"]]},{"start":15.72,"end":16.04,"words":[[15.72,"ก่อน"]]},{"start":16.04,"end":16.26,"words":[[16.04,"ใน"]]},{"start":16.26,"end":17.28,"words":[[16.26,"NestJS"]]},{"start":17.28,"end":17.98,"words":[[17.28,"เราสามารถ"]]},{"start":17.98,"end":18.21,"words":[[17.98,"ใช้"]]},{"start":18.21,"end":18.6,"words":[[18.21,"Logger"]]},{"start":18.6,"end":18.98,"words":[[18.6,"บันทึก"]]},{"start":18.98,"end":19.48,"words":[[18.98,"Error"]]},{"start":19.48,"end":20.12,"words":[[19.48,"และเหตุการณ์"]]},{"start":20.12,"end":20.39,"words":[[20.12,"ต่าง ๆ"]]},{"start":20.39,"end":21.34,"words":[[20.39,"ที่เกิดขึ้น"]]},{"start":21.34,"end":21.86,"words":[[21.34,"ในระบบ"]]},{"start":21.86,"end":22.12,"words":[[21.86,"ได้"]]},{"start":22.12,"end":22.66,"words":[[22.12,"เช่น"]]},{"start":22.66,"end":22.93,"words":[[22.66,"API"]]},{"start":22.93,"end":23.47,"words":[[22.93,"เกิด"]]},{"start":23.47,"end":23.92,"words":[[23.47,"Error"]]},{"start":23.92,"end":24.52,"words":[[23.92,"ตอนไหน"]]},{"start":24.52,"end":24.88,"words":[[24.52,"หรือ"]]},{"start":24.88,"end":25.11,"words":[[24.88,"Request"]]},{"start":25.11,"end":26.05,"words":[[25.11,"ไหนทำงาน"]]},{"start":26.05,"end":26.88,"words":[[26.05,"ผิดพลาด"]]},{"start":26.88,"end":27.13,"words":[[26.88,"แต่"]]},{"start":27.13,"end":27.55,"words":[[27.13,"Logs"]]},{"start":27.55,"end":28.41,"words":[[27.55,"อย่างเดียว"]]},{"start":28.41,"end":28.93,"words":[[28.41,"อาจยัง"]]},{"start":28.93,"end":29.36,"words":[[28.93,"ไม่พอ"]]},{"start":29.36,"end":29.82,"words":[[29.36,"ถ้าเรา"]]},{"start":29.82,"end":30.44,"words":[[29.82,"อยากเห็น"]]},{"start":30.44,"end":30.9,"words":[[30.44,"ภาพรวม"]]},{"start":30.9,"end":31.44,"words":[[30.9,"ของระบบ"]]},{"start":31.44,"end":31.93,"words":[[31.44,"แล้วถ้า"]]},{"start":31.93,"end":32.42,"words":[[31.93,"อยากรู้"]]},{"start":32.42,"end":32.63,"words":[[32.42,"ว่า"]]},{"start":32.63,"end":32.84,"words":[[32.63,"API"]]},{"start":32.84,"end":32.98,"words":[[32.84,"มี"]]},{"start":32.98,"end":33.6,"words":[[32.98,"Request"]]},{"start":33.6,"end":34.13,"words":[[33.6,"เข้ามา"]]},{"start":34.13,"end":34.84,"words":[[34.13,"เท่าไหร่"]]},{"start":34.84,"end":35.12,"words":[[34.84,"หรือ"]]},{"start":35.12,"end":35.76,"words":[[35.12,"Response"]]},{"start":35.76,"end":36.08,"words":[[35.76,"Time"]]},{"start":36.08,"end":36.73,"words":[[36.08,"เริ่มสูง"]]},{"start":36.73,"end":37.63,"words":[[36.73,"ขึ้นผิดปกติ"]]},{"start":37.63,"end":37.88,"words":[[37.63,"ไหม"]]},{"start":37.88,"end":38.51,"words":[[37.88,"เราสามารถ"]]},{"start":38.51,"end":38.72,"words":[[38.51,"ใช้"]]},{"start":38.72,"end":39.44,"words":[[38.72,"Prometheus"]]},{"start":39.44,"end":40.05,"words":[[39.44,"เก็บ"]]},{"start":40.05,"end":40.4,"words":[[40.05,"Metrics"]]},{"start":40.4,"end":40.89,"words":[[40.4,"เช่น"]]},{"start":40.89,"end":41.29,"words":[[40.89,"จำนวน"]]},{"start":41.29,"end":42.12,"words":[[41.29,"Request"]]},{"start":42.12,"end":42.57,"words":[[42.12,"Error"]]},{"start":42.57,"end":42.82,"words":[[42.57,"Rate"]]},{"start":42.82,"end":43.04,"words":[[42.82,"และ"]]},{"start":43.04,"end":43.34,"words":[[43.04,"Response"]]},{"start":43.34,"end":44.04,"words":[[43.34,"Time"]]},{"start":44.04,"end":44.51,"words":[[44.04,"แล้วถ้า"]]},{"start":44.51,"end":44.91,"words":[[44.51,"อยากดู"]]},{"start":44.91,"end":45.71,"words":[[44.91,"ข้อมูลพวกนี้"]]},{"start":45.71,"end":46.24,"words":[[45.71,"เป็นกราฟ"]]},{"start":46.24,"end":47.18,"words":[[46.24,"เข้าใจง่าย ๆ"]]},{"start":47.18,"end":47.48,"words":[[47.18,"ล่ะ"]]},{"start":47.48,"end":47.7,"words":[[47.48,"ใช้"]]},{"start":47.7,"end":48.23,"words":[[47.7,"Grafana"]]},{"start":48.23,"end":48.59,"words":[[48.23,"สร้าง"]]},{"start":48.59,"end":49.35,"words":[[48.59,"Dashboard"]]},{"start":49.35,"end":49.82,"words":[[49.35,"เพื่อดู"]]},{"start":49.82,"end":50.29,"words":[[49.82,"แนวโน้ม"]]},{"start":50.29,"end":50.76,"words":[[50.29,"ของระบบ"]]},{"start":50.76,"end":51.25,"words":[[50.76,"และตั้ง"]]},{"start":51.25,"end":51.61,"words":[[51.25,"Alert"]]},{"start":51.61,"end":52.3,"words":[[51.61,"เมื่อค่า"]]},{"start":52.3,"end":53.16,"words":[[52.3,"ผิดปกติได้"]]},{"start":53.16,"end":54.36,"words":[[53.16,"จำง่าย ๆ"]]},{"start":54.36,"end":55.02,"words":[[54.36,"Logging"]]},{"start":55.02,"end":55.74,"words":[[55.02,"ช่วยให้"]]},{"start":55.74,"end":56.37,"words":[[55.74,"เรารู้"]]},{"start":56.37,"end":57.09,"words":[[56.37,"ว่าเกิด"]]},{"start":57.09,"end":57.92,"words":[[57.09,"อะไรขึ้น"]]},{"start":57.92,"end":58.76,"words":[[57.92,"Prometheus"]]},{"start":58.76,"end":59.6,"words":[[58.76,"ช่วยเก็บ"]]},{"start":59.6,"end":60.12,"words":[[59.6,"Metrics"]]},{"start":60.12,"end":60.8,"words":[[60.12,"ของระบบ"]]},{"start":60.8,"end":61.08,"words":[[60.8,"ส่วน"]]},{"start":61.08,"end":61.59,"words":[[61.08,"Grafana"]]},{"start":61.59,"end":62.16,"words":[[61.59,"ช่วยให้"]]},{"start":62.16,"end":62.73,"words":[[62.16,"เราเห็น"]]},{"start":62.73,"end":63.22,"words":[[62.73,"ข้อมูล"]]},{"start":63.22,"end":63.95,"words":[[63.22,"เหล่านั้น"]]},{"start":63.95,"end":64.52,"words":[[63.95,"เป็นภาพ"]]},{"start":64.52,"end":65.18,"words":[[64.52,"เพราะการ"]]},{"start":65.18,"end":65.93,"words":[[65.18,"ทำให้ระบบ"]]},{"start":65.93,"end":66.19,"words":[[65.93,"Run"]]},{"start":66.19,"end":66.78,"words":[[66.19,"ได้เป็น"]]},{"start":66.78,"end":67.03,"words":[[66.78,"แค่"]]},{"start":67.03,"end":67.96,"words":[[67.03,"จุดเริ่มต้น"]]},{"start":67.96,"end":68.48,"words":[[67.96,"เราต้อง"]]},{"start":68.48,"end":69,"words":[[68.48,"รู้ด้วย"]]},{"start":69,"end":69.9,"words":[[69,"ว่าเมื่อไหร่"]]},{"start":69.9,"end":70.35,"words":[[69.9,"ที่มัน"]]},{"start":70.35,"end":70.87,"words":[[70.35,"กำลังมี"]]},{"start":70.87,"end":72.74,"words":[[70.87,"ปัญหา"]]}];
+      const subs = document.getElementById("subs");
+      let shown = -1;
+      const showSubs = (t) => {
+        const i = SUBS.findIndex((l) => t >= l.start && t < l.end);
+        if (i !== shown) {
+          shown = i;
+          subs.innerHTML = i < 0 ? "" : `<div class="sl"><p>${SUBS[i].words.map(([, w]) => `<span class="w">${w}</span>`).join("")}</p></div>`;
+          // one line only (wrapping cuts Thai words): a long line shrinks to the desk width, never below 28 px
+          const p = subs.querySelector("p");
+          if (p && p.scrollWidth > 490) p.style.fontSize = Math.max(36, (60 * 490) / p.scrollWidth) + "px";
+        }
+        if (i >= 0) subs.querySelectorAll(".w").forEach((w, k) => w.classList.toggle("on", t >= SUBS[i].words[k][0]));
+      };
+      window.addEventListener("hf-seek", (e) => showSubs(e.detail.time));
+      showSubs(window.__hfThreeTime || 0);
+
+      tl.set({}, {}, 73);
+    </script>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.2/+esm";
+      import { buildCharacter } from "./shared/character/character.js";
+      import { animateCharacter } from "./shared/character/driver.js";
+      import { buildProp } from "./shared/character/studio.js";
+
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("char"), antialias: true, alpha: true });
+      renderer.setSize(1080, 1920, false);
+      renderer.setPixelRatio(1);
+      const scene = new THREE.Scene();
+      // orthographic in frame pixels: x right, y up (so screen y = -world y)
+      const camera = new THREE.OrthographicCamera(0, 1080, 0, -1920, -2000, 2000);
+      camera.position.z = 1000;
+      scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+      sun.position.set(3, 5, 7);
+      scene.add(sun);
+
+      // seated host at the mic desk, computer desk on the left, server rack on the right (LAYOUT-RULES 10.3)
+      // everything stands on the background desk's top edge; side props sit a bit lower, over the blurred mug area
+      const FLOOR = 1520, SIDE = 1580, S = 115, X = 540;
+      const props = [["desk", 120, 95, 0.35, SIDE], ["rack", 940, 85, -0.35, SIDE], ["micdesk", X, S, 0, FLOOR]].map(([name, x, s, yaw, floor]) => {
+        const p = buildProp(THREE, name, { yaw });
+        p.root.position.set(x, -floor, 0);
+        p.root.scale.setScalar(s);
+        scene.add(p.root);
+        return p;
+      });
+      const me = buildCharacter(THREE, "hoodie"); // one outfit per clip
+      me.setSeated(0.3);
+      scene.add(me.root);
+
+      // pointer comes out on its own while pointing (hostProp), hands back on the desk otherwise
+      const poseKeys = [
+        [0, "deskTalk"], [7.3, "deskTalk"], [7.7, "think"], [9.4, "think"], [9.8, "deskTalk"],
+        [14.4, "deskTalk"], [14.8, "pointUp"], [26.9, "pointUp"], [27.3, "deskTalk"], [31.5, "deskTalk"], [31.9, "pointUp"],
+        [43.8, "pointUp"], [44.2, "deskTalk"], [47.3, "deskTalk"], [47.7, "pointUp"], [53.0, "pointUp"], [53.4, "deskTalk"],
+        [54.3, "deskTalk"], [54.7, "pointUp"], [64.2, "pointUp"], [64.6, "deskTalk"], [70.6, "deskTalk"], [71.1, "thumb"], [73, "thumb"],
+      ];
+      const placeKeys = [[0, [X, FLOOR - 0.35 * S, S]], [73, [X, FLOOR - 0.35 * S, S]]];
+      // pauses in the voiceover (ffmpeg silencedetect): the mouth only moves outside these
+      const quiet = [[1.87, 2.12], [2.96, 3.83], [5.18, 5.41], [6.76, 7.47], [9.27, 10.16], [13.84, 14.69], [15.63, 16.23], [17.17, 17.38], [21.81, 22.27], [24.4, 24.69], [26.52, 27.14], [29.13, 29.52], [31.07, 31.69], [34.62, 35.01], [37.56, 38.1], [41.83, 42.1], [42.65, 42.87], [43.75, 44.26], [47.17, 47.59], [50.53, 50.88], [52.94, 53.36], [54.09, 54.57], [54.88, 55.33], [57.6, 58.17], [60.37, 61.04], [64.2, 64.71], [66.34, 66.58], [67.67, 68.13]];
+      const blinks = [1.2, 5.8, 11.0, 16.5, 22.0, 28.0, 33.5, 39.0, 45.5, 50.0, 56.0, 60.0, 66.0, 70.0];
+
+      const pose = animateCharacter(me, {
+        poseKeys, placeKeys, quiet, talk: [0.05, 71.0], end: 73, blinks, hostProp: true,
+        nods: [[13.0, 13.7], [23.5, 24.2], [42.2, 42.9], [52.0, 52.7]], grinFrom: 71.0,
+      });
+      function renderAt(t) {
+        pose(t);
+        for (const p of props) p.update(t);
+        renderer.render(scene, camera);
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(window.__hfThreeTime || 0);
+    </script>
+  </body>
+</html>

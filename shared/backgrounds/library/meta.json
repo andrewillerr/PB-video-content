@@ -1,0 +1,8 @@
+{
+  "id": "library",
+  "name": "ห้องสมุด",
+  "fits": "database, search engine",
+  "tone": "light",
+  "file": "library.svg",
+  "usage": "#bg { background: url(\"shared/backgrounds/library/library.svg\") center / cover; }"
+}

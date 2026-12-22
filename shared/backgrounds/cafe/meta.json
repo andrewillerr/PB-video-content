@@ -1,0 +1,8 @@
+{
+  "id": "cafe",
+  "name": "คาเฟ่",
+  "fits": "เรื่องเบาๆ, SDLC",
+  "tone": "light",
+  "file": "cafe.svg",
+  "usage": "#bg { background: url(\"shared/backgrounds/cafe/cafe.svg\") center / cover; }"
+}

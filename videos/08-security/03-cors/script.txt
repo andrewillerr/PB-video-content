@@ -1,0 +1,17 @@
+[curious] ทำไม API เรียกผ่าน Postman ได้ แต่พอเรียกจาก Browser กลับเจอ CORS Error?
+
+[pause]
+
+[explaining] เพราะ Browser มีกฎ Same-Origin Policy ที่ควบคุมการเข้าถึง Response จากต่าง Origin
+
+[steady] เช่น Frontend อยู่ Port 3000 ส่วน Backend อยู่ Port 4000 ทั้งคู่จึงถือว่าเป็นคนละ Origin
+
+[pause]
+
+[explaining] ใน NestJS เราตั้งค่า CORS ได้ด้วย app.enableCors() ใน main.ts
+
+[calm] แต่ต้องกำหนด Origin ให้เหมาะสม เพราะ CORS ไม่ใช่ระบบ Authentication
+
+[pause]
+
+[steady] เข้าใจ CORS ก็ช่วยให้เราแก้ปัญหาได้ตรงจุด โดยไม่ต้องเปิดสิทธิ์กว้างเกินความจำเป็นครับ

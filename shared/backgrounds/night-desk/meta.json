@@ -1,0 +1,9 @@
+{
+  "id": "night-desk",
+  "name": "โต๊ะทำงานกลางคืน",
+  "fits": "coding, debugging",
+  "tone": "dark",
+  "file": "night-desk.svg",
+  "usage": "#bg { background: url(\"shared/backgrounds/night-desk/night-desk.svg\") center / cover; }",
+  "notes": "Dark background: use light text and a light watermark (#watermark { color: #f1f2ff })."
+}

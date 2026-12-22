@@ -1,0 +1,9 @@
+{
+  "id": "chalkboard",
+  "name": "กระดานดำ",
+  "fits": "พื้นฐาน, data structures, algorithm",
+  "file": "chalkboard.svg",
+  "usage": "#bg { background: url(\"shared/backgrounds/chalkboard/chalkboard.svg\") center / cover; }",
+  "notes": "Board is dark: use light text and a light watermark (#watermark { color: #f1f2ff }). Keep content above the ledge (y < 1680).",
+  "tone": "dark"
+}

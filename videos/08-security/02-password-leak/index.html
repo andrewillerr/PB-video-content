@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <title>Password Leak</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="shared/runtime/theme.css">
+    <style>
+      @font-face { font-family: "Prompt"; font-weight: 400; src: url("shared/fonts/prompt-thai-400-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 600; src: url("shared/fonts/prompt-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 700; src: url("shared/fonts/prompt-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      :root { --hand: "Mali", sans-serif; --sans: "Prompt", sans-serif; --mono: "JetBrains Mono", monospace; --ink: #1d2433; --yellow: #ffd84d; --navy: #16213a;
+        --accent: #e8461e; --hs: #2563eb; --sl: #b45309; --bc: #7c3aed; --bad: #dc2626; --ok: #16a34a;
+        --dots: radial-gradient(#9aa3b2 1px, transparent 1.4px) 0 0 / 6px 6px; }
+      #root, html, body { background: #f7f7f5; }
+      #bg { background: url("shared/backgrounds/grid-paper/grid-paper.svg") center / cover; }
+      #char { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 3; }
+      #watermark { color: #2a3448; }
+      .scene { z-index: 4; color: var(--ink); }
+
+      .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* inline Lucide icons */
+      .ic { display: block; }
+      .wires { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; pointer-events: none; }
+
+      /* header: title y 300 → line y 440 → content y 570 (LAYOUT-RULES 10.4.1) */
+      .ribbon { position: absolute; left: 90px; top: 300px; display: flex; align-items: center; gap: 18px; color: var(--ink); font-family: var(--sans); font-weight: 700; font-size: 96px; letter-spacing: -2px; line-height: 1.05; white-space: nowrap; }
+      .ribbon .ic { width: 80px; height: 80px; }
+      .desc { position: absolute; left: 90px; right: 160px; top: 440px; font-family: var(--hand); font-weight: 700; font-size: 42px; line-height: 1.42; color: #4b5563; white-space: nowrap; }
+      .cover { position: absolute; left: 90px; right: 160px; top: 300px; font-family: var(--sans); font-weight: 700; font-size: 88px; line-height: 1.1; letter-spacing: -2px; color: var(--ink); }
+      .cover em { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; color: var(--accent); letter-spacing: 0; }
+
+      /* print style: thick ink border + dotted hard shadow; fill on ::after, dots on ::before (GSAP transforms make stacking contexts) */
+      .card, .sticker, .bigmark { --fill: #fff; position: absolute; border: 4px solid var(--ink); border-radius: 28px; background: transparent; color: var(--ink); }
+      .card::before, .sticker::before, .bigmark::before { content: ""; position: absolute; inset: 10px -12px -12px 10px; border-radius: inherit; background: var(--dots); z-index: -2; }
+      .card::after, .sticker::after, .bigmark::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--fill); z-index: -1; }
+      .sticker { --fill: var(--yellow); display: flex; align-items: center; gap: 16px; padding: 18px 32px; border-radius: 22px; font-family: var(--hand); font-weight: 700; font-size: 48px; line-height: 1.3; transform: rotate(-3deg); white-space: nowrap; }
+      .sticker .ic { width: 60px; height: 60px; flex: none; }
+      .mono { font-family: var(--mono); font-weight: 700; }
+
+      /* hook: database leaks, a hacker on the other side */
+      .side { top: 570px; width: 360px; height: 270px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; font-family: var(--hand); font-weight: 700; font-size: 46px; }
+      .side .ic { width: 130px; height: 130px; }
+      .leak { position: absolute; right: -26px; top: -30px; z-index: 5; display: flex; align-items: center; gap: 8px; padding: 6px 20px; border-radius: 18px; background: var(--bad); color: #fff; font-family: var(--hand); font-weight: 700; font-size: 38px; white-space: nowrap; transform: rotate(6deg); }
+      .leak .ic { width: 40px; height: 40px; }
+      .drops { position: absolute; left: 0; right: 0; bottom: -64px; display: flex; justify-content: center; gap: 60px; }
+      .drops .ic { width: 44px; height: 44px; color: var(--bad); }
+      .flowline path { stroke: var(--bad); stroke-width: 6; stroke-dasharray: 14 12; fill: none; }
+
+      /* plain-text table */
+      .tbl { left: 90px; right: 160px; top: 570px; }
+      .tr { display: grid; grid-template-columns: 1fr 1fr; align-items: center; height: 78px; padding: 0 34px; font-size: 44px; white-space: nowrap; }
+      .tr + .tr { border-top: 3px dashed #cbd5e1; }
+      .tr.th { height: 70px; border-radius: 24px 24px 0 0; background: var(--navy); color: #fff; font-family: var(--sans); font-size: 38px; }
+      .tr .pv { color: var(--bad); }
+      .stamp { --fill: #fee2e2; left: 560px; top: 872px; border-color: var(--bad); color: #991b1b; transform: rotate(-5deg); }
+      .stamp .ic { color: var(--bad); }
+
+      /* hashing: password → hash → value */
+      .flow { left: 90px; right: 160px; top: 570px; height: 240px; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; }
+      .cell { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+      .cell small { font-family: var(--hand); font-weight: 700; font-size: 30px; color: #4b5563; white-space: nowrap; }
+      .cell .val { font-size: 52px; white-space: nowrap; }
+      .cell .out { color: var(--hs); }
+      .hbox { width: 150px; height: 150px; border-radius: 28px; background: var(--hs); color: #fff; padding: 28px; }
+      .arr { width: 56px; height: 56px; color: #64748b; flex: none; }
+      .nost { left: 90px; right: 160px; top: 850px; height: 140px; display: flex; align-items: center; gap: 28px; padding: 0 34px; font-family: var(--hand); font-weight: 700; font-size: 48px; white-space: nowrap; }
+      .strike { position: relative; flex: none; width: 84px; height: 84px; }
+      .strike .ic { position: absolute; inset: 0; width: 84px; height: 84px; }
+      .strike .db { color: #64748b; } .strike .x { color: var(--bad); }
+
+      /* salt: same password, different hash */
+      .srow { left: 90px; right: 160px; height: 170px; display: flex; align-items: center; gap: 18px; padding: 0 28px; font-size: 40px; white-space: nowrap; }
+      .srow .plus { color: #64748b; }
+      .srow .salt { padding: 8px 18px; border-radius: 16px; background: #fde68a; color: #78350f; }
+      .srow .arr { width: 48px; height: 48px; }
+      .srow .hv { margin-left: auto; color: var(--bc); }
+      .neq { position: absolute; left: 720px; top: 718px; z-index: 5; width: 100px; height: 100px; border-radius: 50%; background: var(--accent); color: #fff; padding: 20px; border: 4px solid var(--ink); }
+
+      /* bcrypt: cost to guess */
+      .cost { left: 90px; right: 160px; top: 570px; height: 440px; display: flex; flex-direction: column; justify-content: center; gap: 44px; padding: 0 36px; }
+      .cost .hd { display: flex; align-items: center; gap: 20px; font-family: var(--hand); font-weight: 700; font-size: 48px; white-space: nowrap; }
+      .cost .hd .ic { width: 72px; height: 72px; color: var(--bad); }
+      .brow { display: flex; align-items: center; gap: 22px; }
+      .brow b { width: 180px; font-family: var(--sans); font-weight: 700; font-size: 44px; white-space: nowrap; }
+      .track { position: relative; flex: 1; height: 64px; border-radius: 32px; border: 4px solid var(--ink); background: #eef2f7; overflow: hidden; }
+      .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 28px; transform-origin: left center; }
+      .f1 { width: 18%; background: #94a3b8; }
+      .f2 { width: 100%; background: var(--bc); }
+      .brow .hg { width: 64px; height: 64px; color: var(--bc); flex: none; }
+
+      /* outro */
+      .bigmark { --fill: var(--yellow); left: 375px; top: 320px; width: 290px; height: 290px; border-radius: 56px; padding: 44px; }
+      .recap { position: absolute; left: 90px; right: 160px; top: 690px; display: flex; justify-content: center; align-items: center; gap: 16px; font-family: var(--hand); font-weight: 700; font-size: 42px; }
+      .recap .rc { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 22px; background: #fff; border: 4px solid var(--c); color: var(--c); white-space: nowrap; }
+      .recap .rc .ic { width: 42px; height: 42px; }
+
+      /* spoken subtitle at the desk, above TikTok's caption area (y < 1420) */
+      #subs { z-index: 5; pointer-events: none; }
+      #subs .sl { position: absolute; left: 295px; width: 490px; bottom: 465px; display: flex; justify-content: center; } /* centred on the desk; bottom edge y 1455 */
+      #subs .sl p { font-family: var(--sans); font-weight: 700; font-size: 60px; line-height: 1.2; text-align: center; white-space: nowrap; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-fps="60" data-start="0" data-duration="27.5" data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="27.5" data-track-index="0"></div>
+
+      <!-- hook: the database leaks tonight, a hacker gets it -->
+      <div id="s1" class="clip scene" data-start="0" data-duration="5.4" data-track-index="2">
+        <h1 class="cover">ถ้าฐานข้อมูล<em>รั่ว</em><br>คืนนี้...</h1>
+        <svg class="wires flowline"><path d="M466,705 L544,705"/></svg>
+        <div class="card side db" style="left: 90px">
+          <i class="ic" data-i="database" style="color: var(--hs)"></i>ฐานข้อมูล
+          <span class="leak"><i class="ic" data-i="droplets"></i>รั่ว!</span>
+          <div class="drops"><i class="ic" data-i="droplet"></i><i class="ic" data-i="droplet"></i><i class="ic" data-i="droplet"></i></div>
+        </div>
+        <div class="card side hk" style="left: 560px"><i class="ic" data-i="venetian-mask" style="color: var(--bad)"></i>Hacker</div>
+        <div class="sticker who" style="left: 150px; top: 890px"><i class="ic" data-i="users"></i>รู้รหัสผ่านทันทีไหม?</div>
+      </div>
+
+      <!-- plain text: every password readable -->
+      <div id="s2" class="clip scene" data-start="5.4" data-duration="3.74" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="file-text" style="color: var(--bad)"></i>Plain Text</div>
+        <div class="desc">เก็บ Password ที่อ่านออกตรง ๆ</div>
+        <div class="card tbl">
+          <div class="tr th"><span>User</span><span>Password</span></div>
+          <div class="tr mono r1"><span>user_a</span><span class="pv">abc123</span></div>
+          <div class="tr mono r2"><span>user_b</span><span class="pv">qwerty</span></div>
+          <div class="tr mono r3"><span>user_c</span><span class="pv">abc123</span></div>
+        </div>
+        <div class="sticker stamp"><i class="ic" data-i="triangle-alert"></i>ใช่ครับ!</div>
+      </div>
+
+      <!-- hashing: a check value instead of the real password -->
+      <div id="s3" class="clip scene" data-start="9.14" data-duration="5.16" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="shield-check" style="color: var(--hs)"></i>Hashing</div>
+        <div class="desc">แปลง Password เป็นค่าที่ใช้ตรวจสอบ</div>
+        <div class="card flow">
+          <div class="cell c1"><span class="val mono">abc123</span><small>Password</small></div>
+          <i class="ic arr a1" data-i="arrow-right"></i>
+          <i class="ic hbox c2" data-i="hash"></i>
+          <i class="ic arr a2" data-i="arrow-right"></i>
+          <div class="cell c3"><span class="val mono out">6ca13d…</span><small>ค่าที่ใช้ตรวจสอบ</small></div>
+        </div>
+        <div class="card nost"><span class="strike"><i class="ic db" data-i="database"></i><i class="ic x" data-i="x"></i></span>แทนการเก็บรหัสจริง</div>
+      </div>
+
+      <!-- salt: same password, different hash -->
+      <div id="s4" class="clip scene" data-start="14.3" data-duration="3.3" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="sparkles" style="color: var(--sl)"></i>Salt</div>
+        <div class="desc">Password เดียวกัน ได้ Hash ต่างกัน</div>
+        <div class="card srow mono s1r" style="top: 570px"><span>abc123</span><span class="plus">+</span><span class="salt">Salt A</span><i class="ic arr" data-i="arrow-right"></i><span class="hv h1">7c1e9a…</span></div>
+        <div class="card srow mono s2r" style="top: 780px"><span>abc123</span><span class="plus">+</span><span class="salt">Salt B</span><i class="ic arr" data-i="arrow-right"></i><span class="hv h2">d94a02…</span></div>
+        <i class="ic neq" data-i="equal-not"></i>
+      </div>
+
+      <!-- bcrypt: guessing costs more -->
+      <div id="s5" class="clip scene" data-start="17.6" data-duration="3.4" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="hourglass" style="color: var(--bc)"></i>bcrypt</div>
+        <div class="desc">ช่วยเพิ่มต้นทุนในการเดารหัสผ่าน</div>
+        <div class="card cost">
+          <div class="hd"><i class="ic" data-i="venetian-mask"></i>ต้นทุนในการเดา</div>
+          <div class="brow b1"><b>Hash</b><div class="track"><div class="fill f1"></div></div><span class="hg"></span></div>
+          <div class="brow b2"><b>bcrypt</b><div class="track"><div class="fill f2"></div></div><i class="ic hg" data-i="hourglass"></i></div>
+        </div>
+      </div>
+
+      <!-- remember: the database may leak, the passwords shouldn't -->
+      <div id="o" class="clip scene" data-start="21" data-duration="6.5" data-track-index="2">
+        <div class="bigmark"><i class="ic" data-i="bookmark" style="width: 100%; height: 100%"></i></div>
+        <div class="recap">
+          <span class="rc" style="--c: var(--hs)"><i class="ic" data-i="shield-check"></i>Hashing</span>
+          <span class="rc" style="--c: var(--sl)"><i class="ic" data-i="sparkles"></i>Salt</span>
+          <span class="rc" style="--c: var(--bc)"><i class="ic" data-i="hourglass"></i>bcrypt</span>
+        </div>
+        <div class="sticker safe" style="left: 90px; top: 860px; font-size: 44px"><i class="ic" data-i="shield-check" style="color: var(--ok)"></i>Password ไม่ควรรั่วตามไปด้วย</div>
+      </div>
+
+      <!-- spoken subtitle, 1–2 words at a time (data: voice.json → chunks) -->
+      <div id="subs" class="clip" data-start="0" data-duration="27.5" data-track-index="8" data-layout-allow-overlap></div>
+      <canvas id="char" class="clip" data-start="0" data-duration="27.5" data-track-index="3"></canvas>
+      <div id="watermark" class="clip" data-start="0" data-duration="27.5" data-track-index="4">@p.the.dev</div>
+
+      <audio id="voice" src="voice.mp3" data-start="0" data-duration="26" data-track-index="9" data-volume="1"></audio>
+      <!--SFX:start-->
+      <audio id="sfx-001-buzz" src="shared/sfx/buzz.wav" data-start="0.88" data-duration="0.4" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-002-pop" src="shared/sfx/pop.wav" data-start="2.08" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-003-draw" src="shared/sfx/draw.wav" data-start="2.51" data-duration="0.5" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="sfx-004-pop" src="shared/sfx/pop.wav" data-start="3.65" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-005-whoosh" src="shared/sfx/whoosh.wav" data-start="5.3" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-006-tick" src="shared/sfx/tick.wav" data-start="7.16" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-007-tick" src="shared/sfx/tick.wav" data-start="7.36" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-008-tick" src="shared/sfx/tick.wav" data-start="7.56" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-009-buzz" src="shared/sfx/buzz.wav" data-start="8.28" data-duration="0.4" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-010-whoosh" src="shared/sfx/whoosh.wav" data-start="9.04" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-011-key" src="shared/sfx/key.wav" data-start="11.26" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-012-ding" src="shared/sfx/ding.wav" data-start="12.36" data-duration="0.6" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="sfx-013-pop" src="shared/sfx/pop.wav" data-start="12.97" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-014-whoosh" src="shared/sfx/whoosh.wav" data-start="14.2" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-015-pop" src="shared/sfx/pop.wav" data-start="15.36" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-016-pop" src="shared/sfx/pop.wav" data-start="15.76" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-017-tick" src="shared/sfx/tick.wav" data-start="16.32" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-018-ding" src="shared/sfx/ding.wav" data-start="16.68" data-duration="0.6" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="sfx-019-whoosh" src="shared/sfx/whoosh.wav" data-start="17.5" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-020-pop" src="shared/sfx/pop.wav" data-start="18.61" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-021-draw" src="shared/sfx/draw.wav" data-start="19.16" data-duration="0.5" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="sfx-022-whoosh" src="shared/sfx/whoosh.wav" data-start="20.9" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-023-sparkle" src="shared/sfx/sparkle.wav" data-start="21.27" data-duration="0.8" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-024-pop" src="shared/sfx/pop.wav" data-start="22.1" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-025-pop" src="shared/sfx/pop.wav" data-start="22.3" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-026-pop" src="shared/sfx/pop.wav" data-start="22.5" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-027-pop" src="shared/sfx/pop.wav" data-start="24.57" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <!--SFX:end-->
+    </div>
+
+    <script src="shared/runtime/motion.js"></script>
+    <script>
+      // inline Lucide icons: filled before the timeline is built
+      const ICON = {"database":"<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\" /><path d=\"M3 5V19A9 3 0 0 0 21 19V5\" /><path d=\"M3 12A9 3 0 0 0 21 12\" />","droplets":"<path d=\"M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z\" /><path d=\"M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97\" />","droplet":"<path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z\" />","venetian-mask":"<path d=\"M2 12a5 5 0 0 0 5 5 8 8 0 0 1 5 2 8 8 0 0 1 5-2 5 5 0 0 0 5-5V7h-5a8 8 0 0 0-5 2 8 8 0 0 0-5-2H2Z\" /><path d=\"M6 11c1.5 0 3 .5 3 2-2 0-3 0-3-2Z\" /><path d=\"M18 11c-1.5 0-3 .5-3 2 2 0 3 0 3-2Z\" />","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /><circle cx=\"9\" cy=\"7\" r=\"4\" /><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /><path d=\"M16 3.13a4 4 0 0 1 0 7.75\" />","file-text":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\" /><path d=\"M14 2v4a2 2 0 0 0 2 2h4\" /><path d=\"M10 9H8\" /><path d=\"M16 13H8\" /><path d=\"M16 17H8\" />","triangle-alert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /><path d=\"M12 9v4\" /><path d=\"M12 17h.01\" />","shield-check":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /><path d=\"m9 12 2 2 4-4\" />","arrow-right":"<path d=\"M5 12h14\" /><path d=\"m12 5 7 7-7 7\" />","hash":"<line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\" /><line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\" /><line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\" /><line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\" />","x":"<path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" />","sparkles":"<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\" /><path d=\"M20 3v4\" /><path d=\"M22 5h-4\" /><path d=\"M4 17v2\" /><path d=\"M5 18H3\" />","equal-not":"<line x1=\"5\" x2=\"19\" y1=\"9\" y2=\"9\" /><line x1=\"5\" x2=\"19\" y1=\"15\" y2=\"15\" /><line x1=\"19\" x2=\"5\" y1=\"5\" y2=\"19\" />","hourglass":"<path d=\"M5 22h14\" /><path d=\"M5 2h14\" /><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\" /><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\" />","bookmark":"<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\" />"};
+      document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[el.dataset.i]}</svg>`));
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      const m = HFMotion(tl);
+      const S = (id, q) => q.split(",").map((x) => `#${id} ${x.trim()}`).join(", ");
+      const pop = (q, at, extra = {}) => tl.from(q, { scale: 0, opacity: 0, duration: 0.35, ease: "back.out(2)", ...extra }, at);
+      const ribbon = (id, at) => tl.from(S(id, ".ribbon"), { x: -100, opacity: 0, duration: 0.4, ease: "back.out(1.6)" }, at);
+      const rise = (q, at) => tl.from(q, { y: 30, opacity: 0, duration: 0.35 }, at);
+      const fadeIn = (q, at) => tl.from(q, { opacity: 0, x: -24, duration: 0.4 }, at);
+      // every cue is a voice time (voice.json words snapped to the silencedetect pauses)
+
+      // hook: the title is the cover (frame 0); "รั่ว" → the database drips, "Hacker" → it flows to him, "User ทุกคน" → the question
+      rise(S("s1", ".db"), 0.3);
+      pop(S("s1", ".leak"), 0.88, { rotation: -20 });
+      m.shake(S("s1", ".db"), 0.95);
+      tl.fromTo(S("s1", ".drops .ic"), { y: -10, opacity: 1 }, { y: 60, opacity: 0, duration: 0.8, stagger: 0.27, repeat: 4, ease: "power1.in" }, 1.0);
+      pop(S("s1", ".hk"), 2.08, { scale: 0.6 });
+      tl.from(S("s1", ".flowline"), { opacity: 0, duration: 0.3 }, 2.51);
+      pop(S("s1", ".who"), 3.65, { rotation: -12 });
+
+      // plain text: the table shows every password as it is, then "ใช่ครับ!"
+      ribbon("s2", 5.95);
+      fadeIn(S("s2", ".desc"), 6.46);
+      rise(S("s2", ".tbl"), 6.6);
+      [7.16, 7.36, 7.56].forEach((t, n) => tl.from(S("s2", `.r${n + 1}`), { opacity: 0, x: -30, duration: 0.25 }, t));
+      pop(S("s2", ".stamp"), 8.28, { rotation: -20 });
+      m.pulse(S("s2", ".pv"), 8.4, 1.12);
+
+      // hashing: abc123 → # → a check value, not the real password
+      ribbon("s3", 9.25);
+      rise(S("s3", ".flow"), 10.3);
+      fadeIn(S("s3", ".desc"), 11.02);
+      tl.from(S("s3", ".c1"), { opacity: 0, scale: 0.8, duration: 0.3 }, 11.26);
+      tl.from(S("s3", ".a1, .c2"), { opacity: 0, scale: 0.6, duration: 0.3, stagger: 0.12, ease: "back.out(2)" }, 11.75);
+      tl.from(S("s3", ".a2, .c3"), { opacity: 0, scale: 0.6, duration: 0.3, stagger: 0.12, ease: "back.out(2)" }, 12.36);
+      pop(S("s3", ".nost"), 12.97, { scale: 0.7 });
+      tl.from(S("s3", ".nost .x"), { scale: 0, opacity: 0, duration: 0.3, ease: "back.out(2)" }, 13.58);
+
+      // salt: the same password with two salts, two different hashes
+      ribbon("s4", 14.44);
+      fadeIn(S("s4", ".desc"), 15.0);
+      rise(S("s4", ".s1r"), 15.36);
+      rise(S("s4", ".s2r"), 15.76);
+      tl.from(S("s4", ".h1, .h2"), { opacity: 0, x: -20, duration: 0.3 }, 16.32);
+      pop(S("s4", ".neq"), 16.68);
+
+      // bcrypt: the cost to guess grows
+      ribbon("s5", 18.0);
+      rise(S("s5", ".cost"), 18.61);
+      fadeIn(S("s5", ".desc"), 18.61);
+      tl.from(S("s5", ".f1"), { scaleX: 0, duration: 0.4 }, 18.9);
+      tl.fromTo(S("s5", ".f2"), { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "power2.out" }, 19.16);
+      m.pulse(S("s5", ".b2 .hg"), 20.0, 1.15);
+
+      // remember
+      tl.fromTo(S("o", ".bigmark"), { scale: 0, rotation: -25 }, { scale: 1, rotation: -6, duration: 0.5, ease: "back.out(2)" }, 21.27);
+      tl.to(S("o", ".bigmark"), { scale: 1.1, duration: 0.3, yoyo: true, repeat: 5, ease: "sine.inOut" }, 21.9);
+      tl.from(S("o", ".rc"), { y: 30, opacity: 0, duration: 0.35, stagger: 0.2, ease: "back.out(1.8)" }, 22.1);
+      pop(S("o", ".safe"), 24.57, { rotation: -12 });
+
+      // subtitles: each chunk shows from its start until the next chunk starts
+      const SUBS = [{"start":0,"text":"ถ้าฐานข้อมูล"},{"start":0.88,"text":"รั่วคืนนี้"},{"start":2.08,"text":"Hacker"},{"start":2.51,"text":"จะรู้"},{"start":2.87,"text":"รหัสผ่านของ"},{"start":3.65,"text":"User"},{"start":3.94,"text":"ทุกคนทันที"},{"start":4.66,"text":"ไหม"},{"start":5.87,"text":"ถ้าคุณเก็บ"},{"start":6.46,"text":"Password"},{"start":6.93,"text":"เป็น"},{"start":7.16,"text":"Plain"},{"start":7.55,"text":"Text"},{"start":8.28,"text":"ใช่ครับ"},{"start":9.14,"text":"วิธีป้องกัน"},{"start":10.05,"text":"คือ"},{"start":10.3,"text":"Hashing"},{"start":11.02,"text":"แปลง"},{"start":11.26,"text":"Password"},{"start":11.75,"text":"เป็นค่าที่"},{"start":12.36,"text":"ใช้ตรวจสอบ"},{"start":12.97,"text":"แทนการเก็บ"},{"start":13.58,"text":"รหัสจริง"},{"start":14.44,"text":"Salt"},{"start":15,"text":"ช่วยให้"},{"start":15.36,"text":"Password"},{"start":15.76,"text":"เดียวกันได้"},{"start":16.32,"text":"Hash"},{"start":16.68,"text":"ต่างกัน"},{"start":17.74,"text":"ส่วน"},{"start":18,"text":"bcrypt"},{"start":18.61,"text":"ช่วยเพิ่ม"},{"start":19.16,"text":"ต้นทุนในการ"},{"start":19.84,"text":"เดารหัสผ่าน"},{"start":21.27,"text":"จำไว้ครับ"},{"start":22.1,"text":"ฐานข้อมูล"},{"start":22.8,"text":"รั่วได้"},{"start":23.74,"text":"แต่"},{"start":23.9,"text":"Password"},{"start":24.57,"text":"ไม่ควรรั่ว"},{"start":25.22,"text":"ตามไปด้วย"}];
+      const subs = document.getElementById("subs");
+      let shown = -1;
+      const showSubs = (t) => {
+        let i = -1;
+        for (let k = 0; k < SUBS.length && SUBS[k].start <= t; k++) i = k;
+        if (t >= 25.8) i = -1;
+        if (i !== shown) {
+          shown = i;
+          subs.innerHTML = i < 0 ? "" : `<div class="sl"><p>${SUBS[i].text}</p></div>`;
+          // one line only (wrapping cuts Thai words): a long chunk shrinks to the desk width, never below 36 px
+          const p = subs.querySelector("p");
+          if (p && p.scrollWidth > 490) p.style.fontSize = Math.max(36, (60 * 490) / p.scrollWidth) + "px";
+        }
+        // each chunk pops in over 0.18 s, from the seek time so every frame renders the same
+        const sl = subs.querySelector(".sl");
+        if (!sl) return;
+        const e = 1 - Math.pow(1 - Math.min(Math.max((t - SUBS[i].start) / 0.18, 0), 1), 3);
+        sl.style.opacity = e;
+        sl.style.transform = `translateY(${(1 - e) * 16}px) scale(${0.92 + 0.08 * e})`;
+      };
+      window.addEventListener("hf-seek", (e) => showSubs(e.detail.time));
+      showSubs(window.__hfThreeTime || 0);
+
+      tl.set({}, {}, 27.5);
+    </script>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.2/+esm";
+      import { buildCharacter } from "./shared/character/character.js";
+      import { animateCharacter } from "./shared/character/driver.js";
+      import { buildProp } from "./shared/character/studio.js";
+
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("char"), antialias: true, alpha: true });
+      renderer.setSize(1080, 1920, false);
+      renderer.setPixelRatio(1);
+      const scene = new THREE.Scene();
+      // orthographic in frame pixels: x right, y up (so screen y = -world y)
+      const camera = new THREE.OrthographicCamera(0, 1080, 0, -1920, -2000, 2000);
+      camera.position.z = 1000;
+      scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+      sun.position.set(3, 5, 7);
+      scene.add(sun);
+
+      // seated host at the mic desk, computer desk on the left, server rack on the right (LAYOUT-RULES 10.3)
+      const FLOOR = 1520, SIDE = 1580, S = 115, X = 540;
+      const props = [["desk", 120, 95, 0.35, SIDE], ["rack", 940, 85, -0.35, SIDE], ["micdesk", X, S, 0, FLOOR]].map(([name, x, s, yaw, floor]) => {
+        const p = buildProp(THREE, name, { yaw });
+        p.root.position.set(x, -floor, 0);
+        p.root.scale.setScalar(s);
+        scene.add(p.root);
+        return p;
+      });
+      const me = buildCharacter(THREE, "casual"); // one outfit per clip
+      me.setSeated(0.3);
+      scene.add(me.root);
+
+      // pointer comes out on its own while pointing (hostProp), hands back on the desk otherwise
+      const poseKeys = [
+        [0, "deskTalk"], [3.4, "deskTalk"], [3.8, "think"], [5.2, "think"], [5.6, "pointUp"],
+        [20.6, "pointUp"], [21.0, "deskTalk"], [25.4, "deskTalk"], [25.8, "thumb"], [27.5, "thumb"],
+      ];
+      const placeKeys = [[0, [X, FLOOR - 0.35 * S, S]], [27.5, [X, FLOOR - 0.35 * S, S]]];
+      // pauses in the voiceover (ffmpeg silencedetect): the mouth only moves outside these
+      const quiet = [[1.61, 2.08], [4.87, 5.87], [7.86, 8.28], [8.75, 9.14], [10.63, 11.02], [14.07, 14.44], [17.32, 17.74], [18.38, 18.61], [20.51, 21.27], [21.73, 22.1], [23.34, 23.74], [24.34, 24.57]];
+      const blinks = [1.2, 6.5, 12.0, 17.8, 23.0, 26.6];
+
+      const pose = animateCharacter(me, {
+        poseKeys, placeKeys, quiet, talk: [0.05, 25.8], end: 27.5, blinks, hostProp: true,
+        nods: [[8.3, 8.9], [16.7, 17.3]], grinFrom: 25.6,
+      });
+      function renderAt(t) {
+        pose(t);
+        for (const p of props) p.update(t);
+        renderer.render(scene, camera);
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(window.__hfThreeTime || 0);
+    </script>
+  </body>
+</html>

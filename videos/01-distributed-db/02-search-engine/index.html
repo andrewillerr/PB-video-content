@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <title>How Search Engines Work</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="shared/runtime/theme.css">
+    <style>
+      @font-face { font-family: "Prompt"; font-weight: 400; src: url("shared/fonts/prompt-thai-400-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 600; src: url("shared/fonts/prompt-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 700; src: url("shared/fonts/prompt-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      :root { --hand: "Mali", sans-serif; --sans: "Prompt", sans-serif; --mono: "JB Mono", monospace; --ink: #1d2433; --yellow: #ffd84d; --navy: #16213a;
+        --rp: #2563eb; --rp-l: #e0ecff; --gw: #16a34a; --gw-l: #dcf5e4; --lb: #ea580c; --lb-l: #ffead6; }
+      #root, html, body { background: #e7edf3; }
+      #bg { background: linear-gradient(180deg, #d7e2ee 0%, #e9eef3 52%, #e6ddd0 52.2%, #efe8dc 100%); }
+      #bg .win { position: absolute; top: 120px; width: 300px; height: 760px; border-radius: 18px; background: linear-gradient(180deg, #f6fbff, #dce8f4); filter: blur(10px); opacity: 0.9; }
+      #bg .plant { position: absolute; border-radius: 50%; background: #8fb39a; filter: blur(22px); opacity: 0.75; }
+      .tint { z-index: 1; }
+      #char { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 3; }
+      #watermark { color: #2a3448; }
+      .scene { z-index: 4; color: var(--ink); }
+
+      /* text blocks */
+      /* hand-drawn look: blob bubbles, brush ribbons, rounded handwriting font, everything a little tilted */
+      .bubble { position: absolute; left: 90px; right: 90px; top: 320px; padding: 44px 54px 48px; border-radius: 70px 48px 64px 40px / 52px 70px 44px 66px; background: #fff;
+        box-shadow: 0 18px 40px rgba(22, 33, 58, 0.16); font-family: var(--hand); font-weight: 700; font-size: 64px; line-height: 1.4; text-wrap: pretty; transform: rotate(-3deg); }
+      .bubble::after { content: ""; position: absolute; left: 190px; bottom: -34px; border: 22px solid transparent; border-top: 22px solid #fff; border-left: 22px solid #fff; }
+      .bubble .bl { display: block; }
+      /* the spoken line: sits right above the character, tail on the mouth (--tail = tip x inside the bubble),
+         one phrase at a time like a subtitle, so the top of the frame is free for the big visual */
+      .say { position: absolute; left: 90px; right: 90px; top: 840px; height: 140px; border-radius: 60px 44px 56px 40px / 48px 60px 42px 56px; background: #fff;
+        box-shadow: 0 18px 40px rgba(22, 33, 58, 0.16); transform: rotate(-1.5deg); }
+      .say::after { content: ""; position: absolute; left: var(--tail, 190px); bottom: -34px; border: 22px solid transparent; border-top: 22px solid #fff; border-left: 22px solid #fff; }
+      .say .ph { position: absolute; inset: 0; padding: 0 40px; line-height: 140px; text-align: center; font-family: var(--hand); font-weight: 700; font-size: 58px; white-space: nowrap; }
+      .say .ph + .ph { opacity: 0; }
+      .say .hl { line-height: 1.35; vertical-align: middle; }
+      /* hook visual, big: the search bar and the result count fill the top of the frame */
+      #s1 .sbar { height: 150px; padding: 0 44px; gap: 26px; font-size: 80px; border-width: 5px; }
+      #s1 .sbar .ic { width: 76px; height: 76px; }
+      #s1 .count { font-size: 50px; line-height: 1.25; }
+      #s1 .count b { font-size: 120px; }
+      /* outro recap: the three steps as a row under the bookmark */
+      .recap { position: absolute; left: 90px; right: 90px; top: 690px; display: flex; justify-content: center; align-items: center; gap: 18px; font-family: var(--hand); font-weight: 700; font-size: 44px; }
+      .recap .rc { display: flex; align-items: center; gap: 10px; padding: 12px 24px; border-radius: 24px; background: #fff; border: 4px solid var(--c); color: var(--c); }
+      .recap .rc .ic { width: 44px; height: 44px; }
+      .recap .arr { font-style: normal; color: #475569; }
+      .hl { display: inline-block; padding: 0 14px; border-radius: 14px; background: var(--yellow); white-space: nowrap; }
+      .ribbon { position: absolute; left: 70px; top: 330px; padding: 22px 70px 28px 60px; color: #fff; font-family: var(--hand); font-weight: 700; font-size: 80px; line-height: 1.15; white-space: nowrap;
+        transform: rotate(-3deg); filter: drop-shadow(0 10px 14px rgba(22, 33, 58, 0.22));
+        clip-path: polygon(2% 12%, 18% 4%, 40% 9%, 62% 2%, 84% 7%, 99% 0%, 96% 22%, 100% 46%, 97% 70%, 100% 94%, 80% 89%, 58% 97%, 36% 90%, 14% 98%, 0% 90%, 3% 66%, 0% 42%, 4% 24%); }
+      .desc { position: absolute; left: 90px; right: 90px; top: 498px; font-family: var(--hand); font-weight: 700; font-size: 46px; line-height: 1.42; transform: rotate(-1.5deg); }
+      .desc .dl { display: block; white-space: nowrap; }
+      .desc small { font-size: 28px; font-weight: 600; color: #475569; }
+      .mk { background: linear-gradient(transparent 58%, rgba(255, 216, 77, 0.85) 58%); }
+      .navytag { position: absolute; left: 0; right: 0; top: 336px; display: flex; justify-content: center; }
+      .navytag span { padding: 14px 56px 20px; border-radius: 60px 44px 64px 40px / 44px 60px 40px 64px; background: var(--navy); color: #fff; font-family: var(--hand); font-weight: 700; font-size: 70px;
+        box-shadow: 0 12px 26px rgba(22, 33, 58, 0.25); transform: rotate(-2deg); }
+      .note { position: absolute; left: 470px; right: 80px; top: 1250px; padding: 30px 40px 34px; border-radius: 80px 56px 90px 60px / 60px 90px 56px 80px; background: #fde98a;
+        font-family: var(--hand); font-weight: 700; font-size: 42px; line-height: 1.6; transform: rotate(-4deg); box-shadow: 0 10px 22px rgba(22, 33, 58, 0.1); }
+      .note::before { content: ""; position: absolute; left: -30px; top: 60px; border: 18px solid transparent; border-right: 26px solid #fde98a; border-left: 0; }
+      .note b { font-weight: 700; }
+      .hand { position: absolute; font-family: var(--hand); font-weight: 700; font-size: 34px; line-height: 1.35; color: #334155; transform: rotate(5deg); text-align: center; }
+
+      /* diagram pieces */
+      .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* inline Lucide icons */
+      .wires { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; pointer-events: none; }
+      .wires path { fill: none; stroke: #64748b; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+      .user { position: absolute; width: 150px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 600; font-size: 28px; }
+      .user .ic { width: 96px; height: 96px; color: #3b82f6; }
+      .box { position: absolute; border-radius: 28px; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+        font-weight: 700; font-size: 27px; text-align: center; line-height: 1.2; box-shadow: 0 14px 28px rgba(22, 33, 58, 0.22); }
+      .box .ic { width: 72px; height: 72px; }
+      .svc { position: absolute; left: 730px; width: 260px; height: 86px; border-radius: 20px; background: #fff; border: 3px solid #cfe9d8; display: flex; align-items: center; gap: 14px;
+        padding: 0 18px; font-weight: 600; font-size: 27px; white-space: nowrap; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1); }
+      .svc .ic { width: 44px; height: 44px; color: var(--gw); flex: none; }
+      .srv { position: absolute; display: flex; align-items: center; gap: 14px; padding: 0 18px; border-radius: 18px; background: #fff; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1);
+        font-weight: 600; font-size: 28px; white-space: nowrap; }
+      .srv .ic { width: 48px; height: 48px; color: #334155; flex: none; }
+      .bar { position: absolute; left: 18px; right: 18px; bottom: 14px; height: 12px; border-radius: 6px; background: #e2e8f0; overflow: hidden; }
+      .bar i { position: absolute; inset: 0; background: var(--lb); transform-origin: 0 50%; transform: scaleX(0); }
+      .hidebox { position: absolute; left: 760px; top: 700px; width: 230px; height: 360px; border: 4px dashed #64748b; border-radius: 24px; }
+      .cap { position: absolute; text-align: center; font-weight: 600; font-size: 26px; line-height: 1.3; color: #334155; white-space: nowrap; }
+      .chip { position: absolute; top: 1036px; width: 280px; height: 118px; border-radius: 24px; background: #fff; border: 3px solid #cfe9d8; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 8px; text-align: center; font-weight: 600; font-size: 26px; line-height: 1.25; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1); }
+      .chip .ic { width: 42px; height: 42px; color: var(--gw); }
+      .chips3 .chip { font-family: var(--hand); font-weight: 700; font-size: 27px; gap: 4px; }
+      .rack { position: absolute; width: 120px; height: 62px; border-radius: 12px; background: linear-gradient(#2b3b5e, #1c2843); box-shadow: 0 6px 12px rgba(22, 33, 58, 0.25);
+        background-image: linear-gradient(#3d5080 0 0), linear-gradient(#3d5080 0 0), linear-gradient(#2b3b5e, #1c2843); background-size: 64px 6px, 64px 6px, 100% 100%;
+        background-position: 14px 18px, 14px 36px, 0 0; background-repeat: no-repeat; }
+      .rack::after { content: ""; position: absolute; right: 14px; top: 16px; width: 10px; height: 10px; border-radius: 50%; background: #4ade80; box-shadow: 0 18px 0 #4ade80; }
+      .spark { position: absolute; width: 60px; height: 60px; }
+      .spark path { fill: none; stroke: #1d2433; stroke-width: 5; stroke-linecap: round; }
+      .pkt { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 4px 10px rgba(22, 33, 58, 0.3); z-index: 2; }
+      .label { position: absolute; font-family: var(--mono); font-weight: 700; font-size: 24px; color: #475569; white-space: nowrap; }
+
+      /* summary cards */
+      .scard { position: absolute; left: 90px; right: 90px; height: 180px; border-radius: 32px; display: flex; align-items: center; gap: 30px; padding: 0 36px;
+        box-shadow: 0 12px 24px rgba(22, 33, 58, 0.12); }
+      .scard .tile { width: 112px; height: 112px; border-radius: 28px; color: #fff; padding: 22px; flex: none; }
+      .scard h3 { font-weight: 700; font-size: 50px; line-height: 1.15; white-space: nowrap; }
+      .scard p { font-weight: 600; font-size: 32px; color: #334155; white-space: nowrap; }
+
+      /* stack (scene 6, 7) */
+      .bar3 { position: absolute; height: 90px; border-radius: 22px; color: #fff; display: flex; align-items: center; justify-content: center; gap: 18px; font-weight: 700; font-size: 36px;
+        box-shadow: 0 10px 22px rgba(22, 33, 58, 0.2); white-space: nowrap; }
+      .bar3 .ic { width: 50px; height: 50px; }
+      .cloud { position: absolute; height: 84px; border-radius: 999px; background: #fff; border: 4px solid #93c5fd; display: flex; align-items: center; justify-content: center; gap: 14px;
+        font-weight: 700; font-size: 34px; color: var(--rp); }
+      .cloud .ic { width: 48px; height: 48px; }
+      .tileS { position: absolute; border-radius: 22px; background: #fff; border: 3px solid #dbe3ee; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+        font-weight: 600; font-size: 28px; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1); white-space: nowrap; }
+      .tileS .ic { width: 64px; height: 64px; color: #334155; }
+      .browser { position: absolute; left: 90px; right: 90px; top: 460px; height: 700px; border-radius: 30px; background: rgba(255, 255, 255, 0.95); border: 3px solid #cfd8e6;
+        box-shadow: 0 18px 36px rgba(22, 33, 58, 0.16); }
+      .browser .top { display: flex; align-items: center; gap: 12px; padding: 18px 24px; border-bottom: 3px solid #e2e8f0; }
+      .browser .top i { width: 18px; height: 18px; border-radius: 50%; background: #ef4444; } .browser .top i:nth-child(2) { background: #f59e0b; } .browser .top i:nth-child(3) { background: #22c55e; }
+      .browser .url { margin-left: 14px; flex: 1; padding: 6px 22px; border-radius: 999px; background: #f1f5f9; font-family: var(--mono); font-size: 26px; color: #475569; }
+
+      /* intro props */
+      .qmark { position: absolute; left: 540px; top: 880px; font-family: var(--hand); font-weight: 700; font-size: 170px; color: var(--ink); transform: rotate(10deg); }
+      .laptop { position: absolute; left: 600px; top: 1270px; width: 390px; }
+      .laptop .scr { height: 230px; border-radius: 18px 18px 6px 6px; background: var(--navy); border: 10px solid #3b4252; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+      .laptop .scr i { display: block; height: 12px; border-radius: 6px; background: #7dd3fc; opacity: 0.8; }
+      .laptop .base { height: 26px; margin: 0 -26px; border-radius: 0 0 22px 22px; background: #cbd5e1; }
+
+      /* dark scenes */
+      .dark { background: radial-gradient(circle at 30% 20%, #2b3c63 0%, #142038 55%, #0d1628 100%); }
+      .sumline { position: absolute; left: 110px; font-family: var(--hand); font-weight: 700; color: #fff; transform: rotate(-4deg); }
+      .sumline .n { font-size: 58px; line-height: 1.45; white-space: nowrap; }
+      .sumline .v { font-size: 54px; line-height: 1.45; color: var(--yellow); white-space: nowrap; }
+      .sumline svg { position: absolute; left: 60px; bottom: -14px; width: 420px; height: 24px; overflow: visible; }
+      .sumline svg path { fill: none; stroke: var(--yellow); stroke-width: 6; stroke-linecap: round; }
+      .sticker { position: absolute; font-family: var(--hand); padding: 18px 34px; border-radius: 22px; background: var(--yellow); border: 4px solid var(--ink); font-size: 50px; font-weight: 700; color: var(--ink);
+        transform: rotate(-6deg); box-shadow: 0 10px 0 var(--ink); white-space: nowrap; }
+      .tags { position: absolute; left: 110px; top: 830px; font-family: var(--hand); font-weight: 700; font-size: 48px; line-height: 1.6; color: #e2e8f0; transform: rotate(-6deg); }
+      .heart { position: absolute; width: 100px; height: 100px; color: #ef4444; }
+      .heart svg { fill: #ef4444; }
+    
+      /* search-engine clip pieces */
+      .tag { position: absolute; font-family: var(--hand); font-weight: 700; font-size: 34px; white-space: nowrap; }
+      .ill { position: absolute; height: auto; filter: drop-shadow(0 10px 18px rgba(22, 33, 58, 0.12)); }
+      .sbar { position: absolute; display: flex; align-items: center; gap: 16px; padding: 0 28px; height: 96px; border-radius: 999px; background: #fff; border: 4px solid #cbd5e1;
+        box-shadow: 0 12px 24px rgba(22, 33, 58, 0.14); font-family: var(--hand); font-weight: 700; font-size: 40px; white-space: nowrap; overflow: hidden; }
+      .sbar .ic { width: 50px; height: 50px; color: var(--rp); flex: none; }
+      .sbar .typed { display: inline-block; overflow: hidden; vertical-align: middle; line-height: 1.5; padding-block: 12px; } /* room for Thai upper vowels */
+      .count { position: absolute; font-family: var(--hand); font-weight: 700; font-size: 34px; color: #334155; white-space: nowrap; }
+      .count b { font-family: var(--mono); font-size: 46px; color: var(--rp); }
+      .step { position: absolute; left: 90px; right: 90px; height: 170px; border-radius: 32px; display: flex; align-items: center; gap: 28px; padding: 0 36px;
+        box-shadow: 0 12px 24px rgba(22, 33, 58, 0.12); }
+      .step .num { width: 84px; height: 84px; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; font-family: var(--hand); font-weight: 700; font-size: 46px; flex: none; }
+      .step .ic { width: 70px; height: 70px; flex: none; }
+      .step h3 { font-family: var(--hand); font-weight: 700; font-size: 52px; white-space: nowrap; }
+      .page { position: absolute; width: 150px; height: 120px; border-radius: 18px; background: #fff; border: 4px solid #cbd5e1; padding: 14px 16px; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.12); }
+      .page i { display: block; height: 10px; border-radius: 5px; background: #cbd5e1; margin-bottom: 10px; }
+      .page i:first-child { width: 60%; background: #94a3b8; }
+      .page .new { position: absolute; right: -16px; top: -18px; padding: 2px 14px; border-radius: 999px; background: var(--yellow); border: 3px solid var(--ink); font-family: var(--hand); font-weight: 700; font-size: 24px; }
+      .botc { position: absolute; width: 92px; height: 92px; border-radius: 50%; background: var(--rp); color: #fff; padding: 16px; box-shadow: 0 10px 20px rgba(37, 99, 235, 0.35); z-index: 3; margin: -46px 0 0 -46px; }
+      .doc { position: absolute; border-radius: 24px; background: #fff; border: 4px solid #cbd5e1; padding: 24px; box-shadow: 0 10px 22px rgba(22, 33, 58, 0.12); }
+      .doc p { font-family: var(--hand); font-weight: 700; font-size: 30px; line-height: 1.6; color: #475569; }
+      .doc .w { padding: 0 8px; border-radius: 10px; }
+      .chipw { position: absolute; padding: 6px 20px; border-radius: 999px; background: var(--gw); color: #fff; font-family: var(--hand); font-weight: 700; font-size: 30px; white-space: nowrap; z-index: 3; }
+      .idx { position: absolute; border-radius: 24px; background: #fff; border: 4px solid #b6e6c5; overflow: hidden; box-shadow: 0 12px 24px rgba(22, 33, 58, 0.14); }
+      .idx .hd { display: flex; align-items: center; gap: 12px; padding: 14px 22px; background: var(--gw); color: #fff; font-family: var(--hand); font-weight: 700; font-size: 32px; }
+      .idx .hd .ic { width: 40px; height: 40px; }
+      .idx .row { display: flex; justify-content: space-between; padding: 16px 22px; border-bottom: 2px solid #dcf5e4; font-family: var(--hand); font-weight: 700; font-size: 32px; }
+      .idx .row span:last-child { font-family: var(--mono); font-size: 26px; color: #166534; }
+      .res { position: absolute; left: 330px; width: 660px; height: 120px; border-radius: 22px; background: #fff; border: 4px solid #fed7aa; display: flex; align-items: center; gap: 20px; padding: 0 24px;
+        box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1); font-family: var(--hand); font-weight: 700; font-size: 32px; }
+      .res .rk { width: 64px; height: 64px; border-radius: 50%; background: var(--lb); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 34px; flex: none; }
+      .res small { display: block; font-family: var(--mono); font-size: 22px; color: #64748b; font-weight: 500; }
+      .factors { position: absolute; left: 90px; right: 90px; top: 1250px; display: flex; gap: 16px; justify-content: flex-end; }
+      .factors span { padding: 10px 20px; border-radius: 18px; background: #fff4c2; border: 3px solid #f2d36b; font-family: var(--hand); font-weight: 700; font-size: 28px; white-space: nowrap; }
+      .bigmark { position: absolute; width: 220px; height: 220px; border-radius: 48px; background: var(--yellow); border: 5px solid var(--ink); color: var(--ink); padding: 40px; box-shadow: 0 12px 0 var(--ink); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-fps="60" data-start="0" data-duration="43" data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="43" data-track-index="0">
+        <div class="win" style="left: 60px"></div><div class="win" style="left: 400px"></div><div class="win" style="left: 740px"></div>
+        <div class="plant" style="left: -80px; top: 1180px; width: 260px; height: 420px"></div>
+        <div class="plant" style="left: 900px; top: 1240px; width: 260px; height: 380px"></div>
+      </div>
+      <div class="clip tint" data-start="8.5" data-duration="6.3" data-track-index="1" style="background: rgba(219, 234, 254, 0.78)"></div>
+      <div class="clip tint" data-start="14.8" data-duration="7.3" data-track-index="1" style="background: rgba(220, 245, 228, 0.8)"></div>
+      <div class="clip tint" data-start="22.1" data-duration="9.2" data-track-index="1" style="background: rgba(255, 237, 214, 0.82)"></div>
+      <div class="clip tint" data-start="31.3" data-duration="5.5" data-track-index="1" style="background: rgba(226, 236, 250, 0.75)"></div>
+
+      <!-- 1. hook: one word in, a million results out -->
+      <div id="s1" class="clip scene" data-start="0" data-duration="4.8" data-track-index="2">
+        <div class="sbar s1bar" style="left: 90px; top: 400px; width: 900px"><i class="ic" data-i="search"></i><span class="typed t1">แมว</span></div>
+        <div class="count cnt" style="left: 100px; top: 590px">ผลลัพธ์ประมาณ<br><b class="num">0</b> รายการ</div>
+        <div class="say" style="--tail: 190px"><span class="ph">ทำไมเราค้นหาแค่คำเดียว</span><span class="ph">แต่ <span class="hl">Google</span> กลับหาเว็บ</span><span class="ph">มาให้เราเป็นล้าน?</span></div>
+      </div>
+
+      <!-- 2. three steps -->
+      <div id="s2" class="clip scene" data-start="4.8" data-duration="3.7" data-track-index="2">
+        <div class="navytag"><span>เบื้องหลังมี 3 ขั้นตอน</span></div>
+        <div class="step k1" style="top: 480px; background: var(--rp-l); border: 3px solid #bcd3fb"><div class="num" style="background: var(--rp)">1</div><i class="ic" data-i="bot" style="color: var(--rp)"></i><h3>Crawling</h3></div>
+        <div class="step k2" style="top: 680px; background: var(--gw-l); border: 3px solid #b6e6c5"><div class="num" style="background: var(--gw)">2</div><i class="ic" data-i="book-open" style="color: var(--gw)"></i><h3>Indexing</h3></div>
+        <div class="step k3" style="top: 880px; background: var(--lb-l); border: 3px solid #fbd0a7"><div class="num" style="background: var(--lb)">3</div><i class="ic" data-i="list-ordered" style="color: var(--lb)"></i><h3>Ranking</h3></div>
+      </div>
+
+      <!-- 3. crawling: a bot follows links and finds a new page -->
+      <div id="s3" class="clip scene" data-start="8.5" data-duration="6.3" data-track-index="2">
+        <div class="ribbon" style="background: var(--rp)">1 · Crawling</div>
+        <div class="desc" data-layout-allow-overlap><span class="dl">ขั้นแรก Crawling</span><span class="dl">คือการที่<span class="mk">บ็อต</span>ออกไปสำรวจเว็บไซต์ต่าง ๆ</span><span class="dl">และ<span class="mk">ตามลิงก์</span>เพื่อค้นหาหน้าเว็บใหม่</span></div>
+        <svg class="wires" viewBox="0 0 1080 1920">
+          <path class="lk" style="stroke-dasharray: 10 10" d="M240,840 L420,800 M240,860 L420,1000 M570,820 L740,860 M570,1000 L740,880 M890,900 L880,1000"/>
+        </svg>
+        <div class="page p1" style="left: 90px; top: 790px"><i></i><i></i><i style="width: 80%"></i></div><div class="page p2" style="left: 420px; top: 740px"><i></i><i></i><i style="width: 80%"></i></div><div class="page p3" style="left: 420px; top: 950px"><i></i><i></i><i style="width: 80%"></i></div><div class="page p4" style="left: 740px; top: 810px"><i></i><i></i><i style="width: 80%"></i></div><div class="page p5" style="left: 800px; top: 1000px"><i></i><i></i><i style="width: 80%"></i><span class="new">ใหม่!</span></div>
+        <div class="botc bot" style="left: 165px; top: 850px"><i class="ic" data-i="bot" style="width: 100%; height: 100%"></i></div>
+        <div class="note" style="top: 1260px; font-size: 38px"><b>Crawler</b><br>บ็อตที่ไล่อ่านเว็บ<br>ไปตามลิงก์</div>
+      </div>
+
+      <!-- 4. indexing: words from the page go into the index -->
+      <div id="s4" class="clip scene" data-start="14.8" data-duration="7.3" data-track-index="2">
+        <div class="ribbon" style="background: var(--gw)">2 · Indexing</div>
+        <div class="desc" data-layout-allow-overlap><span class="dl">นำข้อมูลจากหน้าเว็บมาวิเคราะห์</span><span class="dl">แล้วจัดเก็บลงใน<span class="mk">อินเด็กซ์</span> (สารบัญคำ)</span><span class="dl">เพื่อให้ค้นหาได้รวดเร็ว</span></div>
+        <div class="doc" style="left: 90px; top: 760px; width: 330px"><p><span class="w w1">วิธีเลี้ยง</span><span class="w w2">แมว</span><br>ให้กิน<span class="w w3">อาหาร</span><br>ที่เหมาะกับวัย</p></div>
+        <div class="chipw c1" style="left: 110px; top: 990px">วิธีเลี้ยง</div>
+        <div class="chipw c2" style="left: 270px; top: 990px">แมว</div>
+        <div class="chipw c3" style="left: 170px; top: 1060px">อาหาร</div>
+        <div class="idx" style="left: 470px; top: 760px; width: 520px">
+          <div class="hd"><i class="ic" data-i="book-open"></i>อินเด็กซ์</div>
+          <div class="row r1"><span>แมว</span><span>หน้า 1, 9, <b class="add">4</b></span></div>
+          <div class="row r2"><span>อาหาร</span><span>หน้า 2, <b class="add">4</b></span></div>
+          <div class="row r3"><span>วิธีเลี้ยง</span><span>หน้า 7, <b class="add">4</b></span></div>
+        </div>
+        <div class="tag fast" style="left: 600px; top: 1130px; display: flex; align-items: center; gap: 10px; color: #166534"><i class="ic" data-i="zap" style="width: 46px; height: 46px; color: #eab308"></i>หาเจอทันที</div>
+      </div>
+
+      <!-- 5. ranking: matching pages get ordered -->
+      <div id="s5" class="clip scene" data-start="22.1" data-duration="9.2" data-track-index="2">
+        <div class="ribbon" style="background: var(--lb)">3 · Ranking</div>
+        <div class="desc" data-layout-allow-overlap style="font-size: 42px"><span class="dl">เมื่อเราพิมพ์คำค้น</span><span class="dl">ระบบดึงข้อมูลที่เกี่ยวข้อง แล้วจัดอันดับ</span><span class="dl">ว่าเว็บไหนควรแสดงก่อน</span></div>
+        <div class="sbar s5bar" style="left: 330px; top: 700px; width: 660px; height: 84px; font-size: 34px"><i class="ic" data-i="search" style="color: var(--lb)"></i><span class="typed t5">วิธีเลี้ยงแมว</span></div>
+        <div class="res ra" style="top: 820px"><div class="rk">?</div><div>เว็บ A<small>pet-a.com</small></div></div>
+        <div class="res rb" style="top: 960px"><div class="rk">?</div><div>เว็บ B<small>cat-care.com</small></div></div>
+        <div class="res rc" style="top: 1100px"><div class="rk">?</div><div>เว็บ C<small>random.net</small></div></div>
+        <div class="factors"><span>ตรงคำค้น</span><span>เว็บอื่นลิงก์มา</span><span>เนื้อหาใหม่</span></div>
+      </div>
+
+      <!-- 6. summary -->
+      <div id="s6" class="clip scene" data-start="31.3" data-duration="5.5" data-track-index="2">
+        <div class="navytag"><span>สรุปง่าย ๆ</span></div>
+        <div class="step k1" style="top: 480px; background: var(--rp-l); border: 3px solid #bcd3fb"><i class="ic" data-i="bot" style="color: var(--rp)"></i><h3>Crawl</h3><h3 style="margin-left: auto; font-size: 44px">= ค้นหา</h3></div>
+        <div class="step k2" style="top: 680px; background: var(--gw-l); border: 3px solid #b6e6c5"><i class="ic" data-i="book-open" style="color: var(--gw)"></i><h3>Index</h3><h3 style="margin-left: auto; font-size: 44px">= จัดเก็บ</h3></div>
+        <div class="step k3" style="top: 880px; background: var(--lb-l); border: 3px solid #fbd0a7"><i class="ic" data-i="list-ordered" style="color: var(--lb)"></i><h3>Rank</h3><h3 style="margin-left: auto; font-size: 44px">= จัดอันดับ</h3></div>
+      </div>
+
+      <!-- 7. save this clip -->
+      <div id="s7" class="clip scene" data-start="36.8" data-duration="6.2" data-track-index="2">
+        <div class="bigmark bm" style="left: 410px; top: 360px; width: 260px; height: 260px; padding: 50px"><i class="ic" data-i="bookmark" style="width: 100%; height: 100%"></i></div>
+        <div class="recap">
+          <span class="rc" style="--c: var(--rp)"><i class="ic" data-i="bot"></i>Crawl</span><i class="arr">→</i>
+          <span class="rc" style="--c: var(--gw)"><i class="ic" data-i="book-open"></i>Index</span><i class="arr">→</i>
+          <span class="rc" style="--c: var(--lb)"><i class="ic" data-i="list-ordered"></i>Rank</span>
+        </div>
+        <div class="say" style="--tail: 300px"><span class="ph"><span class="hl">เซฟคลิปนี้ไว้!</span></span><span class="ph">ถ้าอยากเข้าใจเบื้องหลัง</span><span class="ph">เทคโนโลยีที่เราใช้ทุกวัน</span></div>
+      </div>
+
+      <canvas id="char" class="clip" data-start="0" data-duration="43" data-track-index="3"></canvas>
+      <div id="watermark" class="clip" data-start="0" data-duration="43" data-track-index="4">@p.the.dev</div>
+
+      <audio id="voice" src="voice.mp3" data-start="0" data-duration="41" data-track-index="5" data-volume="1"></audio>
+      <!--SFX:start-->
+      <audio id="sfx-001-pop" src="shared/sfx/pop.wav" data-start="0.3" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-002-key" src="shared/sfx/key.wav" data-start="0.8" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-003-key" src="shared/sfx/key.wav" data-start="0.95" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-004-key" src="shared/sfx/key.wav" data-start="1.1" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-005-key" src="shared/sfx/key.wav" data-start="1.25" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-006-whoosh" src="shared/sfx/whoosh.wav" data-start="4.7" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-007-pop" src="shared/sfx/pop.wav" data-start="5.7" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-008-pop" src="shared/sfx/pop.wav" data-start="6.4" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-009-pop" src="shared/sfx/pop.wav" data-start="7.1" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-010-whoosh" src="shared/sfx/whoosh.wav" data-start="8.4" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-011-pop" src="shared/sfx/pop.wav" data-start="9" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-012-draw" src="shared/sfx/draw.wav" data-start="10.3" data-duration="0.5" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="sfx-013-pop" src="shared/sfx/pop.wav" data-start="10.4" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-014-tick" src="shared/sfx/tick.wav" data-start="11.55" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-015-tick" src="shared/sfx/tick.wav" data-start="12.45" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-016-ding" src="shared/sfx/ding.wav" data-start="13.4" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-017-bubble" src="shared/sfx/bubble.wav" data-start="13.9" data-duration="0.28" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-018-whoosh" src="shared/sfx/whoosh.wav" data-start="14.7" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-019-pop" src="shared/sfx/pop.wav" data-start="17.6" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-020-pop" src="shared/sfx/pop.wav" data-start="17.85" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-021-pop" src="shared/sfx/pop.wav" data-start="18.1" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-022-tick" src="shared/sfx/tick.wav" data-start="19.95" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-023-tick" src="shared/sfx/tick.wav" data-start="20.3" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-024-tick" src="shared/sfx/tick.wav" data-start="20.65" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-025-chime" src="shared/sfx/chime.wav" data-start="21.3" data-duration="0.7" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-026-whoosh" src="shared/sfx/whoosh.wav" data-start="22" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-027-key" src="shared/sfx/key.wav" data-start="24.4" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-028-key" src="shared/sfx/key.wav" data-start="24.55" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-029-key" src="shared/sfx/key.wav" data-start="24.7" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-030-key" src="shared/sfx/key.wav" data-start="24.85" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-031-key" src="shared/sfx/key.wav" data-start="25" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-032-pop" src="shared/sfx/pop.wav" data-start="25.6" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-033-draw" src="shared/sfx/draw.wav" data-start="27.6" data-duration="0.5" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="sfx-034-pop" src="shared/sfx/pop.wav" data-start="28.3" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-035-ding" src="shared/sfx/ding.wav" data-start="28.4" data-duration="0.6" data-volume="0.45" data-track-index="6"></audio>
+      <audio id="sfx-036-pop" src="shared/sfx/pop.wav" data-start="28.5" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-037-pop" src="shared/sfx/pop.wav" data-start="28.7" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-038-pop" src="shared/sfx/pop.wav" data-start="29.6" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-039-whoosh" src="shared/sfx/whoosh.wav" data-start="31.2" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-040-pop" src="shared/sfx/pop.wav" data-start="32.71" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-041-pop" src="shared/sfx/pop.wav" data-start="34.09" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-042-pop" src="shared/sfx/pop.wav" data-start="35.37" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-043-whoosh" src="shared/sfx/whoosh.wav" data-start="36.7" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-044-bubble" src="shared/sfx/bubble.wav" data-start="36.9" data-duration="0.28" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-045-sparkle" src="shared/sfx/sparkle.wav" data-start="37.3" data-duration="0.8" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-046-pop" src="shared/sfx/pop.wav" data-start="38.3" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-047-pop" src="shared/sfx/pop.wav" data-start="38.66" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-048-pop" src="shared/sfx/pop.wav" data-start="39.02" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <!--SFX:end-->
+    </div>
+
+    <script src="shared/runtime/motion.js"></script>
+    <script>
+      // inline Lucide icons: <i class="ic" data-i="name"> gets its SVG before the timeline is built
+      const ICON = {"search": "<circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>", "bot": "<path d=\"M12 8V4H8\"/><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/><path d=\"M2 14h2\"/><path d=\"M20 14h2\"/><path d=\"M15 13v2\"/><path d=\"M9 13v2\"/>", "globe": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>", "file-text": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>", "book-open": "<path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>", "list-ordered": "<path d=\"M10 12h11\"/><path d=\"M10 18h11\"/><path d=\"M10 6h11\"/><path d=\"M4 10h2\"/><path d=\"M4 6h1v4\"/><path d=\"M6 18H4c0-1 2-2 2-3s-1-1.5-2-1\"/>", "trophy": "<path d=\"M6 9H4.5a2.5 2.5 0 0 1 0-5H6\"/><path d=\"M18 9h1.5a2.5 2.5 0 0 0 0-5H18\"/><path d=\"M4 22h16\"/><path d=\"M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22\"/><path d=\"M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22\"/><path d=\"M18 2H6v7a6 6 0 0 0 12 0V2Z\"/>", "bookmark": "<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"/>", "zap": "<path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\"/>", "link": "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"/><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"/>", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/><path d=\"M20 3v4\"/><path d=\"M22 5h-4\"/><path d=\"M4 17v2\"/><path d=\"M5 18H3\"/>", "star": "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/>", "arrow-right": "<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>", "layers": "<path d=\"m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z\"/><path d=\"m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65\"/><path d=\"m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65\"/>", "user": "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/>"};
+      document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = `<svg viewBox="0 0 24 24">${ICON[el.dataset.i]}</svg>`));
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      const m = HFMotion(tl);
+      const S = (n, q) => q.split(",").map((x) => `#s${n} ${x.trim()}`).join(", ");
+      // every cue below is a voice time (pauses found with ffmpeg silencedetect)
+      const lines = (n, times) => gsap.utils.toArray(S(n, ".desc .dl")).forEach((el, i) =>
+        tl.from(el, { opacity: 0, x: -30, duration: 0.4, ease: "power2.out" }, times[i]));
+      const ribbon = (n, at) => tl.from(S(n, ".ribbon"), { x: -120, opacity: 0, rotation: -8, duration: 0.5, ease: "back.out(1.6)" }, at);
+      const note = (n, at) => tl.from(S(n, ".note"), { scale: 0.7, opacity: 0, transformOrigin: "0% 30%", duration: 0.45, ease: "back.out(1.8)" }, at);
+      const type = (q, at, dur) => tl.fromTo(q, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: dur, ease: `steps(${Math.round(dur * 14)})` }, at);
+      gsap.utils.toArray(".tint").forEach((el, i) => tl.from(el, { opacity: 0, duration: 0.45 }, [8.5, 14.8, 22.1, 31.3][i]));
+
+      // 1. hook: type one word, the result count rolls into the millions
+      // the spoken line: the bubble pops on the first word, then each phrase replaces the last at the voice's own pauses
+      const say = (n, times) => {
+        const ph = gsap.utils.toArray(S(n, ".say .ph"));
+        tl.from(S(n, ".say"), { scale: 0.7, opacity: 0, transformOrigin: "25% 100%", duration: 0.4, ease: "back.out(1.8)" }, times[0]);
+        ph.forEach((el, i) => {
+          if (i) tl.fromTo(el, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.25, immediateRender: false }, times[i]);
+          if (i < ph.length - 1) tl.to(el, { opacity: 0, y: -14, duration: 0.2 }, times[i + 1] - 0.2);
+        });
+      };
+      say(1, [0.3, 2.42, 3.4]);
+      tl.from(S(1, ".s1bar"), { y: 40, opacity: 0, duration: 0.45, ease: "power2.out" }, 0.3);
+      type(S(1, ".t1"), 0.8, 0.6);
+      tl.from(S(1, ".cnt"), { opacity: 0, y: 10, duration: 0.3 }, 2.4);
+      const counter = { v: 0 }, numEl = document.querySelector("#s1 .num");
+      tl.to(counter, { v: 1250000, duration: 1.8, ease: "power2.out", onUpdate: () => (numEl.textContent = Math.round(counter.v).toLocaleString("en-US")) }, 2.5);
+
+      // 2. the three steps, one per beat
+      tl.from(S(2, ".navytag span"), { y: -30, opacity: 0, duration: 0.45, ease: "back.out(1.6)" }, 4.95);
+      [5.7, 6.4, 7.1].forEach((at, i) => tl.from(S(2, `.k${i + 1}`), { x: 80, opacity: 0, duration: 0.4, ease: "power3.out" }, at));
+
+      // 3. crawling: the bot hops page to page along the links and finds a new one
+      ribbon(3, 8.5); lines(3, [8.65, 10.18, 12.63]);
+      tl.from(S(3, ".page"), { scale: 0.6, opacity: 0, duration: 0.35, stagger: 0.1, ease: "back.out(1.8)" }, 9.0);
+      tl.from(S(3, ".p5"), { scale: 0, duration: 0.01 }, 9.0); // the new page shows up only when the bot finds it
+      tl.from(S(3, ".lk"), { opacity: 0, duration: 0.4 }, 10.3); // dashed links fade in
+      m.popIn(S(3, ".bot"), 10.4);
+      const hops = [[495, 800, ".p2", 11.0], [815, 870, ".p4", 11.9], [875, 1060, ".p5", 13.0]];
+      let px = 165, py = 850;
+      for (const [x, y, pg, at] of hops) {
+        tl.to(S(3, ".bot"), { x: x - 165, y: y - 850, duration: 0.6, ease: "power2.inOut" }, at);
+        tl.to(S(3, pg), { borderColor: "#2563eb", backgroundColor: "#e0ecff", duration: 0.2 }, at + 0.55);
+        px = x; py = y;
+      }
+      tl.fromTo(S(3, ".p5"), { scale: 0 }, { scale: 1, duration: 0.4, ease: "back.out(2)", immediateRender: false }, 12.9);
+      tl.from(S(3, ".new"), { scale: 0, rotation: -30, duration: 0.35, ease: "back.out(2.4)" }, 13.4);
+      note(3, 13.9);
+
+      // 4. indexing: words are pulled from the page and filed into the index
+      ribbon(4, 14.8); lines(4, [16.8, 19.21, 20.7]);
+      tl.from(S(4, ".doc"), { x: -40, opacity: 0, duration: 0.4 }, 15.2);
+      tl.from(S(4, ".idx"), { x: 40, opacity: 0, duration: 0.4 }, 15.6);
+      tl.to(S(4, ".w"), { backgroundColor: "#bbf7d0", duration: 0.25, stagger: 0.25 }, 17.2);
+      tl.from(S(4, ".chipw"), { scale: 0, opacity: 0, duration: 0.3, stagger: 0.25, ease: "back.out(2)" }, 17.6);
+      [[".c1", 270, 1012 - 990 + 42 * 2 + 124], [".c2", 270, 1012 - 990 + 42 * 0 + 124], [".c3", 270, 1012 - 1060 + 42 * 1 + 124 + 18]].forEach(([c, dx, dy], i) => {
+        const at = 19.4 + i * 0.35;
+        tl.to(S(4, c), { x: 700 - (i === 1 ? 270 : i === 0 ? 110 : 170), y: [960, 878, 1042][i] - [990, 990, 1060][i] - 90, scale: 0.7, opacity: 0, duration: 0.6, ease: "power2.in" }, at);
+        tl.from(S(4, `.r${[3, 1, 2][i]} .add`), { scale: 0, opacity: 0, duration: 0.3, ease: "back.out(2.4)" }, at + 0.55);
+      });
+      tl.from(S(4, ".fast"), { opacity: 0, y: 14, duration: 0.35 }, 20.8);
+      m.pulse(S(4, ".fast"), 21.3, 1.08);
+
+      // 5. ranking: matches come back unordered, then sort into first, second, third
+      ribbon(5, 22.1); lines(5, [24.2, 25.44, 27.4]);
+      tl.from(S(5, ".s5bar"), { opacity: 0, y: 20, duration: 0.35 }, 24.2);
+      type(S(5, ".t5"), 24.4, 0.8);
+      tl.from(S(5, ".res"), { x: 60, opacity: 0, duration: 0.35, stagger: 0.15, ease: "power2.out" }, 25.6);
+      // B moves to the top, A slides down; then the ranks appear
+      tl.to(S(5, ".rb"), { y: -140, duration: 0.6, ease: "power2.inOut" }, 27.6);
+      tl.to(S(5, ".ra"), { y: 140, duration: 0.6, ease: "power2.inOut" }, 27.6);
+      [[".rb", "1"], [".ra", "2"], [".rc", "3"]].forEach(([r, n], i) => {
+        tl.set(S(5, `${r} .rk`), { textContent: n }, 28.3 + i * 0.2);
+        m.pulse(S(5, `${r} .rk`), 28.3 + i * 0.2, 1.2);
+      });
+      tl.to(S(5, ".rb"), { borderColor: "#ea580c", duration: 0.3 }, 28.4);
+      tl.from(S(5, ".factors span"), { y: 20, opacity: 0, duration: 0.3, stagger: 0.2, ease: "back.out(1.8)" }, 29.6);
+
+      // 6. summary cards on the three keywords
+      tl.from(S(6, ".navytag span"), { y: -30, opacity: 0, duration: 0.45, ease: "back.out(1.6)" }, 31.46);
+      [32.71, 34.09, 35.37].forEach((at, i) => tl.from(S(6, `.k${i + 1}`), { x: 80, opacity: 0, duration: 0.4, ease: "power3.out" }, at));
+
+      // 7. save call
+      say(7, [36.9, 38.12, 39.4]);
+      tl.fromTo(S(7, ".bm"), { scale: 0, rotation: -25 }, { scale: 1, rotation: -6, duration: 0.5, ease: "back.out(2)" }, 37.3);
+      tl.from(S(7, ".recap > *"), { y: 30, opacity: 0, duration: 0.35, stagger: 0.18, ease: "back.out(1.8)" }, 38.3); // on "เบื้องหลัง"
+      tl.to(S(7, ".bm"), { scale: 1.1, duration: 0.3, yoyo: true, repeat: 5, ease: "sine.inOut" }, 39.0);
+
+      tl.set({}, {}, 43);
+    </script>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.2/+esm";
+      import { buildCharacter } from "./shared/character/character.js";
+      import { animateCharacter } from "./shared/character/driver.js";
+
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("char"), antialias: true, alpha: true });
+      renderer.setSize(1080, 1920, false);
+      renderer.setPixelRatio(1);
+      const scene = new THREE.Scene();
+      // orthographic in frame pixels: x right, y up (so screen y = -world y)
+      const camera = new THREE.OrthographicCamera(0, 1080, 0, -1920, -2000, 2000);
+      camera.position.z = 1000;
+      scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+      sun.position.set(3, 5, 7);
+      scene.add(sun);
+      const me = buildCharacter(THREE, "casual"); // one outfit per clip
+      scene.add(me.root);
+
+      const poseKeys = [
+        [0, "idle"], [0.4, "think"], [4.5, "think"],
+        [5.0, "pointUp"], [8.3, "pointUp"],
+        [8.7, "pointUp"], [14.6, "pointUp"],
+        [15.0, "pointUp"], [21.8, "pointUp"], // the index sits up and to the right
+        [22.3, "pointUp"], [28.1, "pointUp"], [28.5, "thumb"], [31.0, "thumb"],
+        [31.5, "pointUp"], [36.6, "pointUp"],
+        [37.0, "wave"], [43, "wave"],
+      ];
+      // [screen x, feet y, pixels per unit]
+      const placeKeys = [
+        [0, [270, 1600, 150]], [4.6, [270, 1600, 150]], [5.1, [230, 1600, 118]], [36.6, [230, 1600, 118]],
+        [37.1, [400, 1600, 160]], [43, [400, 1600, 160]],
+      ];
+      // pauses in the voiceover (ffmpeg silencedetect): the mouth only moves outside these
+      const quiet = [[1.95, 2.42], [4.62, 4.95], [8.34, 8.65], [9.14, 9.33], [9.9, 10.18], [12.44, 12.63], [14.57, 14.96], [16.41, 16.8], [18.93, 19.21], [21.97, 22.23], [23.84, 24.2], [25.18, 25.44], [29.36, 29.55], [31.19, 31.46], [32.45, 32.71], [33.83, 34.09], [35.1, 35.37], [36.67, 36.96], [37.91, 38.12]];
+      const blinks = [1.2, 6.0, 10.9, 15.7, 20.2, 24.9, 29.0, 33.4, 38.8, 41.9];
+
+      const pose = animateCharacter(me, {
+        poseKeys, placeKeys, quiet, talk: [0.1, 40.9], end: 43, blinks,
+        waves: [[37.2, 44]], bounce: [[39.0, 44]], nods: [[28.5, 29.4]], grinFrom: 40.9,
+      });
+      function renderAt(t) {
+        pose(t);
+        me.setProp("pointer", t >= 8.5 && t < 28.4); // teacher's stick through the three steps, put away for the thumbs-up
+        renderer.render(scene, camera);
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(window.__hfThreeTime || 0);
+    </script>
+  </body>
+</html>

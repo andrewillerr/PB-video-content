@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <title>CORS</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="shared/runtime/theme.css">
+    <style>
+      @font-face { font-family: "Prompt"; font-weight: 400; src: url("shared/fonts/prompt-thai-400-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 600; src: url("shared/fonts/prompt-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 700; src: url("shared/fonts/prompt-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      :root { --hand: "Mali", sans-serif; --sans: "Prompt", sans-serif; --mono: "JetBrains Mono", monospace; --ink: #1d2433; --yellow: #ffd84d; --navy: #16213a;
+        --accent: #e8461e; --fe: #2563eb; --be: #7c3aed; --nest: #e0234e; --bad: #dc2626; --ok: #16a34a;
+        --dots: radial-gradient(#9aa3b2 1px, transparent 1.4px) 0 0 / 6px 6px; }
+      #root, html, body { background: #f7f7f5; }
+      #bg { background: url("shared/backgrounds/grid-paper/grid-paper.svg") center / cover; }
+      #char { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 3; }
+      #watermark { color: #2a3448; }
+      .scene { z-index: 4; color: var(--ink); }
+
+      .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* inline Lucide icons */
+      .ic { display: block; }
+      .logo { display: block; object-fit: contain; }
+      .wires { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; pointer-events: none; }
+      .wires path { stroke: #64748b; stroke-width: 6; stroke-dasharray: 14 12; fill: none; }
+
+      /* header: title y 300 → line y 440 → content y 570 (LAYOUT-RULES 10.4.1) */
+      .ribbon { position: absolute; left: 90px; top: 300px; display: flex; align-items: center; gap: 18px; color: var(--ink); font-family: var(--sans); font-weight: 700; font-size: 96px; letter-spacing: -2px; line-height: 1.05; white-space: nowrap; }
+      .ribbon .ic, .ribbon .logo { width: 80px; height: 80px; flex: none; }
+      .desc { position: absolute; left: 90px; right: 160px; top: 440px; font-family: var(--hand); font-weight: 700; font-size: 42px; line-height: 1.42; color: #4b5563; white-space: nowrap; }
+      .cover { position: absolute; left: 90px; right: 160px; top: 300px; font-family: var(--sans); font-weight: 700; font-size: 88px; line-height: 1.1; letter-spacing: -2px; color: var(--ink); }
+      .cover em { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; color: var(--accent); letter-spacing: 0; }
+
+      /* print style: thick ink border + dotted hard shadow; fill on ::after, dots on ::before (GSAP transforms make stacking contexts) */
+      .card, .sticker, .bigmark, .orb { --fill: #fff; position: absolute; border: 4px solid var(--ink); border-radius: 28px; background: transparent; color: var(--ink); }
+      .card::before, .sticker::before, .bigmark::before { content: ""; position: absolute; inset: 10px -12px -12px 10px; border-radius: inherit; background: var(--dots); z-index: -2; }
+      .card::after, .sticker::after, .bigmark::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--fill); z-index: -1; }
+      .sticker { --fill: var(--yellow); display: flex; align-items: center; gap: 16px; padding: 18px 32px; border-radius: 22px; font-family: var(--hand); font-weight: 700; font-size: 48px; line-height: 1.3; transform: rotate(-3deg); white-space: nowrap; }
+      .sticker .ic { width: 60px; height: 60px; flex: none; }
+      .sticker.bad { --fill: #fee2e2; border-color: var(--bad); color: #991b1b; }
+      .sticker.bad .ic { color: var(--bad); }
+      .mono { font-family: var(--mono); font-weight: 700; }
+      /* round status mark on a line or between cards */
+      .orb { z-index: 5; width: 96px; height: 96px; border-radius: 50%; padding: 16px; color: #fff; }
+      .orb.okc { background: var(--ok); } .orb.badc { background: var(--bad); } .orb.neqc { background: var(--accent); }
+
+      /* a box with a big icon/logo over its name */
+      .box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-family: var(--sans); font-weight: 700; font-size: 46px; white-space: nowrap; }
+      .box .ic, .box .logo { width: 110px; height: 110px; }
+      .box small { font-family: var(--hand); font-weight: 700; font-size: 34px; color: #4b5563; }
+
+      /* hook: Postman gets through, Browser gets a CORS error */
+      #s1 .cl { left: 90px; width: 320px; height: 150px; flex-direction: row; gap: 18px; }
+      #s1 .cl .logo { width: 84px; height: 84px; }
+      #s1 .api { left: 640px; width: 280px; top: 570px; height: 330px; }
+      #s1 .api .ic { width: 130px; height: 130px; color: var(--fe); }
+
+      /* same-origin policy: the response from another origin stops at the browser */
+      #s2 .br { left: 90px; top: 570px; width: 300px; height: 300px; }
+      #s2 .sv { left: 640px; top: 570px; width: 280px; height: 300px; }
+      #s2 .sv .ic { color: var(--be); }
+      #s2 .guard { position: absolute; left: 336px; top: 660px; z-index: 5; width: 110px; height: 120px; color: var(--bad); }
+      .resp { position: absolute; left: 462px; top: 696px; z-index: 6; padding: 6px 16px; border-radius: 14px; background: var(--navy); color: #fff; font-family: var(--mono); font-weight: 700; font-size: 26px; white-space: nowrap; }
+
+      /* two ports, two origins */
+      #s3 .fe, #s3 .be { top: 570px; width: 370px; height: 300px; gap: 14px; }
+      #s3 .fe .ic { color: var(--fe); } #s3 .be .ic { color: var(--be); }
+      .port { padding: 8px 22px; border-radius: 16px; color: #fff; font-family: var(--mono); font-weight: 700; font-size: 40px; }
+      #s3 .neq { left: 457px; top: 672px; }
+
+      /* main.ts */
+      .code { left: 90px; right: 160px; top: 570px; height: 430px; overflow: hidden; }
+      .code .bar { display: flex; align-items: center; gap: 16px; height: 92px; padding: 0 32px; border-radius: 24px 24px 0 0; background: var(--navy); color: #fff; font-family: var(--mono); font-weight: 700; font-size: 40px; }
+      .code .bar .ic { width: 48px; height: 48px; }
+      .code .body { display: flex; flex-direction: column; justify-content: center; gap: 22px; height: 330px; padding: 0 44px; }
+      .code .ln { font-family: var(--mono); font-weight: 700; font-size: 58px; white-space: nowrap; }
+      .code .ln .fn { color: var(--nest); }
+      .code .cm { font-family: var(--sans); font-weight: 600; font-size: 40px; color: #64748b; white-space: nowrap; }
+
+      /* set the origin; CORS is not authentication */
+      .orig { left: 90px; right: 160px; top: 570px; height: 170px; display: flex; align-items: center; gap: 26px; padding: 0 40px; font-size: 52px; white-space: nowrap; }
+      .orig .ic { width: 80px; height: 80px; color: var(--fe); flex: none; }
+      .okp { margin-left: auto; display: flex; align-items: center; gap: 10px; padding: 8px 22px; border-radius: 18px; background: #dcfce7; color: #166534; font-family: var(--hand); font-size: 40px; }
+      .okp .ic { width: 44px; height: 44px; color: var(--ok); }
+      .vs { left: 90px; right: 160px; top: 785px; height: 225px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+      .vs .row { display: flex; align-items: center; gap: 20px; }
+      .tagc { display: flex; align-items: center; gap: 10px; padding: 10px 20px; border-radius: 18px; border: 4px solid var(--c); color: var(--c); background: #fff; font-family: var(--sans); font-weight: 700; font-size: 38px; white-space: nowrap; }
+      .tagc .ic { width: 42px; height: 42px; }
+      .vs .orb { position: relative; width: 68px; height: 68px; padding: 10px; }
+      .vs p { font-family: var(--hand); font-weight: 700; font-size: 40px; color: #4b5563; white-space: nowrap; }
+
+      /* outro */
+      .bigmark { --fill: var(--yellow); left: 395px; top: 300px; width: 250px; height: 250px; border-radius: 56px; padding: 38px; }
+      .recap { position: absolute; left: 90px; right: 160px; top: 600px; display: flex; justify-content: center; align-items: center; gap: 20px; font-family: var(--hand); font-weight: 700; font-size: 42px; }
+      .recap .rc { display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 22px; background: #fff; border: 4px solid var(--c); color: var(--c); white-space: nowrap; }
+      .recap .rc .ic, .recap .rc .logo { width: 44px; height: 44px; }
+      /* the two closing stickers, centred under the recap on the same axis */
+      .ends { position: absolute; left: 90px; right: 160px; top: 715px; display: flex; flex-direction: column; align-items: center; gap: 40px; }
+      .ends .sticker { position: relative; font-size: 42px; text-align: center; }
+
+      /* spoken subtitle at the desk, above TikTok's caption area (y < 1420) */
+      #subs { z-index: 5; pointer-events: none; }
+      #subs .sl { position: absolute; left: 295px; width: 490px; bottom: 465px; display: flex; justify-content: center; } /* centred on the desk; bottom edge y 1455 */
+      #subs .sl p { font-family: var(--sans); font-weight: 700; font-size: 60px; line-height: 1.2; text-align: center; white-space: nowrap; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-fps="60" data-start="0" data-duration="40.3" data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="40.3" data-track-index="0"></div>
+
+      <!-- hook: the same API works from Postman, fails from the Browser -->
+      <div id="s1" class="clip scene" data-start="0" data-duration="6.95" data-track-index="2">
+        <h1 class="cover">ทำไม API<br>เจอ <em>CORS</em> Error?</h1>
+        <svg class="wires"><path class="w1" d="M414,645 L636,645"/><path class="w2" d="M414,825 L636,825"/></svg>
+        <div class="card box cl pm" style="top: 570px"><img class="logo" src="shared/icons/light/postman.svg" alt="">Postman</div>
+        <div class="card box cl bw" style="top: 750px"><img class="logo" src="shared/icons/light/chrome.svg" alt="">Browser</div>
+        <div class="card box api"><i class="ic" data-i="server"></i>API</div>
+        <i class="ic orb okc ok1" data-i="circle-check" style="left: 477px; top: 597px"></i>
+        <i class="ic orb badc no1" data-i="circle-x" style="left: 477px; top: 777px"></i>
+        <div class="sticker bad err" style="left: 120px; top: 915px; font-size: 44px"><i class="ic" data-i="triangle-alert"></i>CORS Error</div>
+      </div>
+
+      <!-- same-origin policy: a response from another origin is held at the browser -->
+      <div id="s2" class="clip scene" data-start="6.95" data-duration="6.0" data-track-index="2">
+        <div class="ribbon" style="font-size: 76px"><i class="ic" data-i="shield-alert" style="color: var(--bad)"></i>Same-Origin Policy</div>
+        <div class="desc">ควบคุมการเข้าถึง Response</div>
+        <svg class="wires"><path class="w3" d="M446,720 L636,720"/></svg>
+        <div class="card box br"><img class="logo" src="shared/icons/light/chrome.svg" alt="">Browser</div>
+        <div class="card box sv"><i class="ic" data-i="server"></i>Server<small>ต่าง Origin</small></div>
+        <i class="ic guard" data-i="shield-alert"></i>
+        <div class="resp">Response</div>
+        <div class="sticker bad far" style="left: 120px; top: 910px"><i class="ic" data-i="ban"></i>จากต่าง Origin</div>
+      </div>
+
+      <!-- port 3000 vs port 4000 -->
+      <div id="s3" class="clip scene" data-start="12.95" data-duration="7.55" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="equal-not" style="color: var(--accent)"></i>คนละ Origin</div>
+        <div class="desc">เช่น Frontend กับ Backend</div>
+        <div class="card box fe" style="left: 90px"><i class="ic" data-i="monitor"></i>Frontend<span class="port p1" style="background: var(--fe)">Port 3000</span></div>
+        <div class="card box be" style="left: 550px"><i class="ic" data-i="server"></i>Backend<span class="port p2" style="background: var(--be)">Port 4000</span></div>
+        <i class="ic orb neqc neq" data-i="equal-not"></i>
+        <div class="sticker two" style="left: 200px; top: 910px"><i class="ic" data-i="equal-not" style="color: var(--accent)"></i>ถือว่าเป็นคนละ Origin</div>
+      </div>
+
+      <!-- NestJS: app.enableCors() in main.ts -->
+      <div id="s4" class="clip scene" data-start="20.5" data-duration="6.3" data-track-index="2">
+        <div class="ribbon"><img class="logo" src="shared/icons/light/nestjs.svg" alt="">NestJS</div>
+        <div class="desc">ตั้งค่า CORS ได้ใน main.ts</div>
+        <div class="card code">
+          <div class="bar"><i class="ic" data-i="file-code"></i><span class="fname">main.ts</span></div>
+          <div class="body">
+            <div class="ln"><span class="typed">app.<span class="fn">enableCors</span>();</span></div>
+            <div class="cm">// ตั้งค่า CORS</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- set the origin properly; CORS is not authentication -->
+      <div id="s5" class="clip scene" data-start="26.8" data-duration="5.8" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="settings-2" style="color: var(--fe)"></i>กำหนด Origin</div>
+        <div class="desc">ต้องกำหนดให้เหมาะสม</div>
+        <div class="card orig mono"><i class="ic" data-i="settings-2"></i>Origin<span class="okp"><i class="ic" data-i="circle-check"></i>เหมาะสม</span></div>
+        <div class="card vs">
+          <div class="row">
+            <span class="tagc t1" style="--c: var(--fe)"><i class="ic" data-i="shield-alert"></i>CORS</span>
+            <i class="ic orb neqc ne2" data-i="equal-not"></i>
+            <span class="tagc t2" style="--c: var(--be)"><i class="ic" data-i="key-round"></i>Authentication</span>
+          </div>
+          <p class="nt">CORS ไม่ใช่ระบบ Authentication</p>
+        </div>
+      </div>
+
+      <!-- understand CORS: fix it at the right spot, don't open too wide -->
+      <div id="o" class="clip scene" data-start="32.6" data-duration="7.7" data-track-index="2">
+        <div class="bigmark"><i class="ic" data-i="bookmark" style="width: 100%; height: 100%"></i></div>
+        <div class="recap">
+          <span class="rc" style="--c: var(--bad)"><i class="ic" data-i="shield-alert"></i>Same-Origin</span>
+          <span class="rc" style="--c: var(--nest)"><img class="logo" src="shared/icons/light/nestjs.svg" alt="">enableCors()</span>
+        </div>
+        <div class="ends">
+          <div class="sticker fix"><i class="ic" data-i="crosshair" style="color: var(--ok)"></i>แก้ปัญหาได้ตรงจุด</div>
+          <div class="sticker wide" style="transform: rotate(2deg)"><i class="ic" data-i="lock-open" style="color: var(--bad)"></i><span>ไม่ต้องเปิดสิทธิ์<br>กว้างเกินความจำเป็น</span></div>
+        </div>
+      </div>
+
+      <!-- spoken subtitle, 1–2 words at a time (data: voice.json → chunks) -->
+      <div id="subs" class="clip" data-start="0" data-duration="40.3" data-track-index="8" data-layout-allow-overlap></div>
+      <canvas id="char" class="clip" data-start="0" data-duration="40.3" data-track-index="3"></canvas>
+      <div id="watermark" class="clip" data-start="0" data-duration="40.3" data-track-index="4">@p.the.dev</div>
+
+      <audio id="voice" src="voice.mp3" data-start="0" data-duration="38.8" data-track-index="9" data-volume="1"></audio>
+      <!--SFX:start-->
+      <audio id="sfx-001-pop" src="shared/sfx/pop.wav" data-start="0.42" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-002-pop" src="shared/sfx/pop.wav" data-start="1.67" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-003-ding" src="shared/sfx/ding.wav" data-start="2.38" data-duration="0.6" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="sfx-004-pop" src="shared/sfx/pop.wav" data-start="3.58" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-005-buzz" src="shared/sfx/buzz.wav" data-start="5.24" data-duration="0.4" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-006-pop" src="shared/sfx/pop.wav" data-start="5.72" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-007-whoosh" src="shared/sfx/whoosh.wav" data-start="6.55" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-008-pop" src="shared/sfx/pop.wav" data-start="7.3" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-009-tick" src="shared/sfx/tick.wav" data-start="8.09" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-010-pop" src="shared/sfx/pop.wav" data-start="10.88" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-011-draw" src="shared/sfx/draw.wav" data-start="11.44" data-duration="0.5" data-volume="0.3" data-track-index="6"></audio>
+      <audio id="sfx-012-buzz" src="shared/sfx/buzz.wav" data-start="12.14" data-duration="0.4" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-013-whoosh" src="shared/sfx/whoosh.wav" data-start="12.55" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-014-pop" src="shared/sfx/pop.wav" data-start="13.76" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-015-pop" src="shared/sfx/pop.wav" data-start="14.16" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-016-pop" src="shared/sfx/pop.wav" data-start="15.74" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-017-pop" src="shared/sfx/pop.wav" data-start="16.42" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-018-pop" src="shared/sfx/pop.wav" data-start="17.69" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-019-ding" src="shared/sfx/ding.wav" data-start="19.17" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-020-whoosh" src="shared/sfx/whoosh.wav" data-start="20.1" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-021-key" src="shared/sfx/key.wav" data-start="23.45" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-022-key" src="shared/sfx/key.wav" data-start="23.62" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-023-key" src="shared/sfx/key.wav" data-start="23.79" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-024-key" src="shared/sfx/key.wav" data-start="23.96" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-025-key" src="shared/sfx/key.wav" data-start="24.13" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-026-key" src="shared/sfx/key.wav" data-start="24.3" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-027-key" src="shared/sfx/key.wav" data-start="24.47" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-028-key" src="shared/sfx/key.wav" data-start="24.64" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-029-ding" src="shared/sfx/ding.wav" data-start="25.45" data-duration="0.6" data-volume="0.45" data-track-index="6"></audio>
+      <audio id="sfx-030-whoosh" src="shared/sfx/whoosh.wav" data-start="26.4" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-031-pop" src="shared/sfx/pop.wav" data-start="27.57" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-032-ding" src="shared/sfx/ding.wav" data-start="28.04" data-duration="0.6" data-volume="0.45" data-track-index="6"></audio>
+      <audio id="sfx-033-pop" src="shared/sfx/pop.wav" data-start="29.59" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-034-pop" src="shared/sfx/pop.wav" data-start="29.95" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-035-pop" src="shared/sfx/pop.wav" data-start="30.92" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-036-whoosh" src="shared/sfx/whoosh.wav" data-start="32.2" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-037-sparkle" src="shared/sfx/sparkle.wav" data-start="32.71" data-duration="0.8" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-038-pop" src="shared/sfx/pop.wav" data-start="32.95" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-039-pop" src="shared/sfx/pop.wav" data-start="33.2" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-040-pop" src="shared/sfx/pop.wav" data-start="34.52" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-041-pop" src="shared/sfx/pop.wav" data-start="36.4" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <!--SFX:end-->
+    </div>
+
+    <script src="shared/runtime/motion.js"></script>
+    <script>
+      // inline Lucide icons: filled before the timeline is built
+      const ICON = {"circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m9 12 2 2 4-4\" />","circle-x":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m15 9-6 6\" /><path d=\"m9 9 6 6\" />","server":"<rect width=\"20\" height=\"8\" x=\"2\" y=\"2\" rx=\"2\" ry=\"2\" /><rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\" ry=\"2\" /><line x1=\"6\" x2=\"6.01\" y1=\"6\" y2=\"6\" /><line x1=\"6\" x2=\"6.01\" y1=\"18\" y2=\"18\" />","monitor":"<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\" /><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\" /><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\" />","shield-alert":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /><path d=\"M12 8v4\" /><path d=\"M12 16h.01\" />","ban":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m4.9 4.9 14.2 14.2\" />","equal-not":"<line x1=\"5\" x2=\"19\" y1=\"9\" y2=\"9\" /><line x1=\"5\" x2=\"19\" y1=\"15\" y2=\"15\" /><line x1=\"19\" x2=\"5\" y1=\"5\" y2=\"19\" />","file-code":"<path d=\"M10 12.5 8 15l2 2.5\" /><path d=\"m14 12.5 2 2.5-2 2.5\" /><path d=\"M14 2v4a2 2 0 0 0 2 2h4\" /><path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z\" />","key-round":"<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\" /><circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />","settings-2":"<path d=\"M20 7h-9\" /><path d=\"M14 17H5\" /><circle cx=\"17\" cy=\"17\" r=\"3\" /><circle cx=\"7\" cy=\"7\" r=\"3\" />","crosshair":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><line x1=\"22\" x2=\"18\" y1=\"12\" y2=\"12\" /><line x1=\"6\" x2=\"2\" y1=\"12\" y2=\"12\" /><line x1=\"12\" x2=\"12\" y1=\"6\" y2=\"2\" /><line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"18\" />","lock-open":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /><path d=\"M7 11V7a5 5 0 0 1 9.9-1\" />","bookmark":"<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\" />","triangle-alert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /><path d=\"M12 9v4\" /><path d=\"M12 17h.01\" />"};
+      document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[el.dataset.i]}</svg>`));
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      const m = HFMotion(tl);
+      const S = (id, q) => q.split(",").map((x) => `#${id} ${x.trim()}`).join(", ");
+      const pop = (q, at, extra = {}) => tl.from(q, { scale: 0, opacity: 0, duration: 0.35, ease: "back.out(2)", ...extra }, at);
+      const ribbon = (id, at) => tl.from(S(id, ".ribbon"), { x: -100, opacity: 0, duration: 0.4, ease: "back.out(1.6)" }, at);
+      const rise = (q, at) => tl.from(q, { y: 30, opacity: 0, duration: 0.35 }, at);
+      const fadeIn = (q, at) => tl.from(q, { opacity: 0, x: -24, duration: 0.4 }, at);
+      const wire = (q, at) => tl.from(q, { opacity: 0, duration: 0.3 }, at);
+      // every cue is a voice time (voice.json chunks snapped to the silencedetect pauses)
+
+      // hook: the title is the cover (frame 0); "API" → server, "Postman" → passes, "Browser" → "CORS Error"
+      pop(S("s1", ".api"), 0.42, { scale: 0.7 });
+      pop(S("s1", ".pm"), 1.67, { scale: 0.7 });
+      wire(S("s1", ".w1"), 1.9);
+      pop(S("s1", ".ok1"), 2.38);
+      pop(S("s1", ".bw"), 3.58, { scale: 0.7 });
+      wire(S("s1", ".w2"), 3.8);
+      pop(S("s1", ".no1"), 5.24);
+      m.shake(S("s1", ".bw"), 5.3);
+      pop(S("s1", ".err"), 5.72, { rotation: -12 });
+
+      // same-origin policy: the browser's rule holds back a response from another origin
+      ribbon("s2", 7.1);
+      pop(S("s2", ".br"), 7.3, { scale: 0.7 });
+      pop(S("s2", ".guard"), 8.09);
+      fadeIn(S("s2", ".desc"), 9.68);
+      pop(S("s2", ".sv"), 10.88, { scale: 0.7 });
+      wire(S("s2", ".w3"), 11.1);
+      // the response travels left and stops on the line, short of the shield
+      tl.fromTo(S("s2", ".resp"), { x: 110, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease: "power2.out" }, 11.44);
+      m.shake(S("s2", ".guard"), 12.14);
+      pop(S("s2", ".far"), 12.14, { rotation: -12 });
+
+      // port 3000 vs port 4000 → two origins
+      ribbon("s3", 13.1);
+      fadeIn(S("s3", ".desc"), 13.3);
+      pop(S("s3", ".fe"), 13.76, { scale: 0.7 });
+      pop(S("s3", ".p1"), 14.16);
+      pop(S("s3", ".be"), 15.74, { scale: 0.7 });
+      pop(S("s3", ".p2"), 16.42);
+      pop(S("s3", ".neq"), 17.69, { rotation: -90 });
+      pop(S("s3", ".two"), 19.17, { rotation: -12 });
+
+      // NestJS: type app.enableCors(), then point at main.ts
+      ribbon("s4", 20.9);
+      fadeIn(S("s4", ".desc"), 21.7);
+      rise(S("s4", ".code"), 22.53);
+      tl.fromTo(S("s4", ".typed"), { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 1.3, ease: "steps(17)" }, 23.45);
+      tl.from(S("s4", ".cm"), { opacity: 0, duration: 0.3 }, 24.8);
+      m.pulse(S("s4", ".fname"), 25.45, 1.15);
+
+      // set the origin properly, because CORS ≠ authentication
+      ribbon("s5", 26.91);
+      pop(S("s5", ".orig"), 27.57, { scale: 0.8 });
+      fadeIn(S("s5", ".desc"), 28.04);
+      pop(S("s5", ".okp"), 28.04);
+      rise(S("s5", ".vs"), 29.04);
+      pop(S("s5", ".t1"), 29.59);
+      pop(S("s5", ".ne2"), 29.95, { rotation: -90 });
+      pop(S("s5", ".t2"), 30.92);
+      tl.from(S("s5", ".nt"), { opacity: 0, y: 16, duration: 0.3 }, 31.2);
+
+      // outro
+      tl.fromTo(S("o", ".bigmark"), { scale: 0, rotation: -25 }, { scale: 1, rotation: -6, duration: 0.5, ease: "back.out(2)" }, 32.71);
+      tl.to(S("o", ".bigmark"), { scale: 1.1, duration: 0.3, yoyo: true, repeat: 3, ease: "sine.inOut" }, 33.3);
+      tl.from(S("o", ".rc"), { y: 30, opacity: 0, duration: 0.35, stagger: 0.25, ease: "back.out(1.8)" }, 32.95);
+      pop(S("o", ".fix"), 34.52, { rotation: -12 });
+      pop(S("o", ".wide"), 36.4, { rotation: 12 });
+
+      // subtitles: each chunk shows from its start until the next chunk starts
+      const SUBS = [{"start":0,"text":"ทำไม"},{"start":0.42,"text":"API"},{"start":0.73,"text":"เรียกผ่าน"},{"start":1.67,"text":"Postman"},{"start":2.38,"text":"ได้"},{"start":2.75,"text":"แต่พอเรียก"},{"start":3.39,"text":"จาก"},{"start":3.58,"text":"Browser"},{"start":4.22,"text":"กลับเจอ"},{"start":5.24,"text":"CORS"},{"start":5.72,"text":"Error"},{"start":7.02,"text":"เพราะ"},{"start":7.3,"text":"Browser"},{"start":7.54,"text":"มีกฎ"},{"start":8.09,"text":"Same-Origin"},{"start":9.3,"text":"Policy"},{"start":9.68,"text":"ที่ควบคุม"},{"start":10.25,"text":"การเข้าถึง"},{"start":10.88,"text":"Response"},{"start":11.44,"text":"จากต่าง"},{"start":12.14,"text":"Origin"},{"start":13.02,"text":"เช่น"},{"start":13.76,"text":"Frontend อยู่"},{"start":14.16,"text":"Port 3000"},{"start":15.56,"text":"ส่วน"},{"start":15.74,"text":"Backend อยู่"},{"start":16.42,"text":"Port 4000"},{"start":17.69,"text":"ทั้งคู่จึง"},{"start":18.43,"text":"ถือว่าเป็น"},{"start":19.17,"text":"คนละ"},{"start":19.46,"text":"Origin"},{"start":20.63,"text":"ใน"},{"start":20.9,"text":"NestJS"},{"start":21.7,"text":"เราตั้งค่า"},{"start":22.53,"text":"CORS"},{"start":22.87,"text":"ได้ด้วย"},{"start":23.45,"text":"app.enableCors()"},{"start":25.12,"text":"ใน"},{"start":25.45,"text":"main.ts"},{"start":26.91,"text":"แต่ต้องกำหนด"},{"start":27.57,"text":"Origin"},{"start":28.04,"text":"ให้เหมาะสม"},{"start":29.04,"text":"เพราะ"},{"start":29.59,"text":"CORS"},{"start":29.95,"text":"ไม่ใช่ระบบ"},{"start":30.92,"text":"Authentication"},{"start":32.71,"text":"เข้าใจ"},{"start":32.95,"text":"CORS"},{"start":33.33,"text":"ก็ช่วยให้เรา"},{"start":34.52,"text":"แก้ปัญหาได้"},{"start":35.61,"text":"ตรงจุด"},{"start":36.4,"text":"โดยไม่ต้อง"},{"start":37.02,"text":"เปิดสิทธิ์"},{"start":37.63,"text":"กว้างเกิน"},{"start":38.18,"text":"ความจำเป็นครับ"}];
+      const subs = document.getElementById("subs");
+      let shown = -1;
+      const showSubs = (t) => {
+        let i = -1;
+        for (let k = 0; k < SUBS.length && SUBS[k].start <= t; k++) i = k;
+        if (t >= 38.9) i = -1;
+        if (i !== shown) {
+          shown = i;
+          subs.innerHTML = i < 0 ? "" : `<div class="sl"><p>${SUBS[i].text}</p></div>`;
+          // one line only (wrapping cuts Thai words): a long chunk shrinks to the desk width, never below 36 px
+          const p = subs.querySelector("p");
+          if (p && p.scrollWidth > 490) p.style.fontSize = Math.max(36, (60 * 490) / p.scrollWidth) + "px";
+        }
+        // each chunk pops in over 0.18 s, from the seek time so every frame renders the same
+        const sl = subs.querySelector(".sl");
+        if (!sl) return;
+        const e = 1 - Math.pow(1 - Math.min(Math.max((t - SUBS[i].start) / 0.18, 0), 1), 3);
+        sl.style.opacity = e;
+        sl.style.transform = `translateY(${(1 - e) * 16}px) scale(${0.92 + 0.08 * e})`;
+      };
+      window.addEventListener("hf-seek", (e) => showSubs(e.detail.time));
+      showSubs(window.__hfThreeTime || 0);
+
+      tl.set({}, {}, 40.3);
+    </script>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.2/+esm";
+      import { buildCharacter } from "./shared/character/character.js";
+      import { animateCharacter } from "./shared/character/driver.js";
+      import { buildProp } from "./shared/character/studio.js";
+
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("char"), antialias: true, alpha: true });
+      renderer.setSize(1080, 1920, false);
+      renderer.setPixelRatio(1);
+      const scene = new THREE.Scene();
+      // orthographic in frame pixels: x right, y up (so screen y = -world y)
+      const camera = new THREE.OrthographicCamera(0, 1080, 0, -1920, -2000, 2000);
+      camera.position.z = 1000;
+      scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+      sun.position.set(3, 5, 7);
+      scene.add(sun);
+
+      // seated host at the mic desk, computer desk on the left, server rack on the right (LAYOUT-RULES 10.3)
+      const FLOOR = 1520, SIDE = 1580, S = 115, X = 540;
+      const props = [["desk", 120, 95, 0.35, SIDE], ["rack", 940, 85, -0.35, SIDE], ["micdesk", X, S, 0, FLOOR]].map(([name, x, s, yaw, floor]) => {
+        const p = buildProp(THREE, name, { yaw });
+        p.root.position.set(x, -floor, 0);
+        p.root.scale.setScalar(s);
+        scene.add(p.root);
+        return p;
+      });
+      const me = buildCharacter(THREE, "casual"); // one outfit per clip
+      me.setSeated(0.3);
+      scene.add(me.root);
+
+      // pointer comes out on its own while pointing (hostProp), hands back on the desk otherwise
+      const poseKeys = [
+        [0, "deskTalk"], [3.0, "deskTalk"], [3.4, "think"], [6.4, "think"], [6.9, "pointUp"],
+        [31.9, "pointUp"], [32.3, "deskTalk"], [36.0, "deskTalk"], [36.4, "thumb"], [40.3, "thumb"],
+      ];
+      const placeKeys = [[0, [X, FLOOR - 0.35 * S, S]], [40.3, [X, FLOOR - 0.35 * S, S]]];
+      // pauses in the voiceover (ffmpeg silencedetect): the mouth only moves outside these
+      const quiet = [[2.51, 2.88], [5.88, 7.02], [12.49, 13.02], [13.43, 13.76], [15.26, 15.56], [17.24, 17.69], [19.66, 20.63], [26.39, 26.91], [28.75, 29.04], [31.73, 32.71], [35.97, 36.4]];
+      const blinks = [1.2, 6.5, 11.8, 17.5, 23.0, 28.6, 34.0, 39.0];
+
+      const pose = animateCharacter(me, {
+        poseKeys, placeKeys, quiet, talk: [0.05, 38.54], end: 40.3, blinks, hostProp: true,
+        nods: [[6.0, 6.6], [19.8, 20.4]], grinFrom: 38.3,
+      });
+      function renderAt(t) {
+        pose(t);
+        for (const p of props) p.update(t);
+        renderer.render(scene, camera);
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(window.__hfThreeTime || 0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <title>Debugger NestJS</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="shared/runtime/theme.css">
+    <style>
+      @font-face { font-family: "Prompt"; font-weight: 400; src: url("shared/fonts/prompt-thai-400-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 600; src: url("shared/fonts/prompt-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 700; src: url("shared/fonts/prompt-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      :root { --hand: "Mali", sans-serif; --sans: "Prompt", sans-serif; --mono: "JB Mono", monospace; --ink: #1d2433; --yellow: #ffd84d; --navy: #16213a;
+        --dbg: #dc2626; --pf: #0891b2; --nest: #e0234e; --ok: #16a34a; }
+      #root, html, body { background: #0d1628; }
+      #bg { background: url("shared/backgrounds/night-desk/night-desk.svg") center / cover; }
+      #char { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 3; }
+      #watermark { color: #f1f2ff; }
+      .scene { z-index: 4; color: #f1f5f9; }
+
+      .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* inline Lucide icons */
+      .ic.si svg { fill: currentColor; stroke: none; }
+      .wires { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; pointer-events: none; }
+      .wires path { fill: none; stroke: #94a3b8; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+      .hl { display: inline-block; padding: 0 14px; border-radius: 14px; background: var(--yellow); color: var(--ink); white-space: nowrap; }
+      .ribbon { position: absolute; left: 70px; top: 330px; padding: 22px 70px 28px 60px; color: #fff; font-family: var(--hand); font-weight: 700; font-size: 80px; line-height: 1.15; white-space: nowrap;
+        transform: rotate(-3deg); filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.35));
+        clip-path: polygon(2% 12%, 18% 4%, 40% 9%, 62% 2%, 84% 7%, 99% 0%, 96% 22%, 100% 46%, 97% 70%, 100% 94%, 80% 89%, 58% 97%, 36% 90%, 14% 98%, 0% 90%, 3% 66%, 0% 42%, 4% 24%); }
+      .desc { position: absolute; left: 90px; right: 90px; top: 498px; font-family: var(--hand); font-weight: 700; font-size: 46px; line-height: 1.42; color: #f1f5f9; transform: rotate(-1.5deg); }
+      .desc .dl { display: block; white-space: nowrap; }
+      .navytag { position: absolute; left: 0; right: 0; top: 336px; display: flex; justify-content: center; }
+      .navytag span { padding: 14px 56px 20px; border-radius: 60px 44px 64px 40px / 44px 60px 40px 64px; background: #f1f5f9; color: var(--ink); font-family: var(--hand); font-weight: 700; font-size: 70px;
+        box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35); transform: rotate(-2deg); white-space: nowrap; }
+      .card { position: absolute; border-radius: 28px; background: #fff; color: var(--ink); box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35); }
+      .row { display: flex; align-items: center; gap: 18px; padding: 0 30px; font-family: var(--hand); font-weight: 700; font-size: 40px; white-space: nowrap; }
+      .row .ic { width: 56px; height: 56px; flex: none; }
+      .sticker { position: absolute; font-family: var(--hand); padding: 16px 32px; border-radius: 22px; background: var(--yellow); border: 4px solid var(--ink); font-size: 50px; font-weight: 700; color: var(--ink);
+        transform: rotate(-6deg); box-shadow: 0 10px 0 var(--ink); white-space: nowrap; }
+      .warn { position: absolute; display: flex; align-items: center; gap: 14px; padding: 16px 26px; border-radius: 22px; background: #fee2e2; border: 4px solid #ef4444; color: #991b1b;
+        font-family: var(--hand); font-weight: 700; font-size: 36px; white-space: nowrap; transform: rotate(-3deg); }
+      .warn .ic { width: 48px; height: 48px; color: var(--dbg); flex: none; }
+      .nestb { position: absolute; display: flex; align-items: center; gap: 12px; padding: 10px 26px; border-radius: 20px; background: #fff; color: var(--nest); font-family: var(--hand); font-weight: 700; font-size: 40px;
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35); white-space: nowrap; }
+      .nestb .ic { width: 50px; height: 50px; }
+      .pkt { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--yellow); border: 5px solid #fff; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4); }
+
+      /* code: dark editor, Thai meaning beside each line (LAYOUT-RULES 4) */
+      .code { position: absolute; border-radius: 26px; background: #0f1729; border: 3px solid #2c3c5e; box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45); font-family: var(--mono); font-weight: 700; color: #e6edf7; overflow: hidden; }
+      .code .tab { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 24px; background: #16213a; border-bottom: 3px solid #2c3c5e; font-size: 28px; color: #cbd5e1; }
+      .code .tab .ic { width: 32px; height: 32px; color: var(--nest); }
+      .code .ln { position: relative; display: flex; align-items: center; height: 64px; padding: 0 24px 0 0; font-size: 30px; white-space: nowrap; }
+      .code .ln .no { width: 96px; text-align: right; padding-right: 22px; color: #94a3b8; font-size: 28px; flex: none; }
+      .code .ln .k { color: #c084fc; } .code .ln .s { color: #86efac; } .code .ln .f { color: #7dd3fc; } .code .ln .bad { color: #fca5a5; }
+      .code .ln .th { margin-left: auto; font-family: var(--hand); font-weight: 700; font-size: 28px; color: #94a3b8; }
+      .bp { position: absolute; left: 10px; top: 21px; width: 22px; height: 22px; border-radius: 50%; background: var(--dbg); box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.35); }
+      .cur { position: absolute; left: 0; right: 0; height: 64px; background: rgba(255, 216, 77, 0.22); border-left: 6px solid var(--yellow); }
+      .badln { position: absolute; left: 0; right: 0; height: 64px; background: rgba(239, 68, 68, 0.28); border-left: 6px solid #ef4444; }
+      .stepbtn { position: absolute; display: flex; align-items: center; gap: 10px; padding: 6px 18px; border-radius: 14px; background: #2563eb; color: #fff; font-family: var(--mono); font-weight: 700; font-size: 28px; white-space: nowrap; }
+      .stepbtn .ic { width: 30px; height: 30px; }
+      .tagx { position: absolute; display: flex; align-items: center; gap: 10px; padding: 8px 20px; border-radius: 16px; font-family: var(--hand); font-weight: 700; font-size: 32px; white-space: nowrap; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35); }
+      .tagx .ic { width: 38px; height: 38px; }
+      .vars { position: absolute; padding: 18px 26px 22px; }
+      .vars h5 { font-family: var(--hand); font-weight: 700; font-size: 32px; margin-bottom: 8px; }
+      .vrow { position: relative; display: flex; align-items: center; height: 58px; font-family: var(--mono); font-weight: 700; font-size: 28px; white-space: nowrap; border-top: 2px solid #eef2f7; }
+      .vrow .vv { position: absolute; left: 230px; } .vrow .ok { color: var(--ok); } .vrow .no { color: var(--dbg); } .vrow .wait { color: #64748b; }
+
+      /* scenario: sign-up form → NestJS API → failed response */
+      .form { left: 90px; top: 520px; width: 420px; padding: 26px 30px 30px; }
+      .form h5 { display: flex; align-items: center; gap: 12px; font-family: var(--hand); font-weight: 700; font-size: 36px; margin-bottom: 14px; }
+      .form h5 .ic { width: 44px; height: 44px; color: var(--ok); }
+      .field { height: 62px; margin-top: 12px; padding: 0 20px; border-radius: 14px; background: #f1f5f9; border: 3px solid #cbd5e1; display: flex; align-items: center; font-family: var(--mono); font-weight: 700; font-size: 28px; color: #334155; white-space: nowrap; }
+      .apibox { left: 650px; top: 560px; width: 340px; height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-family: var(--hand); font-weight: 700; font-size: 38px; border: 5px solid var(--nest); }
+      .apibox .ic { width: 96px; height: 96px; color: var(--nest); }
+
+      /* profiling */
+      .chart { position: absolute; left: 90px; right: 90px; top: 620px; height: 300px; border-radius: 26px; background: rgba(15, 23, 41, 0.85); border: 3px solid #2c3c5e; }
+      .chart .lbl { position: absolute; font-family: var(--hand); font-weight: 700; font-size: 30px; color: #cbd5e1; white-space: nowrap; }
+      .ptab { left: 420px; right: 90px; top: 960px; padding: 18px 26px 22px; }
+      .ptab h5 { font-family: var(--hand); font-weight: 700; font-size: 32px; margin-bottom: 6px; }
+      .prow { display: flex; align-items: center; gap: 16px; height: 62px; font-family: var(--mono); font-weight: 700; font-size: 28px; white-space: nowrap; border-top: 2px solid #eef2f7; }
+      .prow .fn { width: 210px; } .prow .bar { flex: 1; height: 22px; border-radius: 11px; background: #e2e8f0; overflow: hidden; }
+      .prow .bar i { display: block; height: 100%; background: var(--pf); transform-origin: 0 50%; }
+      .prow .mb { width: 110px; text-align: right; }
+      .prow.hot .bar i { background: var(--dbg); } .prow.hot .mb { color: var(--dbg); }
+
+      /* recap */
+      .scard { position: absolute; left: 90px; right: 90px; height: 200px; border-radius: 32px; background: #fff; color: var(--ink); display: flex; align-items: center; gap: 30px; padding: 0 36px; box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35); }
+      .scard .tl { width: 120px; height: 120px; border-radius: 30px; color: #fff; padding: 24px; flex: none; }
+      .scard h3 { font-weight: 700; font-size: 54px; line-height: 1.15; white-space: nowrap; }
+      .scard p { font-family: var(--hand); font-weight: 700; font-size: 40px; color: #334155; white-space: nowrap; }
+
+      /* outro */
+      .bigmark { position: absolute; left: 420px; top: 340px; width: 240px; height: 240px; border-radius: 52px; background: var(--yellow); border: 5px solid var(--ink); color: var(--ink); padding: 48px; box-shadow: 0 12px 0 var(--ink); }
+      .recap { position: absolute; left: 90px; right: 90px; top: 800px; display: flex; justify-content: center; align-items: center; gap: 14px; font-family: var(--hand); font-weight: 700; font-size: 38px; }
+      .recap .rc { display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 24px; background: #fff; border: 4px solid var(--c); color: var(--c); white-space: nowrap; }
+      .recap .rc .ic { width: 42px; height: 42px; }
+      .recap .arr { font-style: normal; color: #cbd5e1; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-fps="60" data-start="0" data-duration="68.2" data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="68.2" data-track-index="0"></div>
+
+      <!-- hook: console.log on every line -->
+      <div id="s1" class="clip scene" data-start="0" data-duration="4.36" data-track-index="2">
+        <div class="code" style="left: 90px; right: 90px; top: 360px; padding: 18px 0">
+          <div class="ln cl"><span class="no">1</span><span><span class="f">console</span>.log(<span class="s">"1"</span>)</span><span class="th">ถึงตรงนี้ไหม?</span></div>
+          <div class="ln cl"><span class="no">2</span><span><span class="f">console</span>.log(dto)</span><span class="th">ค่ามาไหม?</span></div>
+          <div class="ln cl"><span class="no">3</span><span><span class="f">console</span>.log(<span class="s">"2"</span>)</span><span class="th">แล้วตรงนี้ล่ะ?</span></div>
+          <div class="ln cl"><span class="no">4</span><span><span class="f">console</span>.log(user)</span><span class="th">???</span></div>
+          <div class="ln cl"><span class="no">5</span><span><span class="f">console</span>.log(<span class="s">"why"</span>)</span><span class="th">ทำไมไม่ได้!</span></div>
+        </div>
+        <div class="nestb" style="left: 640px; top: 760px"><i class="ic si" data-i="nestjs"></i>NestJS</div>
+        <div class="sticker qm" style="left: 800px; top: 900px; font-size: 110px; padding: 0 30px">?</div>
+      </div>
+      <!-- the case: correct data, failed sign-up -->
+      <div id="s2" class="clip scene" data-start="4.36" data-duration="10.34" data-track-index="2">
+        <div class="ribbon" style="background: var(--nest)">API สมัครสมาชิก</div>
+        <div class="card form"><h5><i class="ic" data-i="user-plus"></i>สมัครสมาชิก</h5><div class="field f1">a@mail.com</div><div class="field f2">••••••••</div></div>
+        <svg class="wires" viewBox="0 0 1080 1920"><path class="ar" d="M530,680 L630,680 M600,650 L635,680 L600,710" stroke="#f1f5f9"/></svg>
+        <div class="card apibox"><i class="ic si" data-i="nestjs"></i>NestJS API</div>
+        <div class="tagx okd" style="left: 110px; top: 900px; background: #dcfce7; color: #166534"><i class="ic" data-i="check"></i>ส่งข้อมูลถูกต้อง</div>
+        <div class="card row fail" style="left: 420px; right: 90px; top: 1010px; height: 120px; border: 5px solid var(--dbg)"><i class="ic" data-i="circle-x" style="color: var(--dbg)"></i>สมัครไม่สำเร็จ</div>
+        <div class="sticker where" style="left: 440px; top: 1200px"><span style="display: inline-flex; align-items: center; gap: 14px"><i class="ic" data-i="search" style="width: 52px; height: 52px; display: inline-block"></i>บั๊กอยู่ตรงไหน?</span></div>
+      </div>
+      <!-- debugger: breakpoint, pause, variables, step over -->
+      <div id="d" class="clip scene" data-start="14.7" data-duration="25.6" data-track-index="2">
+        <div class="ribbon" style="background: var(--dbg)">Debugger</div>
+        <div class="desc"><span class="dl">หยุดโค้ดกลางทาง แล้วดูค่าจริง</span></div>
+        <div class="code ed" style="left: 90px; right: 90px; top: 600px">
+          <div class="tab"><i class="ic si" data-i="nestjs"></i><span class="fname">user.service.ts</span></div>
+          <div style="position: relative; padding: 10px 0">
+            <div class="cur" style="top: 74px"></div><div class="badln" style="top: 138px"></div>
+            <div class="ln"><span class="no">12</span><span><span class="k">async</span> <span class="f">create</span>(dto) {</span></div>
+            <div class="ln"><i class="bp"></i><span class="no">13</span><span>&nbsp;&nbsp;<span class="k">const</span> user = repo.<span class="f">create</span>(dto)</span><span class="th">สร้าง user</span></div>
+            <div class="ln"><span class="no">14</span><span>&nbsp;&nbsp;user.email = dto.<span class="bad">mail</span></span><span class="th">ใส่อีเมล</span></div>
+            <div class="ln"><span class="no">15</span><span>&nbsp;&nbsp;<span class="k">return</span> repo.<span class="f">save</span>(user)</span><span class="th">บันทึกลง DB</span></div>
+            <div class="ln"><span class="no">16</span><span>}</span></div>
+          </div>
+        </div>
+        <div class="stepbtn" style="right: 110px; top: 612px"><i class="ic" data-i="redo-dot"></i>Step Over</div>
+        <div class="tagx bpt" style="left: 420px; top: 1040px; background: #fee2e2; color: #991b1b">Breakpoint</div>
+        <div class="tagx req" style="left: 440px; top: 1060px; background: var(--yellow); color: var(--ink)"><i class="ic" data-i="send"></i>POST /users</div>
+        <div class="tagx pz" style="left: 420px; top: 1040px; background: var(--yellow); color: var(--ink)"><i class="ic" data-i="circle-pause"></i>หยุดตรงนี้</div>
+        <div class="card vars" style="left: 420px; right: 90px; top: 1030px">
+          <h5>ค่าตัวแปรตอนนี้</h5>
+          <div class="vrow"><span>dto.email</span><span class="vv ok">"a@mail.com"</span></div>
+          <div class="vrow ue" data-layout-allow-overlap><span>user.email</span><span class="vv wait w1">ยังไม่ใส่</span><span class="vv no w2">undefined</span></div>
+        </div>
+        <div class="tagx db" style="left: 420px; top: 1300px; background: #e0f2fe; color: #075985"><i class="ic" data-i="database"></i>Database ได้อะไร?</div>
+        <div class="tagx lost" style="left: 420px; top: 1400px; background: var(--dbg); color: #fff"><i class="ic" data-i="bug"></i>ค่าหายที่บรรทัด 14!</div>
+      </div>
+      <!-- profiling: no crash, memory keeps climbing -->
+      <div id="pf" class="clip scene" data-start="40.3" data-duration="11.8" data-track-index="2">
+        <div class="ribbon" style="background: var(--pf)">Profiling</div>
+        <div class="desc"><span class="dl">ดูว่าโค้ดส่วนไหนกินหน่วยความจำ</span></div>
+        <div class="chart">
+          <svg class="wires" viewBox="0 0 900 300" style="width: 900px; height: 300px"><path class="ax" d="M60,30 L60,250 L860,250" stroke="#64748b" stroke-width="4"/><path class="mem" d="M60,240 L180,226 L300,214 L420,190 L540,160 L660,118 L780,74 L850,48" style="stroke: #ef4444; stroke-width: 8"/></svg>
+          <div class="lbl l1" style="left: 80px; top: 20px">หน่วยความจำ</div>
+          <div class="lbl l2" style="right: 30px; top: 252px">เวลาผ่านไป</div>
+        </div>
+        <div class="tagx st" style="left: 420px; top: 960px; background: #dcfce7; color: #166534"><i class="ic" data-i="check"></i>API ยังไม่พัง</div>
+        <div class="card ptab">
+          <h5>Profiler: ใช้หน่วยความจำ</h5>
+          <div class="prow"><span class="fn">findAll()</span><span class="bar"><i style="width: 8%"></i></span><span class="mb">12 MB</span></div>
+          <div class="prow hot"><span class="fn">cache.push()</span><span class="bar"><i style="width: 92%"></i></span><span class="mb">480 MB</span></div>
+          <div class="prow"><span class="fn">sendMail()</span><span class="bar"><i style="width: 6%"></i></span><span class="mb">8 MB</span></div>
+        </div>
+        <div class="warn leak" style="left: 390px; top: 1290px; font-size: 30px; padding: 14px 22px"><i class="ic" data-i="triangle-alert"></i>Memory Leak = ใช้แล้วไม่คืน</div>
+      </div>
+      <!-- recap -->
+      <div id="r" class="clip scene" data-start="52.1" data-duration="6.5" data-track-index="2">
+        <div class="navytag"><span>จำง่าย ๆ</span></div>
+        <div class="scard" style="top: 560px"><i class="tl ic" data-i="bug" style="background: var(--dbg)"></i><div><h3>Debugger</h3><p>ตามหาสาเหตุของบั๊ก</p></div></div>
+        <div class="scard" style="top: 800px"><i class="tl ic" data-i="gauge" style="background: var(--pf)"></i><div><h3>Profiler</h3><p>วัดประสิทธิภาพโปรแกรม</p></div></div>
+      </div>
+      <!-- save call -->
+      <div id="o" class="clip scene" data-start="58.6" data-duration="9.6" data-track-index="2">
+        <div class="bigmark"><i class="ic" data-i="bookmark" style="width: 100%; height: 100%"></i></div>
+        <div class="sticker guess" style="left: 300px; top: 650px; font-size: 44px"><span style="display: inline-flex; align-items: center; gap: 12px"><i class="ic" data-i="dices" style="width: 48px; height: 48px; display: inline-block"></i>อย่าเพิ่งเดาสุ่ม</span></div>
+        <div class="recap">
+          <span class="rc" style="--c: #dc2626"><i class="ic" data-i="circle-pause"></i>หยุดโค้ด</span><i class="arr">→</i>
+          <span class="rc" style="--c: #2563eb"><i class="ic" data-i="eye"></i>ดูค่าจริง</span><i class="arr">→</i>
+          <span class="rc" style="--c: #16a34a"><i class="ic" data-i="footprints"></i>ไล่ทีละขั้น</span>
+        </div>
+      </div>
+
+      <canvas id="char" class="clip" data-start="0" data-duration="68.2" data-track-index="3"></canvas>
+      <div id="watermark" class="clip" data-start="0" data-duration="68.2" data-track-index="4">@p.the.dev</div>
+
+      <audio id="voice" src="voice.mp3" data-start="0" data-duration="66.51" data-track-index="5" data-volume="1"></audio>
+      <!--SFX:start-->
+      <audio id="sfx-001-key" src="shared/sfx/key.wav" data-start="0.3" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-002-key" src="shared/sfx/key.wav" data-start="0.6" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-003-key" src="shared/sfx/key.wav" data-start="0.9" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-004-key" src="shared/sfx/key.wav" data-start="1.2" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-005-key" src="shared/sfx/key.wav" data-start="1.5" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-006-pop" src="shared/sfx/pop.wav" data-start="3.2" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-007-whoosh" src="shared/sfx/whoosh.wav" data-start="4.26" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-008-pop" src="shared/sfx/pop.wav" data-start="5.64" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-009-pop" src="shared/sfx/pop.wav" data-start="5.9" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-010-pop" src="shared/sfx/pop.wav" data-start="7.36" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-011-draw" src="shared/sfx/draw.wav" data-start="7.9" data-duration="0.5" data-volume="0.3" data-track-index="6"></audio>
+      <audio id="sfx-012-buzz" src="shared/sfx/buzz.wav" data-start="9.69" data-duration="0.4" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-013-ding" src="shared/sfx/ding.wav" data-start="12.71" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-014-whoosh" src="shared/sfx/whoosh.wav" data-start="14.6" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-015-thud" src="shared/sfx/thud.wav" data-start="17.72" data-duration="0.3" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-016-pop" src="shared/sfx/pop.wav" data-start="18" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-017-chime" src="shared/sfx/chime.wav" data-start="23.38" data-duration="0.7" data-volume="0.45" data-track-index="6"></audio>
+      <audio id="sfx-018-pop" src="shared/sfx/pop.wav" data-start="23.6" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-019-pop" src="shared/sfx/pop.wav" data-start="30.73" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-020-tick" src="shared/sfx/tick.wav" data-start="36.2" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-021-tick" src="shared/sfx/tick.wav" data-start="37.2" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-022-buzz" src="shared/sfx/buzz.wav" data-start="38.7" data-duration="0.4" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-023-whoosh" src="shared/sfx/whoosh.wav" data-start="40.2" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-024-pop" src="shared/sfx/pop.wav" data-start="41.25" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-025-draw" src="shared/sfx/draw.wav" data-start="42.28" data-duration="0.5" data-volume="0.3" data-track-index="5"></audio>
+      <audio id="sfx-026-tick" src="shared/sfx/tick.wav" data-start="47.68" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-027-tick" src="shared/sfx/tick.wav" data-start="47.93" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-028-tick" src="shared/sfx/tick.wav" data-start="48.18" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-029-pop" src="shared/sfx/pop.wav" data-start="50.3" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-030-whoosh" src="shared/sfx/whoosh.wav" data-start="52" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-031-pop" src="shared/sfx/pop.wav" data-start="53.24" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-032-pop" src="shared/sfx/pop.wav" data-start="55.68" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-033-whoosh" src="shared/sfx/whoosh.wav" data-start="58.5" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-034-sparkle" src="shared/sfx/sparkle.wav" data-start="58.8" data-duration="0.8" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-035-pop" src="shared/sfx/pop.wav" data-start="61.76" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-036-pop" src="shared/sfx/pop.wav" data-start="62.97" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-037-pop" src="shared/sfx/pop.wav" data-start="63.67" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-038-pop" src="shared/sfx/pop.wav" data-start="64.63" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <!--SFX:end-->
+    </div>
+
+    <script src="shared/runtime/motion.js"></script>
+    <script>
+      // inline Lucide icons: <i class="ic" data-i="..."> gets its SVG before the timeline is built
+      const ICON = {"nestjs":"<svg role=\"img\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M14.131.047c-.173 0-.334.037-.483.087.316.21.49.49.576.806.007.043.019.074.025.117a.681.681 0 0 1 .013.112c.024.545-.143.614-.26.936-.18.415-.13.861.086 1.22a.74.74 0 0 0 .074.137c-.235-1.568 1.073-1.803 1.314-2.293.019-.428-.334-.713-.613-.911a1.37 1.37 0 0 0-.732-.21zM16.102.4c-.024.143-.006.106-.012.18-.006.05-.006.112-.012.161-.013.05-.025.1-.044.149-.012.05-.03.1-.05.149l-.067.142c-.02.025-.031.05-.05.075l-.037.055a2.152 2.152 0 0 1-.093.124c-.037.038-.068.081-.112.112v.006c-.037.031-.074.068-.118.1-.13.099-.278.173-.415.266-.043.03-.087.056-.124.093a.906.906 0 0 0-.118.099c-.043.037-.074.074-.111.118-.031.037-.068.08-.093.124a1.582 1.582 0 0 0-.087.13c-.025.05-.043.093-.068.142-.019.05-.037.093-.05.143a2.007 2.007 0 0 0-.043.155c-.006.025-.006.056-.012.08-.007.025-.007.05-.013.075 0 .05-.006.105-.006.155 0 .037 0 .074.006.111 0 .05.006.1.019.155.006.05.018.1.03.15.02.049.032.098.05.148.013.03.031.062.044.087l-1.426-.552c-.241-.068-.477-.13-.719-.186l-.39-.093c-.372-.074-.75-.13-1.128-.167-.013 0-.019-.006-.031-.006A11.082 11.082 0 0 0 8.9 2.855c-.378.025-.756.074-1.134.136a12.45 12.45 0 0 0-.837.174l-.279.074c-.092.037-.18.08-.266.118l-.205.093c-.012.006-.024.006-.03.012-.063.031-.118.056-.174.087a2.738 2.738 0 0 0-.236.118c-.043.018-.086.043-.124.062a.559.559 0 0 1-.055.03c-.056.032-.112.063-.162.094a1.56 1.56 0 0 0-.148.093c-.044.03-.087.055-.124.086-.006.007-.013.007-.019.013-.037.025-.08.056-.118.087l-.012.012-.093.074c-.012.007-.025.019-.037.025-.031.025-.062.056-.093.08-.006.013-.019.02-.025.025-.037.038-.074.069-.111.106-.007 0-.007.006-.013.012a1.742 1.742 0 0 0-.111.106c-.007.006-.007.012-.013.012a1.454 1.454 0 0 0-.093.1c-.012.012-.03.024-.043.036a1.374 1.374 0 0 1-.106.112c-.006.012-.018.019-.024.03-.05.05-.093.1-.143.15l-.018.018c-.1.106-.205.211-.317.304-.111.1-.229.192-.347.273a3.777 3.777 0 0 1-.762.421c-.13.056-.267.106-.403.149-.26.056-.527.161-.756.18-.05 0-.105.012-.155.018l-.155.037-.149.056c-.05.019-.099.044-.148.068-.044.031-.093.056-.137.087a1.011 1.011 0 0 0-.124.106c-.043.03-.087.074-.124.111-.037.043-.074.08-.105.124-.031.05-.068.093-.093.143a1.092 1.092 0 0 0-.087.142c-.025.056-.05.106-.068.161-.019.05-.037.106-.056.161-.012.05-.025.1-.03.15 0 .005-.007.012-.007.018-.012.056-.012.13-.019.167C.006 7.95 0 7.986 0 8.03a.657.657 0 0 0 .074.31v.006c.019.037.044.075.069.112.024.037.05.074.08.111.031.031.068.069.106.1a.906.906 0 0 0 .117.099c.149.13.186.173.378.272.031.019.062.031.1.05.006 0 .012.006.018.006 0 .013 0 .019.006.031a1.272 1.272 0 0 0 .08.298c.02.037.032.074.05.111.007.013.013.025.02.031.024.05.049.093.073.137l.093.13c.031.037.069.08.106.118.037.037.074.068.118.105 0 0 .006.006.012.006.037.031.074.062.112.087a.986.986 0 0 0 .136.08c.043.025.093.05.142.069a.73.73 0 0 0 .124.043c.007.006.013.006.025.012.025.007.056.013.08.019-.018.335-.024.65.026.762.055.124.328-.254.6-.688-.036.428-.061.93 0 1.079.069.155.44-.329.763-.862 4.395-1.016 8.405 2.02 8.826 6.31-.08-.67-.905-1.041-1.283-.948-.186.458-.502 1.047-1.01 1.413.043-.41.025-.83-.062-1.24a4.009 4.009 0 0 1-.769 1.562c-.588.043-1.177-.242-1.487-.67-.025-.018-.031-.055-.05-.08-.018-.043-.037-.087-.05-.13a.515.515 0 0 1-.037-.13c-.006-.044-.006-.087-.006-.137v-.093a.992.992 0 0 1 .031-.13c.013-.043.025-.086.044-.13.024-.043.043-.087.074-.13.105-.298.105-.54-.087-.682a.706.706 0 0 0-.118-.062c-.024-.006-.055-.018-.08-.025l-.05-.018a.847.847 0 0 0-.13-.031.472.472 0 0 0-.13-.019 1.01 1.01 0 0 0-.136-.012c-.031 0-.062.006-.093.006a.484.484 0 0 0-.137.019c-.043.006-.086.012-.13.024a1.068 1.068 0 0 0-.13.044c-.043.018-.08.037-.124.056-.037.018-.074.043-.118.062-1.444.942-.582 3.148.403 3.787-.372.068-.75.148-.855.229l-.013.012c.267.161.546.298.837.416.397.13.818.247 1.004.297v.006a5.996 5.996 0 0 0 1.562.112c2.746-.192 4.996-2.281 5.405-5.033l.037.161c.019.112.043.23.056.347v.006c.012.056.018.112.025.162v.024c.006.056.012.112.012.162.006.068.012.136.012.204v.1c0 .03.007.067.007.098 0 .038-.007.075-.007.112v.087c0 .043-.006.08-.006.124 0 .025 0 .05-.006.08 0 .044-.006.087-.006.137-.006.018-.006.037-.006.055l-.02.143c0 .019 0 .037-.005.056-.007.062-.019.118-.025.18v.012l-.037.174v.018l-.037.167c0 .007-.007.02-.007.025a1.663 1.663 0 0 1-.043.168v.018c-.019.062-.037.118-.05.174-.006.006-.006.012-.006.012l-.056.186c-.024.062-.043.118-.068.18-.025.062-.043.124-.068.18-.025.062-.05.117-.074.18h-.007c-.024.055-.05.117-.08.173a.302.302 0 0 1-.019.043c-.006.006-.006.013-.012.019a5.867 5.867 0 0 1-1.742 2.082c-.05.031-.099.069-.149.106-.012.012-.03.018-.043.03a2.603 2.603 0 0 1-.136.094l.018.037h.007l.26-.037h.006c.161-.025.322-.056.483-.087.044-.006.093-.019.137-.031l.087-.019c.043-.006.086-.018.13-.024.037-.013.074-.02.111-.031.62-.15 1.221-.354 1.798-.595a9.926 9.926 0 0 1-3.85 3.142c.714-.05 1.426-.167 2.114-.366a9.903 9.903 0 0 0 5.857-4.68 9.893 9.893 0 0 1-1.667 3.986 9.758 9.758 0 0 0 1.655-1.376 9.824 9.824 0 0 0 2.61-5.268c.21.98.272 1.99.18 2.987 4.474-6.241.371-12.712-1.346-14.416-.006-.013-.012-.019-.012-.031-.006.006-.006.006-.006.012 0-.006 0-.006-.007-.012 0 .074-.006.148-.012.223a8.34 8.34 0 0 1-.062.415c-.03.136-.068.273-.105.41-.044.13-.093.266-.15.396a5.322 5.322 0 0 1-.185.378 4.735 4.735 0 0 1-.477.688c-.093.111-.192.21-.292.31a3.994 3.994 0 0 1-.18.155l-.142.124a3.459 3.459 0 0 1-.347.241 4.295 4.295 0 0 1-.366.211c-.13.062-.26.118-.39.174a4.364 4.364 0 0 1-.818.223c-.143.025-.285.037-.422.05a4.914 4.914 0 0 1-.297.012 4.66 4.66 0 0 1-.422-.025 3.137 3.137 0 0 1-.421-.062 3.136 3.136 0 0 1-.415-.105h-.007c.137-.013.273-.025.41-.05a4.493 4.493 0 0 0 .818-.223c.136-.05.266-.112.39-.174.13-.062.248-.13.372-.204.118-.08.235-.161.347-.248.112-.087.217-.18.316-.279.105-.093.198-.198.291-.304.093-.111.18-.223.26-.334.013-.019.026-.044.038-.062.062-.1.124-.199.18-.298a4.272 4.272 0 0 0 .334-.775c.044-.13.075-.266.106-.403.025-.142.05-.278.062-.415.012-.142.025-.285.025-.421 0-.1-.007-.199-.013-.298a6.726 6.726 0 0 0-.05-.415 4.493 4.493 0 0 0-.092-.415c-.044-.13-.087-.267-.137-.397-.05-.13-.111-.26-.173-.384-.069-.124-.137-.248-.211-.366a6.843 6.843 0 0 0-.248-.34c-.093-.106-.186-.212-.285-.317a3.878 3.878 0 0 0-.161-.155c-.28-.217-.57-.421-.862-.607a1.154 1.154 0 0 0-.124-.062 2.415 2.415 0 0 0-.589-.26Z\"/></svg>","user-plus":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /><circle cx=\"9\" cy=\"7\" r=\"4\" /><line x1=\"19\" x2=\"19\" y1=\"8\" y2=\"14\" /><line x1=\"22\" x2=\"16\" y1=\"11\" y2=\"11\" />","check":"<path d=\"M20 6 9 17l-5-5\" />","circle-x":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m15 9-6 6\" /><path d=\"m9 9 6 6\" />","search":"<circle cx=\"11\" cy=\"11\" r=\"8\" /><path d=\"m21 21-4.3-4.3\" />","redo-dot":"<circle cx=\"12\" cy=\"17\" r=\"1\" /><path d=\"M21 7v6h-6\" /><path d=\"M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7\" />","send":"<path d=\"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z\" /><path d=\"m21.854 2.147-10.94 10.939\" />","circle-pause":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><line x1=\"10\" x2=\"10\" y1=\"15\" y2=\"9\" /><line x1=\"14\" x2=\"14\" y1=\"15\" y2=\"9\" />","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\" /><path d=\"M3 5V19A9 3 0 0 0 21 19V5\" /><path d=\"M3 12A9 3 0 0 0 21 12\" />","bug":"<path d=\"m8 2 1.88 1.88\" /><path d=\"M14.12 3.88 16 2\" /><path d=\"M9 7.13v-1a3.003 3.003 0 1 1 6 0v1\" /><path d=\"M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6\" /><path d=\"M12 20v-9\" /><path d=\"M6.53 9C4.6 8.8 3 7.1 3 5\" /><path d=\"M6 13H2\" /><path d=\"M3 21c0-2.1 1.7-3.9 3.8-4\" /><path d=\"M20.97 5c0 2.1-1.6 3.8-3.5 4\" /><path d=\"M22 13h-4\" /><path d=\"M17.2 17c2.1.1 3.8 1.9 3.8 4\" />","triangle-alert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /><path d=\"M12 9v4\" /><path d=\"M12 17h.01\" />","gauge":"<path d=\"m12 14 4-4\" /><path d=\"M3.34 19a10 10 0 1 1 17.32 0\" />","bookmark":"<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\" />","dices":"<rect width=\"12\" height=\"12\" x=\"2\" y=\"10\" rx=\"2\" ry=\"2\" /><path d=\"m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6\" /><path d=\"M6 18h.01\" /><path d=\"M10 14h.01\" /><path d=\"M15 6h.01\" /><path d=\"M18 9h.01\" />","eye":"<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />","footprints":"<path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z\" /><path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z\" /><path d=\"M16 17h4\" /><path d=\"M4 13h4\" />"};
+      document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = el.classList.contains("si") ? ICON[el.dataset.i] : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[el.dataset.i]}</svg>`));
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      const m = HFMotion(tl);
+      const S = (id, q) => q.split(",").map((x) => `#${id} ${x.trim()}`).join(", ");
+      const pop = (q, at, extra = {}) => tl.from(q, { scale: 0, opacity: 0, duration: 0.35, ease: "back.out(2)", ...extra }, at);
+      const ribbon = (id, at) => tl.from(S(id, ".ribbon"), { x: -100, opacity: 0, rotation: -8, duration: 0.4, ease: "back.out(1.6)" }, at);
+      // every cue is a voice time (whisper words snapped to the silencedetect pauses)
+
+      // hook: console.log piles up line after line, then NestJS and the question
+      tl.from(S("s1", ".code"), { y: 30, opacity: 0, duration: 0.3, ease: "power2.out" }, 0.05);
+      tl.from(S("s1", ".cl"), { opacity: 0, x: -30, duration: 0.2, stagger: 0.3 }, 0.3);
+      pop(S("s1", ".nestb"), 3.2);
+      pop(S("s1", ".qm"), 3.65, { rotation: -30 });
+
+      // the case: form → API, correct data, failed answer, where is the bug?
+      ribbon("s2", 4.61);
+      pop(S("s2", ".apibox"), 5.64, { scale: 0.6 });
+      pop(S("s2", ".form"), 5.9, { scale: 0.6 });
+      tl.from(S("s2", ".field"), { opacity: 0, x: -20, duration: 0.25, stagger: 0.3 }, 6.4);
+      pop(S("s2", ".okd"), 7.36);
+      m.draw(S("s2", ".ar"), 7.9, 0.4);
+      pop(S("s2", ".fail"), 9.69, { scale: 0.6 });
+      m.shake(S("s2", ".fail"), 10.6);
+      pop(S("s2", ".where"), 12.71, { rotation: -20 });
+
+      // debugger: breakpoint on line 13, request comes in, the code stops there
+      ribbon("d", 14.91);
+      tl.from(S("d", ".desc .dl"), { opacity: 0, x: -24, duration: 0.4 }, 15.46);
+      tl.from(S("d", ".ed"), { y: 30, opacity: 0, duration: 0.35, ease: "power2.out" }, 16.0);
+      tl.from(S("d", ".stepbtn"), { opacity: 0, duration: 0.3 }, 16.0);
+      pop(S("d", ".bp"), 17.72, { scale: 3 });
+      pop(S("d", ".bpt"), 18.0);
+      m.pulse(S("d", ".fname"), 18.95, 1.15);
+      tl.to(S("d", ".bpt"), { opacity: 0, duration: 0.2 }, 21.0);
+      tl.from(S("d", ".req"), { x: 300, opacity: 0, duration: 0.4, ease: "power2.out" }, 21.87);
+      tl.to(S("d", ".req"), { y: -300, opacity: 0, scale: 0.6, duration: 0.5, ease: "power2.in" }, 22.7);
+      tl.from(S("d", ".cur"), { opacity: 0, duration: 0.25 }, 23.38);
+      pop(S("d", ".pz"), 23.6);
+      tl.to(S("d", ".pz"), { opacity: 0, duration: 0.25 }, 25.2);
+      // variables: dto.email is fine, user.email not set yet
+      tl.from(S("d", ".vars"), { y: 30, opacity: 0, duration: 0.35 }, 25.45);
+      tl.set(S("d", ".w2"), { opacity: 0 }, 14.7);
+      m.pulse(S("d", ".ue"), 27.98, 1.06);
+      pop(S("d", ".db"), 30.73);
+      m.shake(S("d", ".db"), 32.6);
+      m.pulse(S("d", ".stepbtn"), 34.49, 1.12);
+      // step over: the cursor walks 13 → 14 → 15, user.email turns undefined, the bug sits on line 14
+      m.pulse(S("d", ".stepbtn"), 35.89, 1.15);
+      tl.to(S("d", ".cur"), { y: 64, duration: 0.3, ease: "power2.inOut" }, 36.2);
+      m.pulse(S("d", ".stepbtn"), 36.9, 1.15);
+      tl.to(S("d", ".cur"), { y: 128, duration: 0.3, ease: "power2.inOut" }, 37.2);
+      tl.to(S("d", ".w1"), { opacity: 0, duration: 0.2 }, 38.34);
+      tl.fromTo(S("d", ".w2"), { opacity: 0 }, { opacity: 1, duration: 0.25, immediateRender: false }, 38.4);
+      tl.from(S("d", ".badln"), { opacity: 0, duration: 0.3 }, 38.7);
+      pop(S("d", ".lost"), 38.7, { rotation: -15 });
+      m.shake(S("d", ".lost"), 39.2);
+
+      // profiling: the API still answers, memory climbs, the profiler points at one function
+      ribbon("pf", 40.53);
+      pop(S("pf", ".st"), 41.25);
+      tl.from(S("pf", ".chart, .l1, .l2"), { opacity: 0, duration: 0.3 }, 41.6);
+      m.draw(S("pf", ".ax"), 41.6, 0.4);
+      m.draw(S("pf", ".mem"), 42.28, 2.6);
+      m.pulse(S("pf", ".st"), 43.48, 1.08);
+      m.pulse(S("pf", ".l1"), 45.3, 1.12);
+      tl.from(S("pf", ".desc .dl"), { opacity: 0, x: -24, duration: 0.4 }, 46.27);
+      tl.to(S("pf", ".st"), { opacity: 0, duration: 0.25 }, 46.7);
+      tl.from(S("pf", ".ptab"), { y: 30, opacity: 0, duration: 0.35 }, 47.0);
+      tl.from(S("pf", ".prow"), { opacity: 0, x: -20, duration: 0.25, stagger: 0.25 }, 47.68);
+      tl.from(S("pf", ".prow .bar i"), { scaleX: 0, duration: 0.8, ease: "power2.out" }, 48.4);
+      pop(S("pf", ".leak"), 50.3);
+      m.shake(S("pf", ".leak"), 50.8);
+
+      // recap
+      tl.from(S("r", ".navytag span"), { y: -30, opacity: 0, duration: 0.4, ease: "back.out(1.6)" }, 52.31);
+      tl.from(S("r", ".scard"), { opacity: 0, x: -60, duration: 0.4, ease: "back.out(1.6)", stagger: 2.44 }, 53.24);
+
+      // save call: bookmark, "don't guess", then pause → look → step
+      tl.fromTo(S("o", ".bigmark"), { scale: 0, rotation: -25 }, { scale: 1, rotation: -6, duration: 0.5, ease: "back.out(2)" }, 58.8);
+      tl.to(S("o", ".bigmark"), { scale: 1.1, duration: 0.3, yoyo: true, repeat: 5, ease: "sine.inOut" }, 59.5);
+      pop(S("o", ".guess"), 61.76, { rotation: -20 });
+      gsap.utils.toArray(S("o", ".recap > *")).forEach((el, n) => tl.from(el, { y: 30, opacity: 0, duration: 0.35, ease: "back.out(1.8)" }, [62.97, 63.3, 63.67, 64.3, 64.63][n]));
+
+      tl.set({}, {}, 68.2);
+    </script>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.2/+esm";
+      import { buildCharacter } from "./shared/character/character.js";
+      import { animateCharacter } from "./shared/character/driver.js";
+
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("char"), antialias: true, alpha: true });
+      renderer.setSize(1080, 1920, false);
+      renderer.setPixelRatio(1);
+      const scene = new THREE.Scene();
+      // orthographic in frame pixels: x right, y up (so screen y = -world y)
+      const camera = new THREE.OrthographicCamera(0, 1080, 0, -1920, -2000, 2000);
+      camera.position.z = 1000;
+      scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+      sun.position.set(3, 5, 7);
+      scene.add(sun);
+      const me = buildCharacter(THREE, "hoodie"); // one outfit per clip
+      scene.add(me.root);
+
+      const poseKeys = [
+        [0, "idle"], [0.3, "think"], [4.1, "think"], [4.6, "pointUp"], [58.4, "pointUp"], [58.9, "wave"], [68.2, "wave"],
+      ];
+      // [screen x, feet y, pixels per unit]
+      const placeKeys = [[0, [540, 1600, 150]], [4.3, [540, 1600, 150]], [4.8, [200, 1600, 112]], [58.5, [200, 1600, 112]], [59.0, [540, 1600, 150]], [68.2, [540, 1600, 150]]];
+      // pauses in the voiceover (ffmpeg silencedetect): the mouth only moves outside these
+      const quiet = [[1.99, 2.31], [4.11, 4.61], [7.04, 7.36], [8.74, 9.22], [12.09, 12.71], [14.48, 14.91], [16.18, 16.67], [17.14, 17.53], [20.66, 21.11], [21.61, 21.87], [23.03, 23.38], [27.17, 27.61], [30.25, 30.73], [34.1, 34.49], [35.27, 35.53], [37.97, 38.34], [40.1, 40.53], [45.11, 45.5], [50.14, 50.5], [51.9, 52.31], [52.99, 53.24], [55.31, 55.68], [58.38, 58.78], [59.36, 59.57], [61.54, 61.76], [62.61, 62.97], [64.42, 64.63]];
+      const blinks = [1.0, 6.0, 11.2, 17.0, 22.5, 28.5, 33.0, 39.0, 44.0, 49.0, 54.0, 60.0, 64.0, 67.0];
+
+      const pose = animateCharacter(me, {
+        poseKeys, placeKeys, quiet, talk: [0.05, 66.25], end: 68.2, blinks,
+        waves: [[59.0, 68.2]], bounce: [[66.3, 68.2]], nods: [[24.0, 24.8], [38.6, 39.3], [50.6, 51.3]], grinFrom: 66.25,
+      });
+      function renderAt(t) {
+        pose(t);
+        me.setProp("pointer", t >= 4.8 && t < 58.5); // stick while explaining
+        renderer.render(scene, camera);
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(window.__hfThreeTime || 0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <title>DNS</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="shared/runtime/theme.css">
+    <style>
+      @font-face { font-family: "Prompt"; font-weight: 400; src: url("shared/fonts/prompt-thai-400-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 600; src: url("shared/fonts/prompt-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 700; src: url("shared/fonts/prompt-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      :root { --hand: "Mali", sans-serif; --sans: "Prompt", sans-serif; --mono: "JetBrains Mono", monospace; --ink: #1d2433; --yellow: #ffd84d; --navy: #16213a;
+        --accent: #ff7a45; --bad: #dc2626; --ok: #16a34a; --soft: #e2e8f0;
+        --c-web: #2563eb; --c-srv: #7c3aed; --c-ip: #db2777; --c-cache: #ca8a04;
+        --dots: radial-gradient(#9aa3b2 1px, transparent 1.4px) 0 0 / 6px 6px; }
+      #root, html, body { background: #0b1220; }
+      #bg { background: url("shared/backgrounds/server-room/server-room.svg") center / cover; }
+      #char { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 3; }
+      #watermark { color: #f1f2ff; }
+      .scene { z-index: 4; color: #fff; }
+
+      .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* inline Lucide icons */
+      .ic { display: block; }
+      .wires { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; pointer-events: none; }
+      .wires path { stroke: #94a3b8; stroke-width: 6; stroke-dasharray: 14 12; fill: none; }
+
+      /* header, centred (LAYOUT-RULES 10.7): title y 300 → line y 440 → content from y 570; dark background → light text */
+      .ribbon { position: absolute; left: 90px; right: 90px; top: 300px; display: flex; justify-content: center; align-items: center; gap: 18px; color: #fff; font-family: var(--sans); font-weight: 700; font-size: 72px; letter-spacing: -1px; line-height: 1.15; white-space: nowrap; }
+      .ribbon .ic { width: 64px; height: 64px; flex: none; color: var(--accent); }
+      .desc { position: absolute; left: 90px; right: 90px; top: 440px; text-align: center; font-family: var(--hand); font-weight: 700; font-size: 36px; line-height: 1.42; color: var(--soft); white-space: nowrap; }
+      .cover { position: absolute; left: 90px; right: 90px; top: 300px; text-align: center; font-family: var(--sans); font-weight: 700; font-size: 76px; line-height: 1.1; letter-spacing: -2px; color: #fff; }
+      .cover em { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; color: var(--accent); letter-spacing: 0; }
+
+      /* print style: thick ink border + dotted hard shadow; fill on ::after, dots on ::before (GSAP transforms make stacking contexts) */
+      .card, .sticker, .bigmark { --fill: #fff; position: absolute; border: 4px solid var(--ink); border-radius: 28px; background: transparent; color: var(--ink); }
+      .card::before, .sticker::before, .bigmark::before { content: ""; position: absolute; inset: 10px -12px -12px 10px; border-radius: inherit; background: var(--dots); z-index: -2; }
+      .card::after, .sticker::after, .bigmark::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--fill); z-index: -1; }
+      .sticker { --fill: var(--yellow); display: flex; align-items: center; gap: 16px; padding: 16px 30px; border-radius: 22px; font-family: var(--hand); font-weight: 700; font-size: 40px; line-height: 1.3; transform: rotate(-3deg); white-space: nowrap; }
+      .sticker .ic { width: 52px; height: 52px; flex: none; }
+      .sticker.bad { --fill: #fee2e2; border-color: var(--bad); color: #991b1b; }
+      .sticker.bad .ic { color: var(--bad); }
+      .orb { position: absolute; z-index: 5; width: 96px; height: 96px; border-radius: 50%; padding: 14px; color: var(--ink); background: var(--yellow); border: 4px solid var(--ink); }
+      .orb.bad { background: #fee2e2; color: var(--bad); border-color: var(--bad); }
+      /* stickers stacked in a column, centred on the same axis */
+      .ends { position: absolute; left: 90px; right: 160px; display: flex; flex-direction: column; align-items: center; gap: 40px; }
+      .ends .sticker { position: relative; }
+
+      /* boxes: Browser / Server / Cache / DNS, 240 × 190 (LAYOUT-RULES 10.7) */
+      .box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; width: 240px; height: 190px; font-family: var(--sans); font-weight: 700; font-size: 36px; white-space: nowrap; }
+      .box .ic { width: 80px; height: 80px; }
+      .box.dns { --fill: var(--navy); color: #fff; }
+      .box.dns .ic { color: var(--yellow); }
+      /* status mark on a box corner, above the box (z 6) */
+      .mk { position: absolute; z-index: 6; width: 72px; height: 72px; padding: 10px; border-radius: 50%; border: 4px solid currentColor; background: #fff; }
+      .mk.bad { color: var(--bad); background: #fee2e2; }
+      .mk.ok { color: var(--ok); background: #dcfce7; }
+
+      /* hook: Browser with its address bar, Server on the right */
+      #s1 .brw { left: 90px; top: 620px; width: 380px; height: 260px; gap: 12px; }
+      #s1 .brw .ic { width: 64px; height: 64px; }
+      #s1 .srv { left: 660px; top: 620px; width: 260px; height: 260px; }
+      .addr { display: flex; align-items: center; gap: 10px; width: 310px; height: 64px; padding: 0 16px; border: 3px solid var(--ink); border-radius: 32px; background: #f1f5f9; }
+      .addr .ic { width: 32px !important; height: 32px !important; color: #475569; flex: none; }
+      .typed { display: inline-block; overflow: hidden; white-space: nowrap; font-family: var(--mono); font-weight: 700; font-size: 32px; color: var(--ink); }
+      #s1 .ask { left: 517px; top: 702px; }
+
+      /* DNS: name → DNS → IP Address, one lane each, centred on x 505 */
+      .lane { left: 205px; width: 600px; height: 100px; display: flex; align-items: center; justify-content: center; gap: 18px; font-family: var(--sans); font-weight: 700; font-size: 40px; white-space: nowrap; }
+      .lane .ic { width: 52px; height: 52px; flex: none; }
+      .lane.nm { top: 570px; font-family: var(--mono); font-size: 44px; }
+      .lane.dns { --fill: var(--navy); top: 740px; color: #fff; }
+      .lane.dns .ic { color: var(--yellow); }
+      .lane.dns small { font-family: var(--hand); font-size: 32px; color: var(--soft); }
+      .lane.ip { top: 910px; gap: 14px; font-size: 34px; } /* nowrap row ≥ 60 px narrower than the lane */
+      .lane.ip .ic { width: 44px; height: 44px; }
+      .lane .go { display: flex; align-items: center; gap: 14px; }
+      .lane .go .ic.a { width: 40px; height: 40px; color: #64748b; }
+      .tg { position: absolute; z-index: 6; left: 230px; top: 546px; padding: 4px 18px; border-radius: 14px; background: var(--navy); border: 3px solid #fff; color: #fff; font-family: var(--sans); font-weight: 700; font-size: 28px; white-space: nowrap; transform: rotate(-3deg); }
+      .dn-ar { position: absolute; left: 477px; width: 56px; height: 56px; color: var(--soft); }
+
+      /* outro */
+      .bigmark { --fill: var(--yellow); left: 415px; top: 300px; width: 250px; height: 250px; border-radius: 56px; padding: 38px; }
+      .recap { position: absolute; left: 90px; right: 90px; top: 600px; display: flex; justify-content: center; align-items: center; gap: 20px; font-family: var(--hand); font-weight: 700; font-size: 40px; }
+      .recap .rc { display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 22px; background: #fff; border: 4px solid var(--c); color: var(--c); white-space: nowrap; }
+      .recap .rc .ic { width: 44px; height: 44px; }
+
+      /* spoken subtitle at the desk, above TikTok's caption area (y < 1420) */
+      #subs { z-index: 5; pointer-events: none; }
+      #subs .sl { position: absolute; left: 295px; width: 490px; bottom: 465px; display: flex; justify-content: center; } /* centred on the desk; bottom edge y 1455 */
+      #subs .sl p { font-family: var(--sans); font-weight: 700; font-size: 60px; line-height: 1.2; text-align: center; white-space: nowrap; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-fps="60" data-start="0" data-duration="37.2" data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="37.2" data-track-index="0"></div>
+
+      <!-- hook: type a website name in the Browser → how does it know which Server? -->
+      <div id="s1" class="clip scene" data-start="0" data-duration="5.25" data-track-index="2">
+        <h1 class="cover"><em>DNS</em><br>Domain Name System</h1>
+        <svg class="wires"><path class="w1" d="M474,750 L656,750"/></svg>
+        <div class="card box brw"><i class="ic" data-i="app-window" style="color: var(--c-web)"></i>Browser<div class="addr"><i class="ic" data-i="search"></i><span class="typed">example.com</span></div></div>
+        <div class="card box srv"><i class="ic" data-i="server" style="color: var(--c-srv)"></i>Server</div>
+        <i class="ic orb ask" data-i="circle-help"></i>
+        <div class="ends" style="top: 920px"><div class="sticker where"><i class="ic" data-i="circle-help" style="color: var(--accent)"></i>ต้องไปหา Server ที่ไหน?</div></div>
+      </div>
+
+      <!-- DNS: turns the Domain name into an IP Address, which the network uses to find the Server -->
+      <div id="d" class="clip scene" data-start="5.25" data-duration="12.85" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="book-open"></i>DNS</div>
+        <div class="desc">Domain Name System</div>
+        <div class="card lane nm"><i class="ic" data-i="globe" style="color: var(--c-web)"></i>example.com</div>
+        <div class="tg">ชื่อ Domain</div>
+        <i class="ic dn-ar a1" data-i="arrow-down" style="top: 678px"></i>
+        <div class="card lane dns"><i class="ic" data-i="book-open"></i>DNS <small>แปลงชื่อ</small></div>
+        <i class="ic dn-ar a2" data-i="arrow-down" style="top: 848px"></i>
+        <div class="card lane ip"><i class="ic" data-i="map-pin" style="color: var(--c-ip)"></i>IP Address<span class="go"><i class="ic a" data-i="arrow-right"></i><i class="ic" data-i="server" style="color: var(--c-srv)"></i>Server</span></div>
+      </div>
+
+      <!-- Browser wants to connect → look up DNS first, when Cache has no data yet -->
+      <div id="c" class="clip scene" data-start="18.1" data-duration="6.1" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="search"></i>ค้นหา DNS ก่อน</div>
+        <div class="desc">หากยังไม่มีข้อมูลใน Cache</div>
+        <svg class="wires"><path class="wbs" d="M374,675 L636,675"/><path class="wbc" d="M250,774 L250,826"/><path class="wbd" d="M374,745 L636,880"/></svg>
+        <div class="card box b" style="left: 130px; top: 580px"><i class="ic" data-i="app-window" style="color: var(--c-web)"></i>Browser</div>
+        <div class="card box s" style="left: 640px; top: 580px"><i class="ic" data-i="server" style="color: var(--c-srv)"></i>Server</div>
+        <div class="card box ca" style="left: 130px; top: 830px; height: 180px"><i class="ic" data-i="database" style="color: var(--c-cache)"></i>Cache</div>
+        <div class="card box dns dn" style="left: 640px; top: 830px; height: 180px"><i class="ic" data-i="book-open"></i>DNS</div>
+        <i class="ic mk bad nx" data-i="circle-x" style="left: 330px; top: 806px"></i>
+      </div>
+
+      <!-- DNS has a problem → the website can't be reached, while the Server still works -->
+      <div id="p" class="clip scene" data-start="24.2" data-duration="6.05" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="triangle-alert" style="color: var(--bad)"></i>DNS มีปัญหา</div>
+        <div class="desc">เว็บไซต์ก็อาจเข้าไม่ได้</div>
+        <svg class="wires"><path class="wbs" d="M374,675 L636,675"/><path class="wbd" d="M250,774 L385,900"/><path class="wsd" d="M760,774 L625,900"/></svg>
+        <div class="card box b" style="left: 130px; top: 580px"><i class="ic" data-i="app-window" style="color: var(--c-web)"></i>Browser</div>
+        <div class="card box s" style="left: 640px; top: 580px"><i class="ic" data-i="server" style="color: var(--c-srv)"></i>Server</div>
+        <div class="card box dns dn" style="left: 385px; top: 830px; height: 180px"><i class="ic" data-i="book-open"></i>DNS</div>
+        <i class="ic mk bad warn" data-i="triangle-alert" style="left: 585px; top: 806px"></i>
+        <i class="ic orb bad cut" data-i="circle-x" style="left: 457px; top: 627px"></i>
+        <i class="ic mk ok fine" data-i="circle-check" style="left: 840px; top: 556px"></i>
+      </div>
+
+      <!-- outro: the problem isn't the website, it's finding the destination -->
+      <div id="o" class="clip scene" data-start="30.25" data-duration="6.95" data-track-index="2">
+        <div class="bigmark"><i class="ic" data-i="bookmark" style="width: 100%; height: 100%"></i></div>
+        <div class="recap">
+          <span class="rc" style="--c: var(--c-web)"><i class="ic" data-i="book-open"></i>DNS</span>
+          <span class="rc" style="--c: var(--c-ip)"><i class="ic" data-i="map-pin"></i>IP Address</span>
+        </div>
+        <div class="ends" style="top: 760px">
+          <div class="sticker bad notweb"><i class="ic" data-i="circle-x"></i>ปัญหาไม่ได้อยู่ที่เว็บไซต์</div>
+          <div class="sticker lookup" style="transform: rotate(2deg)"><i class="ic" data-i="search" style="color: var(--ok)"></i>อยู่ที่การค้นหาปลายทาง</div>
+        </div>
+      </div>
+
+      <!-- spoken subtitle, 1–2 words at a time (data: voice.json → chunks) -->
+      <div id="subs" class="clip" data-start="0" data-duration="37.2" data-track-index="8" data-layout-allow-overlap></div>
+      <canvas id="char" class="clip" data-start="0" data-duration="37.2" data-track-index="3"></canvas>
+      <div id="watermark" class="clip" data-start="0" data-duration="37.2" data-track-index="4">@p.the.dev</div>
+
+      <audio id="voice" src="voice.mp3" data-start="0" data-duration="35.6" data-track-index="9" data-volume="1"></audio>
+      <!--SFX:start-->
+      <audio id="sfx-001-pop" src="shared/sfx/pop.wav" data-start="0.3" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-002-key" src="shared/sfx/key.wav" data-start="0.85" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-003-key" src="shared/sfx/key.wav" data-start="0.94" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-004-key" src="shared/sfx/key.wav" data-start="1.03" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-005-key" src="shared/sfx/key.wav" data-start="1.12" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-006-key" src="shared/sfx/key.wav" data-start="1.21" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-007-key" src="shared/sfx/key.wav" data-start="1.3" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-008-key" src="shared/sfx/key.wav" data-start="1.39" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-009-key" src="shared/sfx/key.wav" data-start="1.48" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-010-key" src="shared/sfx/key.wav" data-start="1.57" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-011-key" src="shared/sfx/key.wav" data-start="1.66" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-012-key" src="shared/sfx/key.wav" data-start="1.75" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-013-ding" src="shared/sfx/ding.wav" data-start="3.41" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-014-pop" src="shared/sfx/pop.wav" data-start="4" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-015-whoosh" src="shared/sfx/whoosh.wav" data-start="4.85" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-016-pop" src="shared/sfx/pop.wav" data-start="6.3" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-017-pop" src="shared/sfx/pop.wav" data-start="9.8" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-018-pop" src="shared/sfx/pop.wav" data-start="11.85" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-019-pop" src="shared/sfx/pop.wav" data-start="13.1" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-020-pop" src="shared/sfx/pop.wav" data-start="14.95" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-021-draw" src="shared/sfx/draw.wav" data-start="15.77" data-duration="0.5" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="sfx-022-whoosh" src="shared/sfx/whoosh.wav" data-start="17.7" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-023-pop" src="shared/sfx/pop.wav" data-start="18.39" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-024-pop" src="shared/sfx/pop.wav" data-start="18.7" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-025-pop" src="shared/sfx/pop.wav" data-start="19.55" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-026-draw" src="shared/sfx/draw.wav" data-start="21.05" data-duration="0.5" data-volume="0.3" data-track-index="6"></audio>
+      <audio id="sfx-027-pop" src="shared/sfx/pop.wav" data-start="21.45" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-028-pop" src="shared/sfx/pop.wav" data-start="22.45" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-029-buzz" src="shared/sfx/buzz.wav" data-start="23.5" data-duration="0.4" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-030-whoosh" src="shared/sfx/whoosh.wav" data-start="23.8" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-031-pop" src="shared/sfx/pop.wav" data-start="24.46" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-032-buzz" src="shared/sfx/buzz.wav" data-start="25.5" data-duration="0.4" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-033-buzz" src="shared/sfx/buzz.wav" data-start="27.19" data-duration="0.4" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-034-chime" src="shared/sfx/chime.wav" data-start="29.25" data-duration="0.7" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-035-whoosh" src="shared/sfx/whoosh.wav" data-start="29.85" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-036-sparkle" src="shared/sfx/sparkle.wav" data-start="30.54" data-duration="0.8" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-037-pop" src="shared/sfx/pop.wav" data-start="30.75" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-038-pop" src="shared/sfx/pop.wav" data-start="31.72" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-039-ding" src="shared/sfx/ding.wav" data-start="34.25" data-duration="0.6" data-volume="0.45" data-track-index="7"></audio>
+      <!--SFX:end-->
+    </div>
+
+    <script src="shared/runtime/motion.js"></script>
+    <script>
+      // inline Lucide icons: filled before the timeline is built
+      const ICON = {"globe":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\" /> <path d=\"M2 12h20\" />","server":"<rect width=\"20\" height=\"8\" x=\"2\" y=\"2\" rx=\"2\" ry=\"2\" /> <rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\" ry=\"2\" /> <line x1=\"6\" x2=\"6.01\" y1=\"6\" y2=\"6\" /> <line x1=\"6\" x2=\"6.01\" y1=\"18\" y2=\"18\" />","circle-help":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\" /> <path d=\"M12 17h.01\" />","book-open":"<path d=\"M12 7v14\" /> <path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\" />","map-pin":"<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\" /> <circle cx=\"12\" cy=\"10\" r=\"3\" />","arrow-down":"<path d=\"M12 5v14\" /> <path d=\"m19 12-7 7-7-7\" />","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\" /> <path d=\"M3 5V19A9 3 0 0 0 21 19V5\" /> <path d=\"M3 12A9 3 0 0 0 21 12\" />","circle-x":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m15 9-6 6\" /> <path d=\"m9 9 6 6\" />","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m9 12 2 2 4-4\" />","triangle-alert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /> <path d=\"M12 9v4\" /> <path d=\"M12 17h.01\" />","bookmark":"<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\" />","search":"<circle cx=\"11\" cy=\"11\" r=\"8\" /> <path d=\"m21 21-4.3-4.3\" />","app-window":"<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\" /> <path d=\"M10 4v4\" /> <path d=\"M2 8h20\" /> <path d=\"M6 4v4\" />","arrow-right":"<path d=\"M5 12h14\" /> <path d=\"m12 5 7 7-7 7\" />"};
+      document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[el.dataset.i]}</svg>`));
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      const m = HFMotion(tl);
+      const S = (id, q) => q.split(",").map((x) => `#${id} ${x.trim()}`).join(", ");
+      const pop = (q, at, extra = {}) => tl.from(q, { scale: 0, opacity: 0, duration: 0.35, ease: "back.out(2)", ...extra }, at);
+      const ribbon = (id, at) => tl.from(S(id, ".ribbon"), { y: -30, opacity: 0, duration: 0.4, ease: "back.out(1.6)" }, at);
+      const fadeIn = (q, at) => tl.from(q, { opacity: 0, y: 16, duration: 0.4 }, at);
+      const draw = (q, at) => tl.from(q, { opacity: 0, duration: 0.3 }, at);
+      // every cue is a voice time (voice.json chunks snapped to the silencedetect pauses)
+
+      // hook: the title is the cover (frame 0); "พิมพ์ชื่อเว็บไซต์" → the name is typed, "Server" → server, "ที่ไหน" → ?
+      pop(S("s1", ".brw"), 0.3, { scale: 0.7 });
+      tl.from(S("s1", ".typed"), { width: 0, duration: 1.0, ease: "steps(11)" }, 0.81);
+      draw(S("s1", ".w1"), 3.41);
+      pop(S("s1", ".srv"), 4.0, { scale: 0.7 });
+      pop(S("s1", ".ask"), 4.4, { rotation: -90 });
+      pop(S("s1", ".where"), 3.41, { rotation: -12 });
+
+      // DNS: "DNS" → header, "Domain Name System" → line, then DNS → name → IP Address → Server
+      ribbon("d", 6.3);
+      fadeIn(S("d", ".desc"), 7.98);
+      pop(S("d", ".dns"), 9.8, { scale: 0.85 });
+      fadeIn(S("d", ".a1"), 10.91);
+      pop(S("d", ".tg"), 11.85, { rotation: -15 });
+      pop(S("d", ".nm"), 13.1, { scale: 0.85 });
+      fadeIn(S("d", ".a2"), 14.39);
+      pop(S("d", ".ip"), 14.95, { scale: 0.85 });
+      tl.from(S("d", ".go"), { opacity: 0, x: -20, duration: 0.35 }, 15.77);
+      tl.to(S("d", ".go .ic:not(.a)"), { scale: 1.25, duration: 0.18, yoyo: true, repeat: 1, ease: "sine.out" }, 17.25);
+
+      // Browser connects → DNS first, Cache has no data
+      ribbon("c", 18.39);
+      pop(S("c", ".b"), 18.7, { scale: 0.8 });
+      draw(S("c", ".wbs"), 19.55);
+      pop(S("c", ".s"), 19.55, { scale: 0.8 });
+      draw(S("c", ".wbd"), 21.05);
+      pop(S("c", ".dn"), 21.45, { scale: 0.8 });
+      fadeIn(S("c", ".desc"), 22.45);
+      draw(S("c", ".wbc"), 22.45);
+      pop(S("c", ".ca"), 22.45, { scale: 0.8 });
+      pop(S("c", ".nx"), 23.5, { rotation: -90 });
+
+      // DNS has a problem → the line to the Server is cut, the Server itself still works
+      ribbon("p", 24.46);
+      tl.from(S("p", ".b, .s, .dn, .wires"), { opacity: 0, duration: 0.3 }, 24.46);
+      tl.to(S("p", ".dn"), { "--fill": "#7f1d1d", duration: 0.25 }, 25.5);
+      tl.to(S("p", ".wbd, .wsd"), { stroke: "#f87171", duration: 0.25 }, 25.5);
+      pop(S("p", ".warn"), 25.5, { rotation: -30 });
+      m.shake(S("p", ".dn"), 25.7);
+      fadeIn(S("p", ".desc"), 26.38);
+      pop(S("p", ".cut"), 27.19, { rotation: -90 });
+      tl.to(S("p", ".wbs"), { stroke: "#f87171", duration: 0.25 }, 27.19);
+      pop(S("p", ".fine"), 29.25, { rotation: -60 });
+
+      // outro
+      tl.fromTo(S("o", ".bigmark"), { scale: 0, rotation: -25 }, { scale: 1, rotation: -6, duration: 0.5, ease: "back.out(2)" }, 30.54);
+      tl.to(S("o", ".bigmark"), { scale: 1.1, duration: 0.3, yoyo: true, repeat: 3, ease: "sine.inOut" }, 31.1);
+      tl.from(S("o", ".rc"), { y: 30, opacity: 0, duration: 0.35, stagger: 0.25, ease: "back.out(1.8)" }, 30.75);
+      pop(S("o", ".notweb"), 31.72, { rotation: -12 });
+      pop(S("o", ".lookup"), 34.25, { rotation: 12 });
+
+      // subtitles: each chunk shows from its start until the next chunk starts
+      const SUBS = [{"start":0.12,"text":"ทำไมเราแค่"},{"start":0.81,"text":"พิมพ์ชื่อ"},{"start":1.43,"text":"เว็บไซต์"},{"start":2.21,"text":"Browser"},{"start":2.75,"text":"ถึงรู้ว่า"},{"start":3.41,"text":"ต้องไปหา"},{"start":4,"text":"Server"},{"start":4.4,"text":"ที่ไหน"},{"start":5.47,"text":"คำตอบคือ"},{"start":6.3,"text":"DNS"},{"start":7.49,"text":"หรือ"},{"start":7.98,"text":"Domain"},{"start":8.55,"text":"Name"},{"start":8.9,"text":"System"},{"start":9.8,"text":"DNS"},{"start":10.2,"text":"ทำหน้าที่"},{"start":10.91,"text":"ช่วยแปลงชื่อ"},{"start":11.85,"text":"Domain"},{"start":12.55,"text":"เช่น"},{"start":13.1,"text":"example.com"},{"start":14.39,"text":"ให้เป็น"},{"start":14.95,"text":"IP"},{"start":15.36,"text":"Address"},{"start":15.77,"text":"ที่ระบบ"},{"start":16.2,"text":"เครือข่ายใช้"},{"start":16.94,"text":"ค้นหา"},{"start":17.25,"text":"Server"},{"start":18.39,"text":"เมื่อ"},{"start":18.7,"text":"Browser"},{"start":19.2,"text":"ต้องการ"},{"start":19.55,"text":"เชื่อมต่อ"},{"start":20.24,"text":"มันอาจต้อง"},{"start":21.05,"text":"ค้นหา"},{"start":21.45,"text":"DNS"},{"start":21.75,"text":"ก่อน"},{"start":22.45,"text":"หากยังไม่มี"},{"start":23.06,"text":"ข้อมูลใน"},{"start":23.5,"text":"Cache"},{"start":24.46,"text":"แล้วถ้า"},{"start":25.15,"text":"DNS"},{"start":25.5,"text":"มีปัญหา"},{"start":26.38,"text":"เว็บไซต์ก็"},{"start":27,"text":"อาจ"},{"start":27.19,"text":"เข้าไม่ได้"},{"start":28.18,"text":"ทั้งที่ตัว"},{"start":28.75,"text":"Server"},{"start":29.25,"text":"ยังทำงานปกติ"},{"start":30.54,"text":"เพราะ"},{"start":30.88,"text":"บางครั้ง"},{"start":31.72,"text":"ปัญหาไม่ได้"},{"start":32.35,"text":"อยู่ที่"},{"start":32.74,"text":"เว็บไซต์"},{"start":33.69,"text":"แต่อยู่ที่"},{"start":34.25,"text":"การค้นหา"},{"start":34.7,"text":"ปลายทางครับ"}];
+      const subs = document.getElementById("subs");
+      let shown = -1;
+      const showSubs = (t) => {
+        let i = -1;
+        for (let k = 0; k < SUBS.length && SUBS[k].start <= t; k++) i = k;
+        if (t >= 35.45) i = -1;
+        if (i !== shown) {
+          shown = i;
+          subs.innerHTML = i < 0 ? "" : `<div class="sl"><p>${SUBS[i].text}</p></div>`;
+          // one line only (wrapping cuts Thai words): a long chunk shrinks to the desk width, never below 36 px
+          const p = subs.querySelector("p");
+          if (p && p.scrollWidth > 490) p.style.fontSize = Math.max(36, (60 * 490) / p.scrollWidth) + "px";
+        }
+        // each chunk pops in over 0.18 s, from the seek time so every frame renders the same
+        const sl = subs.querySelector(".sl");
+        if (!sl) return;
+        const e = 1 - Math.pow(1 - Math.min(Math.max((t - SUBS[i].start) / 0.18, 0), 1), 3);
+        sl.style.opacity = e;
+        sl.style.transform = `translateY(${(1 - e) * 16}px) scale(${0.92 + 0.08 * e})`;
+      };
+      window.addEventListener("hf-seek", (e) => showSubs(e.detail.time));
+      showSubs(window.__hfThreeTime || 0);
+
+      tl.set({}, {}, 37.2);
+    </script>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.2/+esm";
+      import { buildCharacter } from "./shared/character/character.js";
+      import { animateCharacter } from "./shared/character/driver.js";
+      import { buildProp } from "./shared/character/studio.js";
+
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("char"), antialias: true, alpha: true });
+      renderer.setSize(1080, 1920, false);
+      renderer.setPixelRatio(1);
+      const scene = new THREE.Scene();
+      // orthographic in frame pixels: x right, y up (so screen y = -world y)
+      const camera = new THREE.OrthographicCamera(0, 1080, 0, -1920, -2000, 2000);
+      camera.position.z = 1000;
+      scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+      sun.position.set(3, 5, 7);
+      scene.add(sun);
+
+      // seated host at the mic desk, computer desk on the left, server rack on the right (LAYOUT-RULES 10.3)
+      const FLOOR = 1520, SIDE = 1580, S = 115, X = 540;
+      const props = [["desk", 120, 95, 0.35, SIDE], ["rack", 940, 85, -0.35, SIDE], ["micdesk", X, S, 0, FLOOR]].map(([name, x, s, yaw, floor]) => {
+        const p = buildProp(THREE, name, { yaw });
+        p.root.position.set(x, -floor, 0);
+        p.root.scale.setScalar(s);
+        scene.add(p.root);
+        return p;
+      });
+      const me = buildCharacter(THREE, "overalls"); // one outfit per clip
+      me.setSeated(0.3);
+      scene.add(me.root);
+
+      // pointer comes out on its own while pointing (hostProp), hands back on the desk otherwise
+      const poseKeys = [
+        [0, "deskTalk"], [1.7, "deskTalk"], [2.1, "think"], [5.0, "think"], [5.4, "pointUp"],
+        [29.9, "pointUp"], [30.3, "deskTalk"], [35.2, "deskTalk"], [35.6, "thumb"], [37.2, "thumb"],
+      ];
+      const placeKeys = [[0, [X, FLOOR - 0.35 * S, S]], [37.2, [X, FLOOR - 0.35 * S, S]]];
+      // pauses in the voiceover (ffmpeg silencedetect): the mouth only moves outside these
+      const quiet = [[1.98, 2.21], [4.59, 5.47], [7.29, 7.49], [9.19, 9.8], [12.39, 12.55], [14.03, 14.39], [17.8, 18.39], [19.99, 20.24],
+        [21.94, 22.45], [23.99, 24.46], [26.05, 26.38], [27.81, 28.18], [29.99, 30.54], [31.42, 31.72], [33.2, 33.69]];
+      const blinks = [1.2, 6.0, 11.5, 16.8, 22.0, 27.0, 32.5];
+
+      const pose = animateCharacter(me, {
+        poseKeys, placeKeys, quiet, talk: [0.12, 35.32], end: 37.2, blinks, hostProp: true,
+        nods: [[5.5, 6.1], [30.0, 30.5]], grinFrom: 35.4,
+      });
+      function renderAt(t) {
+        pose(t);
+        for (const p of props) p.update(t);
+        renderer.render(scene, camera);
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(window.__hfThreeTime || 0);
+    </script>
+  </body>
+</html>

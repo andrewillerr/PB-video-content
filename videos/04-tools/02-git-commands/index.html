@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <title>10 Git Commands</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="shared/runtime/theme.css">
+    <style>
+      @font-face { font-family: "Prompt"; font-weight: 400; src: url("shared/fonts/prompt-thai-400-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 600; src: url("shared/fonts/prompt-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 700; src: url("shared/fonts/prompt-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      :root { --hand: "Mali", sans-serif; --sans: "Prompt", sans-serif; --mono: "JB Mono", monospace; --ink: #1d2433; --yellow: #ffd84d; --navy: #16213a;
+        --rp: #2563eb; --rp-l: #e0ecff; --gw: #16a34a; --gw-l: #dcf5e4; --lb: #ea580c; --lb-l: #ffead6; }
+      #root, html, body { background: #e7edf3; }
+      #bg { background: linear-gradient(180deg, #d7e2ee 0%, #e9eef3 52%, #e6ddd0 52.2%, #efe8dc 100%); }
+      #bg .win { position: absolute; top: 120px; width: 300px; height: 760px; border-radius: 18px; background: linear-gradient(180deg, #f6fbff, #dce8f4); filter: blur(10px); opacity: 0.9; }
+      #bg .plant { position: absolute; border-radius: 50%; background: #8fb39a; filter: blur(22px); opacity: 0.75; }
+      .tint { z-index: 1; }
+      #char { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 3; }
+      #watermark { color: #2a3448; }
+      .scene { z-index: 4; color: var(--ink); }
+
+      /* text blocks */
+      /* hand-drawn look: blob bubbles, brush ribbons, rounded handwriting font, everything a little tilted */
+      .bubble { position: absolute; left: 90px; right: 90px; top: 320px; padding: 44px 54px 48px; border-radius: 70px 48px 64px 40px / 52px 70px 44px 66px; background: #fff;
+        box-shadow: 0 18px 40px rgba(22, 33, 58, 0.16); font-family: var(--hand); font-weight: 700; font-size: 64px; line-height: 1.4; text-wrap: pretty; transform: rotate(-3deg); }
+      .bubble::after { content: ""; position: absolute; left: 190px; bottom: -34px; border: 22px solid transparent; border-top: 22px solid #fff; border-left: 22px solid #fff; }
+      .bubble .bl { display: block; }
+      /* the spoken line (LAYOUT-RULES 10.1): right above the character, tail on the mouth, one phrase at a time */
+      .say { position: absolute; left: 90px; right: 90px; top: 840px; height: 140px; border-radius: 60px 44px 56px 40px / 48px 60px 42px 56px; background: #fff;
+        box-shadow: 0 18px 40px rgba(22, 33, 58, 0.16); transform: rotate(-1.5deg); }
+      .say::after { content: ""; position: absolute; left: var(--tail, 190px); bottom: -34px; border: 22px solid transparent; border-top: 22px solid #fff; border-left: 22px solid #fff; }
+      .say .ph { position: absolute; inset: 0; padding: 0 40px; line-height: 140px; text-align: center; font-family: var(--hand); font-weight: 700; font-size: 56px; white-space: nowrap; }
+      .say .ph + .ph { opacity: 0; }
+      .say .hl { line-height: 1.35; vertical-align: middle; }
+      /* outro recap: one row, three ideas */
+      .recap { position: absolute; left: 90px; right: 90px; top: 690px; display: flex; justify-content: center; align-items: center; gap: 18px; font-family: var(--hand); font-weight: 700; font-size: 44px; }
+      .recap .rc { display: flex; align-items: center; gap: 10px; padding: 12px 24px; border-radius: 24px; background: #fff; border: 4px solid var(--c); color: var(--c); }
+      .recap .rc .ic { width: 44px; height: 44px; }
+      .recap .arr { font-style: normal; color: #475569; }
+      .hl { display: inline-block; padding: 0 14px; border-radius: 14px; background: var(--yellow); white-space: nowrap; }
+      .ribbon { position: absolute; left: 70px; top: 330px; padding: 22px 70px 28px 60px; color: #fff; font-family: var(--hand); font-weight: 700; font-size: 80px; line-height: 1.15; white-space: nowrap;
+        transform: rotate(-3deg); filter: drop-shadow(0 10px 14px rgba(22, 33, 58, 0.22));
+        clip-path: polygon(2% 12%, 18% 4%, 40% 9%, 62% 2%, 84% 7%, 99% 0%, 96% 22%, 100% 46%, 97% 70%, 100% 94%, 80% 89%, 58% 97%, 36% 90%, 14% 98%, 0% 90%, 3% 66%, 0% 42%, 4% 24%); }
+      .desc { position: absolute; left: 90px; right: 90px; top: 498px; font-family: var(--hand); font-weight: 700; font-size: 46px; line-height: 1.42; transform: rotate(-1.5deg); }
+      .desc .dl { display: block; white-space: nowrap; }
+      .desc small { font-size: 28px; font-weight: 600; color: #475569; }
+      .mk { background: linear-gradient(transparent 58%, rgba(255, 216, 77, 0.85) 58%); }
+      .navytag { position: absolute; left: 0; right: 0; top: 336px; display: flex; justify-content: center; }
+      .navytag span { padding: 14px 56px 20px; border-radius: 60px 44px 64px 40px / 44px 60px 40px 64px; background: var(--navy); color: #fff; font-family: var(--hand); font-weight: 700; font-size: 70px;
+        box-shadow: 0 12px 26px rgba(22, 33, 58, 0.25); transform: rotate(-2deg); }
+      .note { position: absolute; left: 470px; right: 80px; top: 1250px; padding: 30px 40px 34px; border-radius: 80px 56px 90px 60px / 60px 90px 56px 80px; background: #fde98a;
+        font-family: var(--hand); font-weight: 700; font-size: 42px; line-height: 1.6; transform: rotate(-4deg); box-shadow: 0 10px 22px rgba(22, 33, 58, 0.1); }
+      .note::before { content: ""; position: absolute; left: -30px; top: 60px; border: 18px solid transparent; border-right: 26px solid #fde98a; border-left: 0; }
+      .note b { font-weight: 700; }
+      .hand { position: absolute; font-family: var(--hand); font-weight: 700; font-size: 34px; line-height: 1.35; color: #334155; transform: rotate(5deg); text-align: center; }
+
+      /* diagram pieces */
+      .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* inline Lucide icons */
+      .wires { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; pointer-events: none; }
+      .wires path { fill: none; stroke: #64748b; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+      .user { position: absolute; width: 150px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 600; font-size: 28px; }
+      .user .ic { width: 96px; height: 96px; color: #3b82f6; }
+      .box { position: absolute; border-radius: 28px; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+        font-weight: 700; font-size: 27px; text-align: center; line-height: 1.2; box-shadow: 0 14px 28px rgba(22, 33, 58, 0.22); }
+      .box .ic { width: 72px; height: 72px; }
+      .svc { position: absolute; left: 730px; width: 260px; height: 86px; border-radius: 20px; background: #fff; border: 3px solid #cfe9d8; display: flex; align-items: center; gap: 14px;
+        padding: 0 18px; font-weight: 600; font-size: 27px; white-space: nowrap; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1); }
+      .svc .ic { width: 44px; height: 44px; color: var(--gw); flex: none; }
+      .srv { position: absolute; display: flex; align-items: center; gap: 14px; padding: 0 18px; border-radius: 18px; background: #fff; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1);
+        font-weight: 600; font-size: 28px; white-space: nowrap; }
+      .srv .ic { width: 48px; height: 48px; color: #334155; flex: none; }
+      .bar { position: absolute; left: 18px; right: 18px; bottom: 14px; height: 12px; border-radius: 6px; background: #e2e8f0; overflow: hidden; }
+      .bar i { position: absolute; inset: 0; background: var(--lb); transform-origin: 0 50%; transform: scaleX(0); }
+      .hidebox { position: absolute; left: 760px; top: 700px; width: 230px; height: 360px; border: 4px dashed #64748b; border-radius: 24px; }
+      .cap { position: absolute; text-align: center; font-weight: 600; font-size: 26px; line-height: 1.3; color: #334155; white-space: nowrap; }
+      .chip { position: absolute; top: 1036px; width: 280px; height: 118px; border-radius: 24px; background: #fff; border: 3px solid #cfe9d8; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 8px; text-align: center; font-weight: 600; font-size: 26px; line-height: 1.25; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1); }
+      .chip .ic { width: 42px; height: 42px; color: var(--gw); }
+      .chips3 .chip { font-family: var(--hand); font-weight: 700; font-size: 27px; gap: 4px; }
+      .rack { position: absolute; width: 120px; height: 62px; border-radius: 12px; background: linear-gradient(#2b3b5e, #1c2843); box-shadow: 0 6px 12px rgba(22, 33, 58, 0.25);
+        background-image: linear-gradient(#3d5080 0 0), linear-gradient(#3d5080 0 0), linear-gradient(#2b3b5e, #1c2843); background-size: 64px 6px, 64px 6px, 100% 100%;
+        background-position: 14px 18px, 14px 36px, 0 0; background-repeat: no-repeat; }
+      .rack::after { content: ""; position: absolute; right: 14px; top: 16px; width: 10px; height: 10px; border-radius: 50%; background: #4ade80; box-shadow: 0 18px 0 #4ade80; }
+      .spark { position: absolute; width: 60px; height: 60px; }
+      .spark path { fill: none; stroke: #1d2433; stroke-width: 5; stroke-linecap: round; }
+      .pkt { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 4px 10px rgba(22, 33, 58, 0.3); z-index: 2; }
+      .label { position: absolute; font-family: var(--mono); font-weight: 700; font-size: 24px; color: #475569; white-space: nowrap; }
+
+      /* summary cards */
+      .scard { position: absolute; left: 90px; right: 90px; height: 180px; border-radius: 32px; display: flex; align-items: center; gap: 30px; padding: 0 36px;
+        box-shadow: 0 12px 24px rgba(22, 33, 58, 0.12); }
+      .scard .tile { width: 112px; height: 112px; border-radius: 28px; color: #fff; padding: 22px; flex: none; }
+      .scard h3 { font-weight: 700; font-size: 50px; line-height: 1.15; white-space: nowrap; }
+      .scard p { font-weight: 600; font-size: 32px; color: #334155; white-space: nowrap; }
+
+      /* stack (scene 6, 7) */
+      .bar3 { position: absolute; height: 90px; border-radius: 22px; color: #fff; display: flex; align-items: center; justify-content: center; gap: 18px; font-weight: 700; font-size: 36px;
+        box-shadow: 0 10px 22px rgba(22, 33, 58, 0.2); white-space: nowrap; }
+      .bar3 .ic { width: 50px; height: 50px; }
+      .cloud { position: absolute; height: 84px; border-radius: 999px; background: #fff; border: 4px solid #93c5fd; display: flex; align-items: center; justify-content: center; gap: 14px;
+        font-weight: 700; font-size: 34px; color: var(--rp); }
+      .cloud .ic { width: 48px; height: 48px; }
+      .tileS { position: absolute; border-radius: 22px; background: #fff; border: 3px solid #dbe3ee; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+        font-weight: 600; font-size: 28px; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1); white-space: nowrap; }
+      .tileS .ic { width: 64px; height: 64px; color: #334155; }
+      .browser { position: absolute; left: 90px; right: 90px; top: 460px; height: 700px; border-radius: 30px; background: rgba(255, 255, 255, 0.95); border: 3px solid #cfd8e6;
+        box-shadow: 0 18px 36px rgba(22, 33, 58, 0.16); }
+      .browser .top { display: flex; align-items: center; gap: 12px; padding: 18px 24px; border-bottom: 3px solid #e2e8f0; }
+      .browser .top i { width: 18px; height: 18px; border-radius: 50%; background: #ef4444; } .browser .top i:nth-child(2) { background: #f59e0b; } .browser .top i:nth-child(3) { background: #22c55e; }
+      .browser .url { margin-left: 14px; flex: 1; padding: 6px 22px; border-radius: 999px; background: #f1f5f9; font-family: var(--mono); font-size: 26px; color: #475569; }
+
+      /* intro props */
+      .qmark { position: absolute; left: 540px; top: 880px; font-family: var(--hand); font-weight: 700; font-size: 170px; color: var(--ink); transform: rotate(10deg); }
+      .laptop { position: absolute; left: 600px; top: 1270px; width: 390px; }
+      .laptop .scr { height: 230px; border-radius: 18px 18px 6px 6px; background: var(--navy); border: 10px solid #3b4252; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+      .laptop .scr i { display: block; height: 12px; border-radius: 6px; background: #7dd3fc; opacity: 0.8; }
+      .laptop .base { height: 26px; margin: 0 -26px; border-radius: 0 0 22px 22px; background: #cbd5e1; }
+
+      /* dark scenes */
+      .dark { background: radial-gradient(circle at 30% 20%, #2b3c63 0%, #142038 55%, #0d1628 100%); }
+      .sumline { position: absolute; left: 110px; font-family: var(--hand); font-weight: 700; color: #fff; transform: rotate(-4deg); }
+      .sumline .n { font-size: 58px; line-height: 1.45; white-space: nowrap; }
+      .sumline .v { font-size: 54px; line-height: 1.45; color: var(--yellow); white-space: nowrap; }
+      .sumline svg { position: absolute; left: 60px; bottom: -14px; width: 420px; height: 24px; overflow: visible; }
+      .sumline svg path { fill: none; stroke: var(--yellow); stroke-width: 6; stroke-linecap: round; }
+      .sticker { position: absolute; font-family: var(--hand); padding: 18px 34px; border-radius: 22px; background: var(--yellow); border: 4px solid var(--ink); font-size: 50px; font-weight: 700; color: var(--ink);
+        transform: rotate(-6deg); box-shadow: 0 10px 0 var(--ink); white-space: nowrap; }
+      .tags { position: absolute; left: 110px; top: 830px; font-family: var(--hand); font-weight: 700; font-size: 48px; line-height: 1.6; color: #e2e8f0; transform: rotate(-6deg); }
+      .heart { position: absolute; width: 100px; height: 100px; color: #ef4444; }
+      .heart svg { fill: #ef4444; }
+    
+      /* git-commands clip pieces (names kept clear of theme.css: .head, .dot) */
+      .pill { position: absolute; padding: 4px 18px; border-radius: 999px; font-family: var(--mono); font-weight: 700; font-size: 26px; color: #fff; white-space: nowrap; }
+      .term { position: absolute; left: 90px; right: 90px; top: 486px; padding: 26px 34px; border-radius: 28px; background: var(--navy); border: 3px solid #2c3c5e;
+        box-shadow: 0 18px 36px rgba(22, 33, 58, 0.25); font-family: var(--mono); font-weight: 700; font-size: 46px; color: #e6edf7; white-space: nowrap; }
+      .term .p { color: #7dd3fc; } .term .cmd { display: inline-block; vertical-align: bottom; overflow: hidden; } .term b { color: var(--yellow); }
+      /* hook: the three commands everyone knows, big, in one terminal */
+      .term.hook { top: 400px; right: 330px; padding: 30px 40px; font-size: 60px; line-height: 1.55; }
+      .term.hook > div { white-space: nowrap; }
+      .thai { position: absolute; left: 90px; right: 90px; top: 628px; font-family: var(--hand); font-weight: 700; font-size: 44px; line-height: 1.4; color: var(--ink); transform: rotate(-1deg); }
+      .ic svg { width: 100%; height: 100%; }
+      .panel { position: absolute; border-radius: 26px; background: #fff; border: 3px solid #dbe3ee; padding: 18px 24px; box-shadow: 0 12px 24px rgba(22, 33, 58, 0.12); }
+      .panel h5 { font-family: var(--hand); font-weight: 700; font-size: 30px; margin-bottom: 10px; }
+      .frow { display: flex; align-items: center; gap: 16px; padding: 10px 0; font-family: var(--mono); font-size: 34px; border-bottom: 2px solid #eef2f7; }
+      .frow .ic { width: 40px; height: 40px; color: #64748b; flex: none; }
+      .bd { margin-left: auto; padding: 2px 16px; border-radius: 10px; font-style: normal; font-family: var(--hand); font-weight: 700; font-size: 28px; }
+      .bd.m { background: #fef3c7; color: #92400e; } .bd.u { background: #dcfce7; color: #166534; }
+      .code { position: absolute; border-radius: 24px; background: #0f1729; padding: 22px 28px; font-family: var(--mono); font-size: 36px; color: #e6edf7; display: flex; flex-direction: column; gap: 8px;
+        box-shadow: 0 12px 24px rgba(22, 33, 58, 0.25); }
+      .code > div { padding: 4px 14px; border-radius: 10px; white-space: nowrap; }
+      .code .del { background: rgba(239, 68, 68, 0.25); color: #fca5a5; } .code .add { background: rgba(34, 197, 94, 0.25); color: #86efac; }
+      .code.log b { color: var(--yellow); margin-right: 14px; } .code.log > div { font-family: var(--mono); } .code.log > div::after { content: ""; }
+      .code .fn { color: #7dd3fc; } .code .ed { background: rgba(249, 115, 22, 0.28); color: #fdba74; } .code .og { color: #86efac; }
+      .headtag { position: absolute; padding: 4px 18px; border-radius: 12px; background: var(--ink); color: #fff; font-family: var(--mono); font-weight: 700; font-size: 26px; z-index: 3; }
+      .ftile { display: inline-flex; width: 84px; height: 84px; margin-right: 14px; border-radius: 18px; background: #f1f5f9; border: 3px solid #cbd5e1; padding: 16px; color: #7c3aed; }
+      .ok5 { display: inline-flex; align-items: center; gap: 8px; font-family: var(--hand); font-weight: 700; font-size: 30px; color: #166534; }
+      .ok5 .ic { width: 36px; height: 36px; }
+      .box5 { position: absolute; width: 250px; height: 250px; border-radius: 32px; background: #ede4ff; border: 4px solid #a78bfa; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+        font-family: var(--mono); font-weight: 700; font-size: 34px; color: #5b21b6; }
+      .box5 .ic { width: 110px; height: 110px; color: #7c3aed; }
+      .cloud7 { position: absolute; width: 300px; height: 130px; border-radius: 999px; background: #fff; border: 4px solid #fdba74; display: flex; align-items: center; justify-content: center; gap: 12px;
+        font-family: var(--hand); font-weight: 700; font-size: 28px; color: #9a3412; }
+      .cloud7 .ic { width: 56px; height: 56px; color: #ea580c; }
+      .lane { display: flex; align-items: center; gap: 16px; padding: 14px 0; font-family: var(--mono); font-weight: 700; font-size: 28px; }
+      .lane span { width: 190px; } .lane.me span { color: #2563eb; }
+      .lane .cd { width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 6px solid #94a3b8; }
+      .lane.me .cd { border-color: #2563eb; }
+      .lane .nd7, .lane .nd8 { border-color: #ea580c; }
+      .tag7 { position: absolute; padding: 8px 22px; border-radius: 18px; background: #fff4c2; border: 3px solid #f2d36b; font-family: var(--hand); font-weight: 700; font-size: 30px; white-space: nowrap; }
+      .warn { position: absolute; display: flex; align-items: center; gap: 14px; padding: 16px 26px; border-radius: 22px; background: #fee2e2; border: 4px solid #ef4444; color: #991b1b;
+        font-family: var(--hand); font-weight: 700; font-size: 34px; white-space: nowrap; transform: rotate(-3deg); }
+      .warn .ic { width: 48px; height: 48px; color: #dc2626; }
+      .chain { position: absolute; left: 300px; right: 90px; top: 860px; display: flex; align-items: center; gap: 12px; }
+      .chain .cm { width: 110px; height: 110px; border-radius: 50%; background: #fff; border: 7px solid #94a3b8; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        font-family: var(--mono); font-weight: 700; font-size: 38px; flex: none; }
+      .chain .cm small { font-family: var(--hand); font-size: 20px; color: #991b1b; }
+      .chain .cc { border-color: #ef4444; } .chain .cn { border-color: #22c55e; width: 130px; height: 130px; }
+      .chain .ln { width: 40px; height: 8px; border-radius: 4px; background: #94a3b8; flex: none; }
+      .gc { display: inline-block; margin: 10px; padding: 10px 22px; border-radius: 16px; background: #fff; border: 4px solid var(--g); font-family: var(--mono); font-weight: 700; font-size: 32px; color: var(--ink);
+        box-shadow: 0 8px 16px rgba(22, 33, 58, 0.12); }
+      .grid10 { position: absolute; left: 90px; right: 90px; top: 480px; display: flex; flex-wrap: wrap; justify-content: center; }
+      .hook-chips { position: absolute; left: 90px; right: 90px; top: 760px; display: flex; justify-content: center; gap: 24px; }
+      .hook-chips .cmdc { padding: 14px 30px; border-radius: 20px; background: var(--yellow); font-family: var(--mono); font-weight: 700; font-size: 48px; box-shadow: 0 10px 20px rgba(22, 33, 58, 0.14); }
+      .buoy { position: absolute; width: 190px; height: 190px; color: #ef4444; }
+      .bigmark { position: absolute; width: 200px; height: 200px; border-radius: 48px; background: var(--yellow); border: 5px solid var(--ink); color: var(--ink); padding: 36px; box-shadow: 0 12px 0 var(--ink); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-fps="60" data-start="0" data-duration="64.5" data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="64.5" data-track-index="0">
+        <div class="win" style="left: 60px"></div><div class="win" style="left: 400px"></div><div class="win" style="left: 740px"></div>
+        <div class="plant" style="left: -80px; top: 1180px; width: 260px; height: 420px"></div>
+        <div class="plant" style="left: 900px; top: 1240px; width: 260px; height: 380px"></div>
+      </div>
+      <div class="clip tint" data-start="10.8" data-duration="3.7" data-track-index="1" style="background: rgba(219, 234, 254, 0.78)"></div>
+      <div class="clip tint" data-start="14.5" data-duration="3.5" data-track-index="1" style="background: rgba(219, 234, 254, 0.78)"></div>
+      <div class="clip tint" data-start="18" data-duration="4.9" data-track-index="1" style="background: rgba(219, 234, 254, 0.78)"></div>
+      <div class="clip tint" data-start="22.9" data-duration="6.6" data-track-index="1" style="background: rgba(220, 245, 228, 0.8)"></div>
+      <div class="clip tint" data-start="29.5" data-duration="3.4" data-track-index="1" style="background: rgba(237, 228, 255, 0.8)"></div>
+      <div class="clip tint" data-start="32.9" data-duration="3.7" data-track-index="1" style="background: rgba(237, 228, 255, 0.8)"></div>
+      <div class="clip tint" data-start="36.6" data-duration="5.3" data-track-index="1" style="background: rgba(255, 237, 214, 0.82)"></div>
+      <div class="clip tint" data-start="41.9" data-duration="4.7" data-track-index="1" style="background: rgba(255, 237, 214, 0.82)"></div>
+      <div class="clip tint" data-start="46.6" data-duration="7.5" data-track-index="1" style="background: rgba(254, 226, 226, 0.8)"></div>
+      <div class="clip tint" data-start="54.1" data-duration="4.8" data-track-index="1" style="background: rgba(254, 226, 226, 0.8)"></div>
+      
+      <!-- hook -->
+      <div id="s1" class="clip scene" data-start="0" data-duration="6.6" data-track-index="2">
+        <div class="term hook"><div class="hk"><span class="p">$</span> git add</div><div class="hk"><span class="p">$</span> git commit</div><div class="hk"><span class="p">$</span> git push</div></div>
+        <div class="buoy ic" data-i="life-buoy" style="left: 775px; top: 450px; width: 210px; height: 210px"></div>
+        <div class="say" style="--tail: 190px"><span class="ph">ถ้าใช้ Git เป็นแค่</span><span class="ph">add · commit · push</span><span class="ph">คุณกำลังพลาดคำสั่ง</span><span class="ph" style="font-size: 50px">ที่<span class="hl">ช่วยชีวิต</span>ตอนทำงานเป็นทีม</span></div>
+      </div>
+      <!-- the ten -->
+      <div id="s2" class="clip scene" data-start="6.6" data-duration="4.2" data-track-index="2">
+        <div class="navytag" style="top: 330px"><span>เริ่มจาก 10 คำสั่งนี้</span></div>
+        <div class="grid10"><span class="gc" style="--g: #2563eb">git status</span><span class="gc" style="--g: #2563eb">git diff</span><span class="gc" style="--g: #2563eb">git log --oneline</span><span class="gc" style="--g: #16a34a">git switch -c feature-login</span><span class="gc" style="--g: #7c3aed">git stash</span><span class="gc" style="--g: #7c3aed">git stash pop</span><span class="gc" style="--g: #ea580c">git fetch</span><span class="gc" style="--g: #ea580c">git pull</span><span class="gc" style="--g: #dc2626">git restore filename</span><span class="gc" style="--g: #dc2626">git revert HEAD</span></div>
+      </div>
+      
+      <div id="c1" class="clip scene" data-start="10.8" data-duration="3.7" data-track-index="2" style="--g: #2563eb">
+        <div class="ribbon" style="background: #2563eb">คำสั่งที่ 1 / 10</div>
+        <div class="term"><span class="p">$</span> <span class="cmd">git status</span></div>
+        <div class="thai" data-layout-allow-overlap>เช็กว่าไฟล์ไหนเปลี่ยนบ้าง</div>
+        <div class="panel" style="left: 300px; top: 790px; width: 690px"><div class="frow "><i class="ic" data-i="file"></i><span>login.js</span><em class="bd m">M</em></div><div class="frow "><i class="ic" data-i="file"></i><span>app.css</span><em class="bd m">M</em></div><div class="frow "><i class="ic" data-i="file"></i><span>notes.txt</span><em class="bd u">ใหม่</em></div></div>
+      </div>
+      <div id="c2" class="clip scene" data-start="14.5" data-duration="3.5" data-track-index="2" style="--g: #2563eb">
+        <div class="ribbon" style="background: #2563eb">คำสั่งที่ 2 / 10</div>
+        <div class="term"><span class="p">$</span> <span class="cmd">git diff</span></div>
+        <div class="thai" data-layout-allow-overlap>ดูว่าเราแก้โค้ดตรงไหน</div>
+        <div class="code" style="left: 90px; right: 90px; top: 790px"><div>function login() {</div><div class="del">- return false;</div><div class="add">+ return checkUser();</div><div>}</div></div>
+      </div>
+      <div id="c3" class="clip scene" data-start="18" data-duration="4.9" data-track-index="2" style="--g: #2563eb">
+        <div class="ribbon" style="background: #2563eb">คำสั่งที่ 3 / 10</div>
+        <div class="term"><span class="p">$</span> <span class="cmd">git log <b>--oneline</b></span></div>
+        <div class="thai" data-layout-allow-overlap>ดูประวัติ commit แบบสั้น ๆ</div>
+        <div class="code log" style="left: 90px; right: 90px; top: 790px"><div><b>a1b2c3d</b> แก้ปุ่มล็อกอิน</div><div><b>9f8e7d6</b> เพิ่มหน้า profile</div><div><b>4c5d6e7</b> ตั้งค่าโปรเจกต์</div></div>
+      </div>
+      <div id="c4" class="clip scene" data-start="22.9" data-duration="6.6" data-track-index="2" style="--g: #16a34a">
+        <div class="ribbon" style="background: #16a34a">คำสั่งที่ 4 / 10</div>
+        <div class="term"><span class="p">$</span> <span class="cmd">git switch <b>-c</b> feature-login</span></div>
+        <div class="thai" data-layout-allow-overlap>สร้าง branch ใหม่ พร้อมสลับไปทำงาน</div>
+        <svg class="wires" viewBox="0 0 1080 1920"><path class="gm" d="M330,1000 L990,1000" stroke="#2563eb" stroke-width="10" stroke-linecap="round" fill="none"/><path class="gb" d="M520,1000 C580,1000 590,880 660,880 L960,880" stroke="#16a34a" stroke-width="10" stroke-linecap="round" fill="none"/><circle cx="400" cy="1000" r="16" fill="#fff" stroke="#2563eb" stroke-width="7"/><circle cx="520" cy="1000" r="16" fill="#fff" stroke="#2563eb" stroke-width="7"/></svg>
+        <div class="pill" style="left: 340px; top: 1030px; background: #2563eb">main</div><div class="pill pb" style="left: 760px; top: 905px; background: #16a34a">feature-login</div>
+        <div class="headtag hd4" style="left: 470px; top: 930px">HEAD</div>
+      </div>
+      <div id="c5" class="clip scene" data-start="29.5" data-duration="3.4" data-track-index="2" style="--g: #7c3aed">
+        <div class="ribbon" style="background: #7c3aed">คำสั่งที่ 5 / 10</div>
+        <div class="term"><span class="p">$</span> <span class="cmd">git stash</span></div>
+        <div class="thai" data-layout-allow-overlap>พักงานที่ยังไม่เสร็จไว้ก่อน</div>
+        <div class="panel wk" style="left: 300px; top: 790px; width: 330px"><h5>งานที่ค้างอยู่</h5><div class="ftile f1"><i class="ic" data-i="file"></i></div><div class="ftile f2"><i class="ic" data-i="file"></i></div><div class="ok5 okc"><i class="ic" data-i="check"></i>สะอาด</div></div>
+        <div class="box5" style="left: 700px; top: 800px"><i class="ic" data-i="archive"></i><span>stash</span></div>
+      </div>
+      <div id="c6" class="clip scene" data-start="32.9" data-duration="3.7" data-track-index="2" style="--g: #7c3aed">
+        <div class="ribbon" style="background: #7c3aed">คำสั่งที่ 6 / 10</div>
+        <div class="term"><span class="p">$</span> <span class="cmd">git stash <b>pop</b></span></div>
+        <div class="thai" data-layout-allow-overlap>เอางานที่พักไว้กลับมา</div>
+        <div class="panel wk" style="left: 300px; top: 790px; width: 330px"><h5>งานที่ค้างอยู่</h5><div class="ftile f1"><i class="ic" data-i="file"></i></div><div class="ftile f2"><i class="ic" data-i="file"></i></div></div>
+        <div class="box5" style="left: 700px; top: 800px"><i class="ic" data-i="archive"></i><span>stash</span></div>
+      </div>
+      <div id="c7" class="clip scene" data-start="36.6" data-duration="5.3" data-track-index="2" style="--g: #ea580c">
+        <div class="ribbon" style="background: #ea580c">คำสั่งที่ 7 / 10</div>
+        <div class="term"><span class="p">$</span> <span class="cmd">git fetch</span></div>
+        <div class="thai" data-layout-allow-overlap>ดึงข้อมูลล่าสุดจากรีโมท<br>แต่ยังไม่รวมเข้ากับ branch เรา</div>
+        <div class="cloud7" style="left: 690px; top: 760px"><i class="ic" data-i="cloud"></i><span>รีโมท (GitHub)</span></div>
+        <div class="panel lc" style="left: 300px; top: 900px; width: 380px"><div class="lane"><span>origin/main</span><i class="cd"></i><i class="cd"></i><i class="cd nd7"></i></div><div class="lane me"><span>main ของเรา</span><i class="cd"></i><i class="cd"></i><i class="cd md7"></i></div></div><div class="tag7 nm" style="left: 720px; top: 1060px">ยังไม่รวม</div>
+      </div>
+      <div id="c8" class="clip scene" data-start="41.9" data-duration="4.7" data-track-index="2" style="--g: #ea580c">
+        <div class="ribbon" style="background: #ea580c">คำสั่งที่ 8 / 10</div>
+        <div class="term"><span class="p">$</span> <span class="cmd">git pull</span></div>
+        <div class="thai" data-layout-allow-overlap>ดึงข้อมูลจากรีโมท<br>แล้วรวมเข้ากับ branch ปัจจุบัน</div>
+        <div class="cloud7" style="left: 690px; top: 760px"><i class="ic" data-i="cloud"></i><span>รีโมท (GitHub)</span></div>
+        <div class="panel lc" style="left: 300px; top: 900px; width: 380px"><div class="lane"><span>origin/main</span><i class="cd"></i><i class="cd"></i><i class="cd nd8"></i></div><div class="lane me"><span>main ของเรา</span><i class="cd"></i><i class="cd"></i><i class="cd md8"></i></div></div><div class="tag7 ok8" style="left: 720px; top: 1060px; background: #dcfce7; border-color: #22c55e; color: #166534">รวมแล้ว ✓</div>
+      </div>
+      <div id="c9" class="clip scene" data-start="46.6" data-duration="7.5" data-track-index="2" style="--g: #dc2626">
+        <div class="ribbon" style="background: #dc2626">คำสั่งที่ 9 / 10</div>
+        <div class="term"><span class="p">$</span> <span class="cmd">git restore <b>filename</b></span></div>
+        <div class="thai" data-layout-allow-overlap>ย้อนการแก้ไขในไฟล์<br>ที่ยังไม่ได้ stage</div>
+        <div class="code r9" style="left: 300px; right: 90px; top: 790px"><div class="fn">login.js</div><div class="ed">ปุ่มสีแดงใหญ่ขึ้น</div><div class="ed">ลองเปลี่ยนข้อความ</div><div class="og">ปุ่มสีฟ้า (เวอร์ชันเดิม)</div></div>
+        <div class="warn" style="left: 300px; top: 1060px"><i class="ic" data-i="triangle-alert"></i>ระวัง! งานที่ย้อนอาจหายไป</div>
+      </div>
+      <div id="c10" class="clip scene" data-start="54.1" data-duration="4.8" data-track-index="2" style="--g: #dc2626">
+        <div class="ribbon" style="background: #dc2626">คำสั่งที่ 10 / 10</div>
+        <div class="term"><span class="p">$</span> <span class="cmd">git revert <b>HEAD</b></span></div>
+        <div class="thai" data-layout-allow-overlap>สร้าง commit ใหม่<br>เพื่อย้อนผลของ commit ล่าสุด</div>
+        <div class="chain"><div class="cm">A</div><i class="ln"></i><div class="cm">B</div><i class="ln"></i><div class="cm cc">C</div><i class="ln l2"></i><div class="cm cn">C′<small>ย้อน C</small></div></div><div class="headtag hd10" style="left: 690px; top: 760px">HEAD</div>
+      </div>
+      <!-- save call -->
+      <div id="s13" class="clip scene" data-start="58.9" data-duration="5.6" data-track-index="2">
+        <div class="bigmark bm" style="left: 410px; top: 360px; width: 260px; height: 260px; padding: 50px"><i class="ic" data-i="bookmark" style="width: 100%; height: 100%"></i></div>
+        <div class="recap">
+          <span class="rc" style="--c: #2563eb"><i class="ic" data-i="search"></i>เช็ก</span><i class="arr">→</i>
+          <span class="rc" style="--c: #16a34a"><i class="ic" data-i="git-branch"></i>แยกงาน</span><i class="arr">→</i>
+          <span class="rc" style="--c: #dc2626"><i class="ic" data-i="rotate-ccw"></i>ย้อนแก้</span>
+        </div>
+        <div class="say" style="--tail: 300px"><span class="ph"><span class="hl">เซฟคลิปนี้ไว้!</span></span><span class="ph">แล้วลองใช้ Git ให้คล่องขึ้น</span><span class="ph">ทีละคำสั่ง</span></div>
+      </div>
+
+      <canvas id="char" class="clip" data-start="0" data-duration="64.5" data-track-index="3"></canvas>
+      <div id="watermark" class="clip" data-start="0" data-duration="64.5" data-track-index="4">@p.the.dev</div>
+
+      <audio id="voice" src="voice.mp3" data-start="0" data-duration="8.6" data-track-index="5" data-volume="1"></audio>
+      <audio id="voice-2" src="voice.mp3" data-start="10.6" data-media-start="8.6" data-duration="52.24" data-track-index="5" data-volume="1"></audio>
+      <!--SFX:start-->
+      <audio id="sfx-001-pop" src="shared/sfx/pop.wav" data-start="1.68" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-002-pop" src="shared/sfx/pop.wav" data-start="2.3" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-003-pop" src="shared/sfx/pop.wav" data-start="2.75" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-004-pop" src="shared/sfx/pop.wav" data-start="5" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-005-whoosh" src="shared/sfx/whoosh.wav" data-start="6.5" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-006-pop" src="shared/sfx/pop.wav" data-start="6.79" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-007-pop" src="shared/sfx/pop.wav" data-start="7.1" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-008-pop" src="shared/sfx/pop.wav" data-start="7.22" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-009-pop" src="shared/sfx/pop.wav" data-start="7.34" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-010-pop" src="shared/sfx/pop.wav" data-start="7.46" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-011-pop" src="shared/sfx/pop.wav" data-start="7.58" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-012-pop" src="shared/sfx/pop.wav" data-start="7.7" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-013-pop" src="shared/sfx/pop.wav" data-start="7.82" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-014-pop" src="shared/sfx/pop.wav" data-start="7.94" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-015-pop" src="shared/sfx/pop.wav" data-start="8.06" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-016-pop" src="shared/sfx/pop.wav" data-start="8.18" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-017-whoosh" src="shared/sfx/whoosh.wav" data-start="10.7" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-018-key" src="shared/sfx/key.wav" data-start="11.5" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-019-key" src="shared/sfx/key.wav" data-start="11.54" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-020-key" src="shared/sfx/key.wav" data-start="11.59" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-021-key" src="shared/sfx/key.wav" data-start="11.63" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-022-key" src="shared/sfx/key.wav" data-start="11.68" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-023-key" src="shared/sfx/key.wav" data-start="11.72" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-024-key" src="shared/sfx/key.wav" data-start="11.77" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-025-key" src="shared/sfx/key.wav" data-start="11.81" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-026-key" src="shared/sfx/key.wav" data-start="11.86" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-027-key" src="shared/sfx/key.wav" data-start="11.9" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-028-key" src="shared/sfx/key.wav" data-start="11.95" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-029-key" src="shared/sfx/key.wav" data-start="11.99" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-030-key" src="shared/sfx/key.wav" data-start="12.04" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-031-key" src="shared/sfx/key.wav" data-start="12.09" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-032-key" src="shared/sfx/key.wav" data-start="12.13" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-033-pop" src="shared/sfx/pop.wav" data-start="13" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-034-pop" src="shared/sfx/pop.wav" data-start="13.3" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-035-pop" src="shared/sfx/pop.wav" data-start="13.6" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-036-whoosh" src="shared/sfx/whoosh.wav" data-start="14.4" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-037-key" src="shared/sfx/key.wav" data-start="15.38" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-038-key" src="shared/sfx/key.wav" data-start="15.43" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-039-key" src="shared/sfx/key.wav" data-start="15.47" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-040-key" src="shared/sfx/key.wav" data-start="15.52" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-041-key" src="shared/sfx/key.wav" data-start="15.56" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-042-key" src="shared/sfx/key.wav" data-start="15.61" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-043-key" src="shared/sfx/key.wav" data-start="15.65" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-044-key" src="shared/sfx/key.wav" data-start="15.7" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-045-key" src="shared/sfx/key.wav" data-start="15.74" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-046-key" src="shared/sfx/key.wav" data-start="15.79" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-047-key" src="shared/sfx/key.wav" data-start="15.83" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-048-key" src="shared/sfx/key.wav" data-start="15.88" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-049-key" src="shared/sfx/key.wav" data-start="15.92" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-050-key" src="shared/sfx/key.wav" data-start="15.96" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-051-key" src="shared/sfx/key.wav" data-start="16.01" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-052-pop" src="shared/sfx/pop.wav" data-start="16.6" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-053-pop" src="shared/sfx/pop.wav" data-start="17" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-054-whoosh" src="shared/sfx/whoosh.wav" data-start="17.9" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-055-key" src="shared/sfx/key.wav" data-start="18.88" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-056-key" src="shared/sfx/key.wav" data-start="18.93" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-057-key" src="shared/sfx/key.wav" data-start="18.97" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-058-key" src="shared/sfx/key.wav" data-start="19.02" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-059-key" src="shared/sfx/key.wav" data-start="19.06" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-060-key" src="shared/sfx/key.wav" data-start="19.11" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-061-key" src="shared/sfx/key.wav" data-start="19.15" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-062-key" src="shared/sfx/key.wav" data-start="19.2" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-063-key" src="shared/sfx/key.wav" data-start="19.24" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-064-key" src="shared/sfx/key.wav" data-start="19.29" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-065-key" src="shared/sfx/key.wav" data-start="19.33" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-066-key" src="shared/sfx/key.wav" data-start="19.38" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-067-key" src="shared/sfx/key.wav" data-start="19.42" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-068-key" src="shared/sfx/key.wav" data-start="19.46" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-069-key" src="shared/sfx/key.wav" data-start="19.51" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-070-pop" src="shared/sfx/pop.wav" data-start="21.3" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-071-pop" src="shared/sfx/pop.wav" data-start="21.6" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-072-pop" src="shared/sfx/pop.wav" data-start="21.9" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-073-whoosh" src="shared/sfx/whoosh.wav" data-start="22.8" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-074-key" src="shared/sfx/key.wav" data-start="23.79" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-075-key" src="shared/sfx/key.wav" data-start="23.84" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-076-key" src="shared/sfx/key.wav" data-start="23.88" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-077-key" src="shared/sfx/key.wav" data-start="23.93" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-078-key" src="shared/sfx/key.wav" data-start="23.97" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-079-key" src="shared/sfx/key.wav" data-start="24.02" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-080-key" src="shared/sfx/key.wav" data-start="24.06" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-081-key" src="shared/sfx/key.wav" data-start="24.11" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-082-key" src="shared/sfx/key.wav" data-start="24.15" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-083-key" src="shared/sfx/key.wav" data-start="24.2" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-084-draw" src="shared/sfx/draw.wav" data-start="24.2" data-duration="0.5" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="sfx-085-key" src="shared/sfx/key.wav" data-start="24.24" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-086-key" src="shared/sfx/key.wav" data-start="24.29" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-087-key" src="shared/sfx/key.wav" data-start="24.33" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-088-key" src="shared/sfx/key.wav" data-start="24.38" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-089-key" src="shared/sfx/key.wav" data-start="24.42" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-090-draw" src="shared/sfx/draw.wav" data-start="27.4" data-duration="0.5" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="sfx-091-pop" src="shared/sfx/pop.wav" data-start="28" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-092-whoosh" src="shared/sfx/whoosh.wav" data-start="29.4" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-093-key" src="shared/sfx/key.wav" data-start="30.44" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-094-key" src="shared/sfx/key.wav" data-start="30.49" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-095-key" src="shared/sfx/key.wav" data-start="30.53" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-096-key" src="shared/sfx/key.wav" data-start="30.58" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-097-key" src="shared/sfx/key.wav" data-start="30.62" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-098-key" src="shared/sfx/key.wav" data-start="30.67" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-099-key" src="shared/sfx/key.wav" data-start="30.71" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-100-key" src="shared/sfx/key.wav" data-start="30.76" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-101-key" src="shared/sfx/key.wav" data-start="30.8" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-102-key" src="shared/sfx/key.wav" data-start="30.85" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-103-key" src="shared/sfx/key.wav" data-start="30.89" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-104-key" src="shared/sfx/key.wav" data-start="30.94" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-105-key" src="shared/sfx/key.wav" data-start="30.98" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-106-key" src="shared/sfx/key.wav" data-start="31.03" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-107-key" src="shared/sfx/key.wav" data-start="31.07" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-108-thud" src="shared/sfx/thud.wav" data-start="31.6" data-duration="0.3" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-109-thud" src="shared/sfx/thud.wav" data-start="31.9" data-duration="0.3" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-110-pop" src="shared/sfx/pop.wav" data-start="32.4" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-111-whoosh" src="shared/sfx/whoosh.wav" data-start="32.8" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-112-key" src="shared/sfx/key.wav" data-start="33.68" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-113-key" src="shared/sfx/key.wav" data-start="33.73" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-114-key" src="shared/sfx/key.wav" data-start="33.77" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-115-key" src="shared/sfx/key.wav" data-start="33.82" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-116-key" src="shared/sfx/key.wav" data-start="33.86" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-117-key" src="shared/sfx/key.wav" data-start="33.91" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-118-key" src="shared/sfx/key.wav" data-start="33.95" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-119-key" src="shared/sfx/key.wav" data-start="34" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-120-key" src="shared/sfx/key.wav" data-start="34.04" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-121-key" src="shared/sfx/key.wav" data-start="34.09" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-122-key" src="shared/sfx/key.wav" data-start="34.13" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-123-key" src="shared/sfx/key.wav" data-start="34.17" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-124-key" src="shared/sfx/key.wav" data-start="34.22" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-125-key" src="shared/sfx/key.wav" data-start="34.27" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-126-key" src="shared/sfx/key.wav" data-start="34.31" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-127-chime" src="shared/sfx/chime.wav" data-start="35" data-duration="0.7" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-128-whoosh" src="shared/sfx/whoosh.wav" data-start="36.5" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-129-key" src="shared/sfx/key.wav" data-start="37.24" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-130-key" src="shared/sfx/key.wav" data-start="37.29" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-131-key" src="shared/sfx/key.wav" data-start="37.33" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-132-key" src="shared/sfx/key.wav" data-start="37.38" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-133-key" src="shared/sfx/key.wav" data-start="37.42" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-134-key" src="shared/sfx/key.wav" data-start="37.47" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-135-key" src="shared/sfx/key.wav" data-start="37.51" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-136-key" src="shared/sfx/key.wav" data-start="37.55" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-137-key" src="shared/sfx/key.wav" data-start="37.6" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-138-key" src="shared/sfx/key.wav" data-start="37.65" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-139-key" src="shared/sfx/key.wav" data-start="37.69" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-140-key" src="shared/sfx/key.wav" data-start="37.73" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-141-key" src="shared/sfx/key.wav" data-start="37.78" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-142-key" src="shared/sfx/key.wav" data-start="37.83" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-143-key" src="shared/sfx/key.wav" data-start="37.87" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-144-pop" src="shared/sfx/pop.wav" data-start="38.6" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-145-pop" src="shared/sfx/pop.wav" data-start="40.3" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-146-whoosh" src="shared/sfx/whoosh.wav" data-start="41.8" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-147-key" src="shared/sfx/key.wav" data-start="42.59" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-148-key" src="shared/sfx/key.wav" data-start="42.64" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-149-key" src="shared/sfx/key.wav" data-start="42.68" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-150-key" src="shared/sfx/key.wav" data-start="42.73" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-151-key" src="shared/sfx/key.wav" data-start="42.77" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-152-key" src="shared/sfx/key.wav" data-start="42.82" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-153-key" src="shared/sfx/key.wav" data-start="42.86" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-154-key" src="shared/sfx/key.wav" data-start="42.91" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-155-key" src="shared/sfx/key.wav" data-start="42.95" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-156-key" src="shared/sfx/key.wav" data-start="43" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-157-key" src="shared/sfx/key.wav" data-start="43.04" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-158-key" src="shared/sfx/key.wav" data-start="43.09" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-159-key" src="shared/sfx/key.wav" data-start="43.13" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-160-key" src="shared/sfx/key.wav" data-start="43.18" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-161-key" src="shared/sfx/key.wav" data-start="43.22" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-162-pop" src="shared/sfx/pop.wav" data-start="43.6" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-163-pop" src="shared/sfx/pop.wav" data-start="45" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-164-chime" src="shared/sfx/chime.wav" data-start="45.4" data-duration="0.7" data-volume="0.45" data-track-index="6"></audio>
+      <audio id="sfx-165-whoosh" src="shared/sfx/whoosh.wav" data-start="46.5" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-166-key" src="shared/sfx/key.wav" data-start="47.44" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-167-key" src="shared/sfx/key.wav" data-start="47.48" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-168-key" src="shared/sfx/key.wav" data-start="47.53" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-169-key" src="shared/sfx/key.wav" data-start="47.57" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-170-key" src="shared/sfx/key.wav" data-start="47.62" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-171-key" src="shared/sfx/key.wav" data-start="47.66" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-172-key" src="shared/sfx/key.wav" data-start="47.71" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-173-key" src="shared/sfx/key.wav" data-start="47.75" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-174-key" src="shared/sfx/key.wav" data-start="47.8" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-175-key" src="shared/sfx/key.wav" data-start="47.84" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-176-key" src="shared/sfx/key.wav" data-start="47.89" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-177-key" src="shared/sfx/key.wav" data-start="47.93" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-178-key" src="shared/sfx/key.wav" data-start="47.98" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-179-key" src="shared/sfx/key.wav" data-start="48.02" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-180-key" src="shared/sfx/key.wav" data-start="48.07" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-181-chime" src="shared/sfx/chime.wav" data-start="50.5" data-duration="0.7" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-182-buzz" src="shared/sfx/buzz.wav" data-start="51.63" data-duration="0.4" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-183-whoosh" src="shared/sfx/whoosh.wav" data-start="54" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-184-key" src="shared/sfx/key.wav" data-start="54.84" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-185-key" src="shared/sfx/key.wav" data-start="54.89" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-186-key" src="shared/sfx/key.wav" data-start="54.93" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-187-key" src="shared/sfx/key.wav" data-start="54.98" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-188-pop" src="shared/sfx/pop.wav" data-start="55" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-189-key" src="shared/sfx/key.wav" data-start="55.02" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-190-key" src="shared/sfx/key.wav" data-start="55.07" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-191-key" src="shared/sfx/key.wav" data-start="55.11" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-192-key" src="shared/sfx/key.wav" data-start="55.16" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-193-key" src="shared/sfx/key.wav" data-start="55.2" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-194-key" src="shared/sfx/key.wav" data-start="55.25" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-195-key" src="shared/sfx/key.wav" data-start="55.29" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-196-key" src="shared/sfx/key.wav" data-start="55.34" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-197-key" src="shared/sfx/key.wav" data-start="55.38" data-duration="0.035" data-volume="0.25" data-track-index="6"></audio>
+      <audio id="sfx-198-key" src="shared/sfx/key.wav" data-start="55.43" data-duration="0.035" data-volume="0.25" data-track-index="7"></audio>
+      <audio id="sfx-199-key" src="shared/sfx/key.wav" data-start="55.47" data-duration="0.035" data-volume="0.25" data-track-index="5"></audio>
+      <audio id="sfx-200-pop" src="shared/sfx/pop.wav" data-start="56.4" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-201-ding" src="shared/sfx/ding.wav" data-start="57" data-duration="0.6" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="sfx-202-whoosh" src="shared/sfx/whoosh.wav" data-start="58.8" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-203-bubble" src="shared/sfx/bubble.wav" data-start="59" data-duration="0.28" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-204-sparkle" src="shared/sfx/sparkle.wav" data-start="59.4" data-duration="0.8" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-205-pop" src="shared/sfx/pop.wav" data-start="61.6" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-206-pop" src="shared/sfx/pop.wav" data-start="61.96" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-207-pop" src="shared/sfx/pop.wav" data-start="62.32" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <!--SFX:end-->
+    </div>
+
+    <script src="shared/runtime/motion.js"></script>
+    <script>
+      // inline Lucide icons: <i class="ic" data-i="name"> gets its SVG before the timeline is built
+      const ICON = {"users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>", "life-buoy": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.93 4.93 4.24 4.24\"/><path d=\"m14.83 9.17 4.24-4.24\"/><path d=\"m14.83 14.83 4.24 4.24\"/><path d=\"m9.17 14.83-4.24 4.24\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/>", "file": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/>", "file-plus": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M9 15h6\"/><path d=\"M12 18v-6\"/>", "archive": "<rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/><path d=\"M10 12h4\"/>", "cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z\"/>", "laptop": "<path d=\"M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16\"/>", "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>", "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "bookmark": "<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\"/>", "git-branch": "<line x1=\"6\" x2=\"6\" y1=\"3\" y2=\"15\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/>", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>", "list": "<path d=\"M3 12h.01\"/><path d=\"M3 18h.01\"/><path d=\"M3 6h.01\"/><path d=\"M8 12h13\"/><path d=\"M8 18h13\"/><path d=\"M8 6h13\"/>", "file-diff": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M9 10h6\"/><path d=\"M12 13V7\"/><path d=\"M9 17h6\"/>", "git-commit-horizontal": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><line x1=\"3\" x2=\"9\" y1=\"12\" y2=\"12\"/><line x1=\"15\" x2=\"21\" y1=\"12\" y2=\"12\"/>", "download": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"7 10 12 15 17 10\"/><line x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\"/>", "git-merge": "<circle cx=\"18\" cy=\"18\" r=\"3\"/><circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M6 21V9a9 9 0 0 0 9 9\"/>", "search": "<circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>"};
+      document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[el.dataset.i]}</svg>`));
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      const m = HFMotion(tl);
+      const S = (id, q) => q.split(",").map((x) => `#${id} ${x.trim()}`).join(", ");
+      // every cue is a voice time: command names and explanations from the transcript, snapped to the pauses
+      gsap.utils.toArray(".tint").forEach((el) => tl.from(el, { opacity: 0, duration: 0.35 }, +el.dataset.start));
+
+      // the ten-command card holds still 2 s: cues below are voice times, every one from 8.6 s on plays 2 s later
+      // (the voice is split at the same point; data-start attributes and sfx-cues.json are already shifted)
+      const R = (t) => (t < 8.6 ? t : t + 2);
+      for (const k of ["from", "to", "fromTo", "set"]) {
+        const add = tl[k].bind(tl);
+        tl[k] = (...a) => {
+          if (typeof a.at(-1) === "number") a[a.length - 1] = R(a.at(-1));
+          return add(...a);
+        };
+      }
+
+      // hook: the three commands everyone knows, then the hook line
+      // the spoken line: the bubble pops on the first word, then each phrase replaces the last at the voice's own pauses
+      const say = (id, times) => {
+        const ph = gsap.utils.toArray(S(id, ".say .ph"));
+        tl.from(S(id, ".say"), { scale: 0.7, opacity: 0, transformOrigin: "25% 100%", duration: 0.4, ease: "back.out(1.8)" }, times[0]);
+        ph.forEach((el, i) => {
+          if (i) tl.fromTo(el, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.25, immediateRender: false }, times[i]);
+          if (i < ph.length - 1) tl.to(el, { opacity: 0, y: -14, duration: 0.2 }, times[i + 1] - 0.2);
+        });
+      };
+      say("s1", [0.1, 1.68, 3.35, 4.9]);
+      // add · commit · push type in on the words, then fade on "พลาดคำสั่ง": that is not all Git can do
+      tl.from(S("s1", ".term.hook"), { y: 30, opacity: 0, duration: 0.35, ease: "power2.out" }, 0.2);
+      gsap.utils.toArray(S("s1", ".hk")).forEach((el, i) => tl.from(el, { opacity: 0, x: -24, duration: 0.25 }, [1.68, 2.3, 2.75][i]));
+      tl.to(S("s1", ".term.hook"), { opacity: 0.45, duration: 0.4 }, 3.6);
+      tl.from(S("s1", ".buoy"), { scale: 0, rotation: -90, duration: 0.6, ease: "back.out(2)" }, 5.0);
+      tl.to(S("s1", ".buoy"), { rotation: 20, duration: 0.5, yoyo: true, repeat: 1, ease: "sine.inOut" }, 5.6);
+
+      // the ten, dealt out fast
+      tl.from(S("s2", ".navytag span"), { y: -30, opacity: 0, duration: 0.4, ease: "back.out(1.6)" }, 6.79);
+      tl.from(S("s2", ".gc"), { scale: 0.5, opacity: 0, duration: 0.25, stagger: 0.12, ease: "back.out(2)" }, 7.1);
+
+      // per command: badge, typed command, Thai meaning
+      for (const [n, at, typedAt, thaiAt] of [[1, 8.8, 9.5, 10.79], [2, 12.5, 13.38, 14.33], [3, 16.0, 16.88, 19.18], [4, 20.9, 21.79, 25.28], [5, 27.5, 28.44, 29.41], [6, 30.9, 31.68, 32.91], [7, 34.6, 35.24, 36.18], [8, 39.9, 40.59, 41.48], [9, 44.6, 45.44, 47.07], [10, 52.1, 52.84, 54.08]]) {
+        const id = "c" + n;
+        tl.from(S(id, ".ribbon"), { x: -100, opacity: 0, rotation: -8, duration: 0.4, ease: "back.out(1.6)" }, at);
+        tl.from(S(id, ".term"), { y: 30, opacity: 0, duration: 0.35, ease: "power2.out" }, at + 0.15);
+        tl.fromTo(S(id, ".cmd"), { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.7, ease: "steps(16)" }, typedAt);
+        tl.from(S(id, ".thai"), { opacity: 0, x: -24, duration: 0.4, ease: "power2.out" }, thaiAt);
+      }
+      // 1 status: change badges
+      tl.from(S("c1", ".panel"), { opacity: 0, y: 30, duration: 0.35 }, 9.8);
+      tl.from(S("c1", ".bd"), { scale: 0, duration: 0.3, stagger: 0.3, ease: "back.out(2.4)" }, 11.0);
+      // 2 diff: removed and added lines
+      tl.from(S("c2", ".code"), { opacity: 0, y: 30, duration: 0.35 }, 13.6);
+      tl.from(S("c2", ".del"), { opacity: 0, x: -30, duration: 0.3 }, 14.6);
+      tl.from(S("c2", ".add"), { opacity: 0, x: -30, duration: 0.3 }, 15.0);
+      // 3 log --oneline: one line per commit
+      tl.from(S("c3", ".code"), { opacity: 0, y: 30, duration: 0.35 }, 18.0);
+      tl.from(S("c3", ".code > div"), { opacity: 0, x: -30, duration: 0.3, stagger: 0.3 }, 19.3);
+      // 4 switch -c: a new branch draws off main and HEAD hops onto it
+      m.draw(S("c4", ".gm"), 22.2, 0.6);
+      tl.from(S("c4", ".pill:not(.pb), .hd4"), { opacity: 0, duration: 0.3 }, 22.6);
+      m.draw(S("c4", ".gb"), 25.4, 0.7);
+      tl.from(S("c4", ".pb"), { scale: 0, duration: 0.3, ease: "back.out(2)" }, 26.0);
+      tl.to(S("c4", ".hd4"), { x: 290, y: -120, duration: 0.6, ease: "power2.inOut" }, 26.3);
+      // 5 stash: the half-done files go into the stash box, the work area is clean
+      tl.from(S("c5", ".wk, .box5"), { opacity: 0, y: 30, duration: 0.35, stagger: 0.1 }, 28.0);
+      tl.from(S("c5", ".okc"), { opacity: 0, duration: 0.01 }, 28.0);
+      tl.to(S("c5", ".f1"), { x: 420, y: 40, scale: 0.4, opacity: 0, duration: 0.5, ease: "power2.in" }, 29.6);
+      tl.to(S("c5", ".f2"), { x: 320, y: 40, scale: 0.4, opacity: 0, duration: 0.5, ease: "power2.in" }, 29.9);
+      tl.fromTo(S("c5", ".okc"), { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, 30.4);
+      m.pulse(S("c5", ".box5"), 30.2, 1.06);
+      // 6 stash pop: they come back out
+      tl.from(S("c6", ".wk, .box5"), { opacity: 0, y: 30, duration: 0.35, stagger: 0.1 }, 31.4);
+      tl.from(S("c6", ".f1"), { x: 420, y: 40, scale: 0.4, opacity: 0, duration: 0.5, ease: "power2.out" }, 33.0);
+      tl.from(S("c6", ".f2"), { x: 320, y: 40, scale: 0.4, opacity: 0, duration: 0.5, ease: "power2.out" }, 33.3);
+      // 7 fetch: the remote's new commit lands on origin/main only
+      tl.from(S("c7", ".cloud7, .lc"), { opacity: 0, y: 30, duration: 0.35, stagger: 0.12 }, 35.6);
+      tl.from(S("c7", ".nd7"), { x: 260, y: -160, scale: 0, duration: 0.6, ease: "power2.out" }, 36.6);
+      tl.set(S("c7", ".md7"), { opacity: 0 }, 34.6);
+      tl.from(S("c7", ".nm"), { scale: 0, rotation: -15, duration: 0.35, ease: "back.out(2)" }, 38.3);
+      // 8 pull: same, then it merges into our main
+      tl.from(S("c8", ".cloud7, .lc"), { opacity: 0, y: 30, duration: 0.35, stagger: 0.12 }, 40.8);
+      tl.from(S("c8", ".nd8"), { x: 260, y: -160, scale: 0, duration: 0.6, ease: "power2.out" }, 41.6);
+      tl.from(S("c8", ".md8"), { y: -60, scale: 0, duration: 0.5, ease: "back.out(2)" }, 43.0);
+      tl.from(S("c8", ".ok8"), { scale: 0, duration: 0.35, ease: "back.out(2)" }, 43.4);
+      // 9 restore: edits roll back to the original, then the warning
+      tl.from(S("c9", ".code"), { opacity: 0, y: 30, duration: 0.35 }, 45.8);
+      tl.from(S("c9", ".og"), { opacity: 0, duration: 0.01 }, 45.8);
+      tl.to(S("c9", ".ed"), { opacity: 0, x: 40, height: 0, paddingTop: 0, paddingBottom: 0, duration: 0.4, stagger: 0.25 }, 47.8);
+      tl.fromTo(S("c9", ".og"), { opacity: 0 }, { opacity: 1, duration: 0.3, immediateRender: false }, 48.5);
+      tl.from(S("c9", ".warn"), { scale: 0.5, opacity: 0, duration: 0.4, ease: "back.out(2)" }, 49.63);
+      m.shake(S("c9", ".warn"), 50.1);
+      // 10 revert HEAD: a new commit undoes C, history stays
+      tl.from(S("c10", ".chain .cm:not(.cn), .chain .ln:not(.l2)"), { scale: 0, duration: 0.3, stagger: 0.1, ease: "back.out(2)" }, 53.0);
+      tl.from(S("c10", ".hd10"), { opacity: 0, duration: 0.01 }, 52.1);
+      tl.fromTo(S("c10", ".hd10"), { opacity: 0, x: -220 }, { opacity: 1, x: -220, duration: 0.3, immediateRender: false }, 53.5);
+      tl.from(S("c10", ".l2, .cn"), { scale: 0, duration: 0.4, stagger: 0.15, ease: "back.out(2)" }, 54.4);
+      tl.to(S("c10", ".hd10"), { x: 0, duration: 0.5, ease: "power2.inOut" }, 55.0);
+
+      // save call
+      say("s13", [57.0, 58.41, 59.6]);
+      tl.from(S("s13", ".recap > *"), { y: 30, opacity: 0, duration: 0.35, stagger: 0.18, ease: "back.out(1.8)" }, 59.6); // on "ทีละคำสั่ง"
+      tl.fromTo(S("s13", ".bm"), { scale: 0, rotation: -25 }, { scale: 1, rotation: -6, duration: 0.5, ease: "back.out(2)" }, 57.4);
+      tl.to(S("s13", ".bm"), { scale: 1.1, duration: 0.3, yoyo: true, repeat: 5, ease: "sine.inOut" }, 59.2);
+
+      tl.set({}, {}, 62.5);
+    </script>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.2/+esm";
+      import { buildCharacter } from "./shared/character/character.js";
+      import { animateCharacter } from "./shared/character/driver.js";
+
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("char"), antialias: true, alpha: true });
+      renderer.setSize(1080, 1920, false);
+      renderer.setPixelRatio(1);
+      const scene = new THREE.Scene();
+      // orthographic in frame pixels: x right, y up (so screen y = -world y)
+      const camera = new THREE.OrthographicCamera(0, 1080, 0, -1920, -2000, 2000);
+      camera.position.z = 1000;
+      scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+      sun.position.set(3, 5, 7);
+      scene.add(sun);
+      const me = buildCharacter(THREE, "suit"); // one outfit per clip
+      scene.add(me.root);
+
+      const poseKeys = [
+        [0, "idle"], [0.3, "think"], [3.1, "think"], [3.5, "shock"], [6.3, "shock"],
+        [6.8, "pointUp"], [49.3, "pointUp"], [49.7, "shock"], [51.8, "shock"],
+        [52.3, "pointUp"], [56.6, "pointUp"], [57.0, "wave"], [62.5, "wave"],
+      ];
+      // [screen x, feet y, pixels per unit]
+      const placeKeys = [[0, [280, 1600, 150]], [6.4, [280, 1600, 150]], [6.9, [200, 1600, 112]], [56.6, [200, 1600, 112]], [57.1, [400, 1600, 160]], [62.5, [400, 1600, 160]]];
+      // pauses in the voiceover (ffmpeg silencedetect): the mouth only moves outside these
+      const quiet = [[1.43, 1.68], [2.03, 2.33], [2.72, 3.35], [6.23, 6.79], [7.28, 7.51], [8.38, 8.87], [9.2, 9.56], [10.37, 10.79], [12.22, 12.65], [13.07, 13.38], [13.94, 14.33], [15.78, 16.18], [16.61, 16.88], [17.27, 17.47], [18.78, 19.18], [20.66, 21.12], [21.53, 21.79], [24.93, 25.28], [27.28, 27.81], [28.17, 28.44], [29.14, 29.41], [30.74, 31.15], [31.32, 31.68], [32.51, 32.91], [34.38, 34.76], [34.91, 35.24], [35.94, 36.18], [37.76, 38.12], [39.66, 40.04], [40.28, 40.59], [41.2, 41.48], [42.65, 42.9], [44.4, 44.84], [45.16, 45.44], [46.75, 47.07], [49.35, 49.63], [50.07, 50.35], [51.94, 52.31], [52.56, 52.84], [53.84, 54.08], [56.74, 57.14], [58.15, 58.41]];
+      const blinks = [1.0, 5.5, 11.5, 17.6, 23.0, 29.0, 33.6, 38.8, 43.5, 47.9, 53.2, 58.8, 61.6];
+
+      // same 2 s hold as the timeline (R comes from the classic script above)
+      const span = ([a, b]) => [R(a), R(b)];
+      const pose = animateCharacter(me, {
+        poseKeys: poseKeys.map(([t, p]) => [R(t), p]), placeKeys: placeKeys.map(([t, p]) => [R(t), p]),
+        quiet: quiet.map(span), talk: span([0.08, 60.54]), end: R(62.5), blinks: blinks.map(R),
+        waves: [[57.2, 63]].map(span), bounce: [[59.0, 63]].map(span), nods: [[11.0, 11.8], [26.3, 27.0], [43.4, 44.2]].map(span), grinFrom: R(60.54),
+      });
+      function renderAt(t) {
+        pose(t);
+        me.setProp("pointer", t >= R(8.8) && t < R(49.6)); // stick through the command walkthrough
+        renderer.render(scene, camera);
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(window.__hfThreeTime || 0);
+    </script>
+  </body>
+</html>

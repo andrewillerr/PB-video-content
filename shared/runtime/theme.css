@@ -1,0 +1,433 @@
+/* Shared theme for the SDLC series (cream / tan / rust). Copied into each video's assets/. */
+
+@font-face {
+  font-family: "Prompt";
+  font-weight: 400;
+  src: url("../fonts/prompt-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2713-2715;
+}
+@font-face {
+  font-family: "Prompt";
+  font-weight: 600;
+  src: url("../fonts/prompt-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2713-2715;
+}
+@font-face {
+  font-family: "Prompt";
+  font-weight: 700;
+  src: url("../fonts/prompt-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2713-2715;
+}
+@font-face {
+  font-family: "JB Mono";
+  font-weight: 500;
+  src: url("../fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JB Mono";
+  font-weight: 700;
+  src: url("../fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2");
+}
+
+:root {
+  --bg: #f9f3cf;
+  --card: #ede7cf;
+  --edge: #ddbc89;
+  --text: #3b2618;
+  --muted: #7a5a43;
+  --tan: #ddbc89;
+  --rust: #aa512f;
+  --ink: #3b2618;
+  --sans: "Prompt", sans-serif;
+  --mono: "JB Mono", monospace;
+}
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+  background: var(--bg);
+}
+#root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: var(--sans);
+  color: var(--text);
+}
+.clip {
+  position: absolute;
+  inset: 0;
+}
+.wrap {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- frame: background, watermark, wipes ---------- */
+#bg {
+  background-image:
+    radial-gradient(circle at 50% 42%, rgba(170, 81, 47, 0.08), transparent 60%),
+    linear-gradient(rgba(170, 81, 47, 0.07) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(170, 81, 47, 0.07) 2px, transparent 2px);
+  background-size:
+    100% 100%,
+    90px 90px,
+    90px 90px;
+}
+#watermark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 1690px;
+  text-align: center;
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: 34px;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  opacity: 0.75;
+  z-index: 30;
+}
+#fx {
+  z-index: 20;
+  pointer-events: none;
+}
+.wipe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1080px;
+  height: 1920px;
+  background: linear-gradient(to bottom, var(--tan) 0 90px, var(--rust) 90px 100%);
+}
+
+/* ---------- title card ----------
+   Four rows spread down the frame: kicker / .chips (title chips) / sub / icons. */
+.title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 330px;
+  bottom: 400px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+}
+.title .kick {
+  padding: 10px 30px;
+  border-radius: 999px;
+  border: 2px solid var(--edge);
+  background: var(--card);
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 36px;
+  color: var(--muted);
+}
+.title .chips {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 34px;
+}
+.title .big {
+  font-weight: 700;
+  font-size: 156px;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+}
+.title .sub {
+  font-weight: 600;
+  font-size: 56px;
+  color: var(--muted);
+}
+.title .icons {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+}
+.title .icons img {
+  width: 80px;
+  height: 80px;
+  padding: 22px;
+  box-sizing: content-box;
+  border-radius: 32px;
+  background: var(--card);
+  border: 3px solid var(--edge);
+  display: block;
+}
+
+/* ---------- scene header + caption ---------- */
+.head {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 320px;
+  text-align: center;
+}
+.head .name {
+  font-weight: 700;
+  font-size: 112px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.head .name.chip {
+  display: table;
+  margin: 18px auto 0;
+}
+.head .tag {
+  display: inline-block;
+  margin-top: 18px;
+  padding: 10px 28px;
+  border-radius: 999px;
+  border: 2px solid var(--edge);
+  background: var(--card);
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: 32px;
+  color: var(--muted);
+}
+.cap {
+  position: absolute;
+  left: 90px;
+  right: 90px;
+  top: 1480px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 54px;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.cap em {
+  font-style: normal;
+  color: var(--rust);
+}
+
+/* ---------- chips ---------- */
+.chip {
+  display: inline-block;
+  padding: 0.04em 0.28em 0.02em;
+  line-height: 1.3;
+  border-radius: 0.2em;
+  color: var(--ink);
+}
+.chip-tan { background: var(--tan); }
+.chip-rust { background: var(--rust); color: var(--bg); }
+.chip-ink { background: var(--ink); color: var(--bg); }
+
+/* ---------- icon nodes ---------- */
+.node {
+  position: absolute;
+  width: 168px;
+  height: 168px;
+  margin: -84px 0 0 -84px;
+  border-radius: 40px;
+  background: var(--card);
+  border: 3px solid var(--edge);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+}
+.node img {
+  width: 104px;
+  height: 104px;
+  display: block;
+}
+.node.xs {
+  width: 120px;
+  height: 120px;
+  margin: -60px 0 0 -60px;
+  border-radius: 30px;
+}
+.node.xs img {
+  width: 72px;
+  height: 72px;
+}
+.nlbl {
+  position: absolute;
+  width: 300px;
+  margin-left: -150px;
+  text-align: center;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 28px;
+  color: var(--text);
+}
+.nlbl small {
+  display: block;
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 26px;
+  color: var(--muted);
+}
+
+/* ---------- phase card (icon + title + thai line) ---------- */
+.phase {
+  position: absolute;
+  height: 120px;
+  border-radius: 28px;
+  background: var(--card);
+  border: 3px solid var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 0 84px 0 26px;
+  overflow: hidden;
+  z-index: 3;
+}
+.phase img {
+  width: 70px;
+  height: 70px;
+  flex: none;
+  position: relative;
+}
+.phase .pt {
+  position: relative;
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 1.15;
+}
+.phase .ps {
+  position: relative;
+  font-weight: 400;
+  font-size: 28px;
+  color: var(--muted);
+}
+.phase .fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  background: rgba(221, 188, 137, 0.55);
+}
+.phase .ok {
+  position: absolute;
+  right: 22px;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  margin-top: -26px;
+  border-radius: 50%;
+  background: var(--rust);
+  color: var(--bg);
+  font-weight: 700;
+  font-size: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- small pieces ---------- */
+.badge {
+  position: absolute;
+  right: -16px;
+  top: -16px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--rust);
+  color: var(--bg);
+  font-weight: 700;
+  font-size: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+}
+.pill {
+  display: inline-block;
+  white-space: nowrap;
+  padding: 10px 24px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 30px;
+  color: var(--ink);
+  background: var(--tan);
+}
+.pill.rust { background: var(--rust); color: var(--bg); }
+.pill.ink { background: var(--ink); color: var(--bg); }
+.pill.line { background: var(--card); border: 3px solid var(--edge); color: var(--text); }
+.at {
+  position: absolute;
+  width: 0;
+  height: 0;
+  z-index: 5;
+}
+.at > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+}
+.dot {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  background: var(--rust);
+  z-index: 6;
+}
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  border: 4px solid var(--rust);
+  z-index: 0;
+}
+svg.lines {
+  position: absolute;
+  inset: 0;
+  width: 1080px;
+  height: 1920px;
+  z-index: 1;
+  overflow: visible;
+}
+
+/* ---------- summary ---------- */
+.sum-card {
+  position: absolute;
+  left: 110px;
+  width: 860px;
+  border-radius: 40px;
+  background: var(--card);
+  border: 3px solid var(--edge);
+  padding: 34px 44px;
+}
+.sum-card h3 {
+  font-weight: 700;
+  font-size: 48px;
+  line-height: 1.3;
+  margin-bottom: 14px;
+}
+.sum-card li {
+  list-style: none;
+  font-weight: 400;
+  font-size: 38px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.sum-card li b {
+  color: var(--rust);
+  font-weight: 700;
+  margin-right: 14px;
+}
+.next {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 1330px;
+  text-align: center;
+}

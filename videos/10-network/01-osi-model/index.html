@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <title>OSI Model</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="shared/runtime/theme.css">
+    <style>
+      @font-face { font-family: "Prompt"; font-weight: 400; src: url("shared/fonts/prompt-thai-400-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 600; src: url("shared/fonts/prompt-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 700; src: url("shared/fonts/prompt-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      :root { --hand: "Mali", sans-serif; --sans: "Prompt", sans-serif; --mono: "JetBrains Mono", monospace; --ink: #1d2433; --yellow: #ffd84d; --navy: #16213a;
+        --accent: #ff7a45; --bad: #dc2626; --ok: #16a34a; --soft: #e2e8f0;
+        --l1: #f97316; --l2: #ca8a04; --l3: #16a34a; --l4: #0891b2; --l5: #2563eb; --l6: #7c3aed; --l7: #db2777;
+        --dots: radial-gradient(#9aa3b2 1px, transparent 1.4px) 0 0 / 6px 6px; }
+      #root, html, body { background: #0b1220; }
+      #bg { background: url("shared/backgrounds/server-room/server-room.svg") center / cover; }
+      #char { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 3; }
+      #watermark { color: #f1f2ff; }
+      .scene { z-index: 4; color: #fff; }
+
+      .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* inline Lucide icons */
+      .ic { display: block; }
+      .wires { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; pointer-events: none; }
+      .wires path { stroke: #94a3b8; stroke-width: 6; stroke-dasharray: 14 12; fill: none; }
+
+      /* header, centred (LAYOUT-RULES 10.7): title y 300 → line y 440 → content from y 560; dark background → light text */
+      .ribbon { position: absolute; left: 90px; right: 90px; top: 300px; display: flex; justify-content: center; align-items: center; gap: 18px; color: #fff; font-family: var(--sans); font-weight: 700; font-size: 72px; letter-spacing: -1px; line-height: 1.15; white-space: nowrap; }
+      .ribbon .ic { width: 64px; height: 64px; flex: none; color: var(--accent); }
+      .desc { position: absolute; left: 90px; right: 90px; top: 440px; text-align: center; font-family: var(--hand); font-weight: 700; font-size: 36px; line-height: 1.42; color: var(--soft); white-space: nowrap; }
+      .cover { position: absolute; left: 90px; right: 90px; top: 300px; text-align: center; font-family: var(--sans); font-weight: 700; font-size: 76px; line-height: 1.1; letter-spacing: -2px; color: #fff; }
+      .cover em { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; color: var(--accent); letter-spacing: 0; }
+
+      /* print style: thick ink border + dotted hard shadow; fill on ::after, dots on ::before (GSAP transforms make stacking contexts) */
+      .card, .sticker, .bigmark { --fill: #fff; position: absolute; border: 4px solid var(--ink); border-radius: 28px; background: transparent; color: var(--ink); }
+      .card::before, .sticker::before, .bigmark::before { content: ""; position: absolute; inset: 10px -12px -12px 10px; border-radius: inherit; background: var(--dots); z-index: -2; }
+      .card::after, .sticker::after, .bigmark::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--fill); z-index: -1; }
+      .sticker { --fill: var(--yellow); display: flex; align-items: center; gap: 16px; padding: 16px 30px; border-radius: 22px; font-family: var(--hand); font-weight: 700; font-size: 40px; line-height: 1.3; transform: rotate(-3deg); white-space: nowrap; }
+      .sticker .ic { width: 52px; height: 52px; flex: none; }
+      .sticker.bad { --fill: #fee2e2; border-color: var(--bad); color: #991b1b; }
+      .sticker.bad .ic { color: var(--bad); }
+      .orb { position: absolute; z-index: 5; width: 96px; height: 96px; border-radius: 50%; padding: 14px; color: var(--ink); background: var(--yellow); border: 4px solid var(--ink); }
+      /* stickers stacked in a column, centred on the same axis */
+      .ends { position: absolute; left: 90px; right: 160px; display: flex; flex-direction: column; align-items: center; gap: 40px; }
+      .ends .sticker { position: relative; }
+
+      /* hook: a website sends data toward the server — how many steps? */
+      .box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-family: var(--sans); font-weight: 700; font-size: 40px; white-space: nowrap; }
+      .box .ic { width: 96px; height: 96px; }
+      #s1 .web { left: 90px; top: 600px; width: 260px; height: 240px; }
+      #s1 .web .ic { color: var(--l5); }
+      #s1 .srv { left: 660px; top: 600px; width: 260px; height: 240px; }
+      #s1 .srv .ic { color: var(--l6); }
+      #s1 .ask { left: 457px; top: 600px; }
+      .pkt { position: absolute; left: 380px; top: 698px; z-index: 6; padding: 6px 18px; border-radius: 14px; background: var(--accent); color: #fff; font-family: var(--sans); font-weight: 700; font-size: 28px; white-space: nowrap; }
+
+      /* the 7 layers, Physical at the bottom; rows 54 px, gap 12 px, y 560–1010 */
+      .stack { position: absolute; left: 125px; width: 760px; top: 560px; display: flex; flex-direction: column; gap: 12px; }
+      .row { position: relative; height: 54px; }
+      .slot { position: absolute; inset: 0; border: 3px dashed rgba(226, 232, 240, 0.55); border-radius: 16px; }
+      .lyr { position: absolute; inset: 0; display: flex; align-items: center; gap: 16px; padding: 0 22px; border: 4px solid var(--ink); border-radius: 16px; background: #fff; color: var(--ink); white-space: nowrap; }
+      .lyr .ic { width: 36px; height: 36px; flex: none; color: var(--c); }
+      .lyr b { font-family: var(--sans); font-weight: 700; font-size: 32px; }
+      .lyr span { margin-left: auto; font-family: var(--hand); font-weight: 700; font-size: 28px; color: #374151; }
+
+      /* recap: the layers as steps, bottom-left to top-right */
+      .tile { position: absolute; width: 96px; height: 96px; padding: 18px; border-radius: 22px; border: 4px solid var(--ink); background: #fff; color: var(--c); }
+
+      /* outro */
+      .bigmark { --fill: var(--yellow); left: 415px; top: 300px; width: 250px; height: 250px; border-radius: 56px; padding: 38px; }
+      .recap { position: absolute; left: 90px; right: 90px; top: 600px; display: flex; justify-content: center; align-items: center; gap: 20px; font-family: var(--hand); font-weight: 700; font-size: 40px; }
+      .recap .rc { display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 22px; background: #fff; border: 4px solid var(--c); color: var(--c); white-space: nowrap; }
+      .recap .rc .ic { width: 44px; height: 44px; }
+
+      /* spoken subtitle at the desk, above TikTok's caption area (y < 1420) */
+      #subs { z-index: 5; pointer-events: none; }
+      #subs .sl { position: absolute; left: 295px; width: 490px; bottom: 465px; display: flex; justify-content: center; } /* centred on the desk; bottom edge y 1455 */
+      #subs .sl p { font-family: var(--sans); font-weight: 700; font-size: 60px; line-height: 1.2; text-align: center; white-space: nowrap; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-fps="60" data-start="0" data-duration="48" data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="48" data-track-index="0"></div>
+
+      <!-- hook: one website visit → data travels toward the Server, through how many steps? -->
+      <div id="s1" class="clip scene" data-start="0" data-duration="6.5" data-track-index="2">
+        <h1 class="cover"><em>OSI</em> Model<br>7 Layers</h1>
+        <svg class="wires"><path class="w1" d="M354,720 L656,720"/></svg>
+        <div class="card box web"><i class="ic" data-i="globe"></i>เว็บไซต์</div>
+        <div class="card box srv"><i class="ic" data-i="server"></i>Server</div>
+        <i class="ic orb ask" data-i="circle-help"></i>
+        <div class="pkt">ข้อมูล</div>
+        <div class="ends" style="top: 900px"><div class="sticker steps"><i class="ic" data-i="circle-help" style="color: var(--accent)"></i>ผ่านกี่ขั้นตอน?</div></div>
+      </div>
+
+      <!-- OSI Model: 7 empty layers, then each gets its name and job as it is said -->
+      <div id="st" class="clip scene" data-start="6.5" data-duration="27.2" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="layers"></i>OSI Model</div>
+        <div class="desc">แบ่งการสื่อสารเครือข่ายออกเป็น 7 Layers</div>
+        <div class="stack">
+          <div class="row r7"><div class="slot"></div><div class="lyr" style="--c: var(--l7)"><i class="ic" data-i="app-window"></i><b>Application</b><span>ใกล้กับแอปพลิเคชันมากที่สุด</span></div></div>
+          <div class="row r6"><div class="slot"></div><div class="lyr" style="--c: var(--l6)"><i class="ic" data-i="shapes"></i><b>Presentation</b><span>จัดรูปแบบข้อมูล</span></div></div>
+          <div class="row r5"><div class="slot"></div><div class="lyr" style="--c: var(--l5)"><i class="ic" data-i="messages-square"></i><b>Session</b><span>จัดการ Session การสื่อสาร</span></div></div>
+          <div class="row r4"><div class="slot"></div><div class="lyr" style="--c: var(--l4)"><i class="ic" data-i="truck"></i><b>Transport</b><span>ดูแลการส่งข้อมูล</span></div></div>
+          <div class="row r3"><div class="slot"></div><div class="lyr" style="--c: var(--l3)"><i class="ic" data-i="route"></i><b>Network</b><span>จัดการ IP และเส้นทาง</span></div></div>
+          <div class="row r2"><div class="slot"></div><div class="lyr" style="--c: var(--l2)"><i class="ic" data-i="network"></i><b>Data Link</b><span>จัดการข้อมูลในเครือข่ายเดียวกัน</span></div></div>
+          <div class="row r1"><div class="slot"></div><div class="lyr" style="--c: var(--l1)"><i class="ic" data-i="radio"></i><b>Physical</b><span>ส่งสัญญาณ</span></div></div>
+        </div>
+      </div>
+
+      <!-- recap: all 7 layers, the network works step by step -->
+      <div id="r" class="clip scene" data-start="33.7" data-duration="6.45" data-track-index="2">
+        <div class="ribbon"><i class="ic" data-i="layers"></i>จำง่าย ๆ</div>
+        <div class="desc">ทั้ง 7 Layers</div>
+        <i class="ic tile t1" data-i="radio" style="--c: var(--l1); left: 125px; top: 880px"></i>
+        <i class="ic tile t2" data-i="network" style="--c: var(--l2); left: 236px; top: 835px"></i>
+        <i class="ic tile t3" data-i="route" style="--c: var(--l3); left: 347px; top: 790px"></i>
+        <i class="ic tile t4" data-i="truck" style="--c: var(--l4); left: 458px; top: 745px"></i>
+        <i class="ic tile t5" data-i="messages-square" style="--c: var(--l5); left: 569px; top: 700px"></i>
+        <i class="ic tile t6" data-i="shapes" style="--c: var(--l6); left: 680px; top: 655px"></i>
+        <i class="ic tile t7" data-i="app-window" style="--c: var(--l7); left: 791px; top: 610px"></i>
+        <div class="sticker flow" style="left: 110px; top: 590px"><i class="ic" data-i="arrow-up" style="color: var(--l3)"></i>ทำงานเป็นขั้นตอน</div>
+      </div>
+
+      <!-- outro: when the network has a problem, find the cause at the right spot -->
+      <div id="o" class="clip scene" data-start="40.15" data-duration="7.85" data-track-index="2">
+        <div class="bigmark"><i class="ic" data-i="bookmark" style="width: 100%; height: 100%"></i></div>
+        <div class="recap">
+          <span class="rc" style="--c: var(--l6)"><i class="ic" data-i="layers"></i>OSI Model</span>
+          <span class="rc" style="--c: var(--l5)"><i class="ic" data-i="layers"></i>7 Layers</span>
+        </div>
+        <div class="ends" style="top: 720px">
+          <div class="sticker bad prob"><i class="ic" data-i="triangle-alert"></i>Network มีปัญหา</div>
+          <div class="sticker fix" style="transform: rotate(2deg)"><i class="ic" data-i="crosshair" style="color: var(--ok)"></i>หาสาเหตุได้ตรงจุด</div>
+        </div>
+      </div>
+
+      <!-- spoken subtitle, 1–2 words at a time (data: voice.json → chunks) -->
+      <div id="subs" class="clip" data-start="0" data-duration="48" data-track-index="8" data-layout-allow-overlap></div>
+      <canvas id="char" class="clip" data-start="0" data-duration="48" data-track-index="3"></canvas>
+      <div id="watermark" class="clip" data-start="0" data-duration="48" data-track-index="4">@p.the.dev</div>
+
+      <audio id="voice" src="voice.mp3" data-start="0" data-duration="46.32" data-track-index="9" data-volume="1"></audio>
+      <!--SFX:start-->
+      <audio id="sfx-001-pop" src="shared/sfx/pop.wav" data-start="0.81" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-002-draw" src="shared/sfx/draw.wav" data-start="2.79" data-duration="0.5" data-volume="0.3" data-track-index="6"></audio>
+      <audio id="sfx-003-ding" src="shared/sfx/ding.wav" data-start="4.29" data-duration="0.6" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="sfx-004-pop" src="shared/sfx/pop.wav" data-start="5.25" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-005-whoosh" src="shared/sfx/whoosh.wav" data-start="6.1" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-006-pop" src="shared/sfx/pop.wav" data-start="7.68" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-007-tick" src="shared/sfx/tick.wav" data-start="9.61" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-008-tick" src="shared/sfx/tick.wav" data-start="9.69" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-009-tick" src="shared/sfx/tick.wav" data-start="9.77" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-010-tick" src="shared/sfx/tick.wav" data-start="9.85" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-011-tick" src="shared/sfx/tick.wav" data-start="9.93" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-012-tick" src="shared/sfx/tick.wav" data-start="10.01" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-013-tick" src="shared/sfx/tick.wav" data-start="10.09" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-014-pop" src="shared/sfx/pop.wav" data-start="13.48" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-015-pop" src="shared/sfx/pop.wav" data-start="14.94" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-016-pop" src="shared/sfx/pop.wav" data-start="18.14" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-017-pop" src="shared/sfx/pop.wav" data-start="21.49" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-018-pop" src="shared/sfx/pop.wav" data-start="24.35" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-019-pop" src="shared/sfx/pop.wav" data-start="27.26" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-020-pop" src="shared/sfx/pop.wav" data-start="30" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-021-ding" src="shared/sfx/ding.wav" data-start="31.6" data-duration="0.6" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="sfx-022-whoosh" src="shared/sfx/whoosh.wav" data-start="33.3" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-023-pop" src="shared/sfx/pop.wav" data-start="33.97" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-024-tick" src="shared/sfx/tick.wav" data-start="35.46" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-025-tick" src="shared/sfx/tick.wav" data-start="35.58" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-026-tick" src="shared/sfx/tick.wav" data-start="35.7" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-027-tick" src="shared/sfx/tick.wav" data-start="35.82" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-028-tick" src="shared/sfx/tick.wav" data-start="35.94" data-duration="0.06" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-029-tick" src="shared/sfx/tick.wav" data-start="36.06" data-duration="0.06" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-030-tick" src="shared/sfx/tick.wav" data-start="36.18" data-duration="0.06" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-031-chime" src="shared/sfx/chime.wav" data-start="38.44" data-duration="0.7" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-032-whoosh" src="shared/sfx/whoosh.wav" data-start="39.75" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-033-sparkle" src="shared/sfx/sparkle.wav" data-start="40.38" data-duration="0.8" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-034-pop" src="shared/sfx/pop.wav" data-start="40.6" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-035-pop" src="shared/sfx/pop.wav" data-start="40.85" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-036-buzz" src="shared/sfx/buzz.wav" data-start="41.57" data-duration="0.4" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-037-ding" src="shared/sfx/ding.wav" data-start="44.45" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <!--SFX:end-->
+    </div>
+
+    <script src="shared/runtime/motion.js"></script>
+    <script>
+      // inline Lucide icons: filled before the timeline is built
+      const ICON = {"globe":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\" /><path d=\"M2 12h20\" />","server":"<rect width=\"20\" height=\"8\" x=\"2\" y=\"2\" rx=\"2\" ry=\"2\" /><rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\" ry=\"2\" /><line x1=\"6\" x2=\"6.01\" y1=\"6\" y2=\"6\" /><line x1=\"6\" x2=\"6.01\" y1=\"18\" y2=\"18\" />","circle-help":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\" /><path d=\"M12 17h.01\" />","layers":"<path d=\"m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z\" /><path d=\"m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65\" /><path d=\"m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65\" />","radio":"<path d=\"M4.9 19.1C1 15.2 1 8.8 4.9 4.9\" /><path d=\"M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5\" /><circle cx=\"12\" cy=\"12\" r=\"2\" /><path d=\"M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5\" /><path d=\"M19.1 4.9C23 8.8 23 15.1 19.1 19\" />","network":"<rect x=\"16\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\" /><rect x=\"2\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\" /><rect x=\"9\" y=\"2\" width=\"6\" height=\"6\" rx=\"1\" /><path d=\"M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3\" /><path d=\"M12 12V8\" />","route":"<circle cx=\"6\" cy=\"19\" r=\"3\" /><path d=\"M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15\" /><circle cx=\"18\" cy=\"5\" r=\"3\" />","truck":"<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\" /><path d=\"M15 18H9\" /><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\" /><circle cx=\"17\" cy=\"18\" r=\"2\" /><circle cx=\"7\" cy=\"18\" r=\"2\" />","messages-square":"<path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\" /><path d=\"M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1\" />","shapes":"<path d=\"M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z\" /><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\" /><circle cx=\"17.5\" cy=\"17.5\" r=\"3.5\" />","app-window":"<rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\" /><path d=\"M10 4v4\" /><path d=\"M2 8h20\" /><path d=\"M6 4v4\" />","arrow-up":"<path d=\"m5 12 7-7 7 7\" /><path d=\"M12 19V5\" />","bookmark":"<path d=\"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z\" />","triangle-alert":"<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" /><path d=\"M12 9v4\" /><path d=\"M12 17h.01\" />","crosshair":"<circle cx=\"12\" cy=\"12\" r=\"10\" /><line x1=\"22\" x2=\"18\" y1=\"12\" y2=\"12\" /><line x1=\"6\" x2=\"2\" y1=\"12\" y2=\"12\" /><line x1=\"12\" x2=\"12\" y1=\"6\" y2=\"2\" /><line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"18\" />"};
+      document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[el.dataset.i]}</svg>`));
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      const m = HFMotion(tl);
+      const S = (id, q) => q.split(",").map((x) => `#${id} ${x.trim()}`).join(", ");
+      const pop = (q, at, extra = {}) => tl.from(q, { scale: 0, opacity: 0, duration: 0.35, ease: "back.out(2)", ...extra }, at);
+      const ribbon = (id, at) => tl.from(S(id, ".ribbon"), { y: -30, opacity: 0, duration: 0.4, ease: "back.out(1.6)" }, at);
+      const fadeIn = (q, at) => tl.from(q, { opacity: 0, y: 16, duration: 0.4 }, at);
+      // every cue is a voice time (voice.json chunks snapped to the silencedetect pauses)
+
+      // hook: the title is the cover (frame 0); "เว็บไซต์" → website, "ข้อมูล" → data leaves, "กี่ขั้นตอน" → ?, "Server" → server
+      pop(S("s1", ".web"), 0.81, { scale: 0.7 });
+      tl.from(S("s1", ".w1"), { opacity: 0, duration: 0.3 }, 2.6);
+      // the data travels right and stops on the line, short of the server card
+      tl.fromTo(S("s1", ".pkt"), { x: 0, opacity: 0 }, { x: 110, opacity: 1, duration: 2.6, ease: "power1.inOut" }, 2.79);
+      pop(S("s1", ".ask"), 3.67, { rotation: -90 });
+      pop(S("s1", ".steps"), 4.29, { rotation: -12 });
+      pop(S("s1", ".srv"), 5.25, { scale: 0.7 });
+
+      // OSI Model: header, 7 empty slots (bottom up), then each layer as it is named
+      ribbon("st", 7.68);
+      fadeIn(S("st", ".desc"), 9.12);
+      tl.from(S("st", ".slot"), { opacity: 0, scaleX: 0.6, duration: 0.3, stagger: { each: 0.08, from: "end" } }, 9.61);
+      const L = [["r1", 13.48, 13.98], ["r2", 14.94, 15.43], ["r3", 18.14, 18.71], ["r4", 21.49, 22.35], ["r5", 24.35, 24.86], ["r6", 27.26, 28.23], ["r7", 30.0, 31.6]];
+      L.forEach(([r, name, job], k) => {
+        tl.from(S("st", `.${r} .lyr`), { opacity: 0, scale: 0.85, duration: 0.35, ease: "back.out(2)" }, name);
+        tl.from(S("st", `.${r} .lyr span`), { opacity: 0, x: 20, duration: 0.35 }, job);
+        // the layer being talked about is yellow until the next one is named
+        tl.to(S("st", `.${r} .lyr`), { backgroundColor: "#ffd84d", duration: 0.25 }, name);
+        tl.to(S("st", `.${r} .lyr`), { backgroundColor: "#ffffff", duration: 0.25 }, k < 6 ? L[k + 1][1] : 33.3);
+      });
+
+      // recap: the 7 layers as steps; "ทำงานเป็นขั้นตอน" → they light up bottom to top
+      ribbon("r", 33.97);
+      fadeIn(S("r", ".desc"), 35.02);
+      tl.from(S("r", ".tile"), { scale: 0, opacity: 0, duration: 0.3, ease: "back.out(2)", stagger: 0.12 }, 35.46);
+      pop(S("r", ".flow"), 38.44, { rotation: -12 });
+      tl.to(S("r", ".tile"), { y: -18, duration: 0.18, yoyo: true, repeat: 1, ease: "sine.out", stagger: 0.12 }, 38.44);
+
+      // outro
+      tl.fromTo(S("o", ".bigmark"), { scale: 0, rotation: -25 }, { scale: 1, rotation: -6, duration: 0.5, ease: "back.out(2)" }, 40.38);
+      tl.to(S("o", ".bigmark"), { scale: 1.1, duration: 0.3, yoyo: true, repeat: 3, ease: "sine.inOut" }, 41.0);
+      tl.from(S("o", ".rc"), { y: 30, opacity: 0, duration: 0.35, stagger: 0.25, ease: "back.out(1.8)" }, 40.6);
+      pop(S("o", ".prob"), 41.57, { rotation: -12 });
+      m.shake(S("o", ".prob"), 41.95);
+      pop(S("o", ".fix"), 44.45, { rotation: 12 });
+
+      // subtitles: each chunk shows from its start until the next chunk starts
+      const SUBS = [{"start":0,"text":"เวลาคุณเปิด"},{"start":0.81,"text":"เว็บไซต์"},{"start":1.4,"text":"หนึ่ง"},{"start":1.59,"text":"ครั้ง"},{"start":2.42,"text":"รู้ไหมว่า"},{"start":2.79,"text":"ข้อมูลต้อง"},{"start":3.67,"text":"ผ่านกี่"},{"start":4.29,"text":"ขั้นตอนกว่า"},{"start":5.0,"text":"จะถึง"},{"start":5.35,"text":"Server"},{"start":6.84,"text":"นี่คือแนวคิด"},{"start":7.68,"text":"ของ"},{"start":8.04,"text":"OSI"},{"start":8.71,"text":"Model"},{"start":9.12,"text":"ที่แบ่ง"},{"start":9.61,"text":"การสื่อสาร"},{"start":10.31,"text":"เครือข่ายออก"},{"start":11.15,"text":"เป็น"},{"start":11.43,"text":"7 Layers"},{"start":12.45,"text":"เริ่มจาก"},{"start":13.48,"text":"Physical"},{"start":13.98,"text":"ส่งสัญญาณ"},{"start":14.94,"text":"Data Link"},{"start":15.43,"text":"จัดการข้อมูล"},{"start":16.39,"text":"ในเครือข่าย"},{"start":17.28,"text":"เดียวกัน"},{"start":18.14,"text":"Network"},{"start":18.71,"text":"จัดการ"},{"start":19.43,"text":"IP"},{"start":19.59,"text":"และเส้นทาง"},{"start":20.98,"text":"ต่อมาคือ"},{"start":21.49,"text":"Transport"},{"start":22.35,"text":"ที่ดูแลการ"},{"start":23.32,"text":"ส่งข้อมูล"},{"start":24.35,"text":"Session"},{"start":24.86,"text":"จัดการ"},{"start":25.41,"text":"Session"},{"start":26.07,"text":"การสื่อสาร"},{"start":27.26,"text":"Presentation"},{"start":28.23,"text":"จัดรูปแบบ"},{"start":29.11,"text":"ข้อมูล"},{"start":29.85,"text":"และ"},{"start":30.0,"text":"Application"},{"start":31.19,"text":"เป็น Layer"},{"start":31.6,"text":"ที่ใกล้กับ"},{"start":32.19,"text":"แอปพลิเคชัน"},{"start":32.98,"text":"มากที่สุด"},{"start":33.97,"text":"จำง่าย ๆ"},{"start":35.02,"text":"ทั้ง"},{"start":35.27,"text":"7 Layers"},{"start":35.73,"text":"ช่วยให้เรา"},{"start":36.49,"text":"เข้าใจว่า"},{"start":37.1,"text":"การสื่อสาร"},{"start":37.94,"text":"Network"},{"start":38.44,"text":"ทำงานเป็น"},{"start":39.14,"text":"ขั้นตอน"},{"start":39.5,"text":"อย่างไร"},{"start":40.38,"text":"เพราะเวลา"},{"start":41.06,"text":"Network"},{"start":41.57,"text":"มีปัญหา"},{"start":42.3,"text":"ถ้าเข้าใจ"},{"start":42.92,"text":"แต่ละ"},{"start":43.32,"text":"Layer"},{"start":43.95,"text":"เราก็จะหา"},{"start":44.45,"text":"สาเหตุ"},{"start":45.0,"text":"ได้ตรงจุด"},{"start":45.6,"text":"มากขึ้นครับ"}];
+      const subs = document.getElementById("subs");
+      let shown = -1;
+      const showSubs = (t) => {
+        let i = -1;
+        for (let k = 0; k < SUBS.length && SUBS[k].start <= t; k++) i = k;
+        if (t >= 46.4) i = -1;
+        if (i !== shown) {
+          shown = i;
+          subs.innerHTML = i < 0 ? "" : `<div class="sl"><p>${SUBS[i].text}</p></div>`;
+          // one line only (wrapping cuts Thai words): a long chunk shrinks to the desk width, never below 36 px
+          const p = subs.querySelector("p");
+          if (p && p.scrollWidth > 490) p.style.fontSize = Math.max(36, (60 * 490) / p.scrollWidth) + "px";
+        }
+        // each chunk pops in over 0.18 s, from the seek time so every frame renders the same
+        const sl = subs.querySelector(".sl");
+        if (!sl) return;
+        const e = 1 - Math.pow(1 - Math.min(Math.max((t - SUBS[i].start) / 0.18, 0), 1), 3);
+        sl.style.opacity = e;
+        sl.style.transform = `translateY(${(1 - e) * 16}px) scale(${0.92 + 0.08 * e})`;
+      };
+      window.addEventListener("hf-seek", (e) => showSubs(e.detail.time));
+      showSubs(window.__hfThreeTime || 0);
+
+      tl.set({}, {}, 48);
+    </script>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.2/+esm";
+      import { buildCharacter } from "./shared/character/character.js";
+      import { animateCharacter } from "./shared/character/driver.js";
+      import { buildProp } from "./shared/character/studio.js";
+
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("char"), antialias: true, alpha: true });
+      renderer.setSize(1080, 1920, false);
+      renderer.setPixelRatio(1);
+      const scene = new THREE.Scene();
+      // orthographic in frame pixels: x right, y up (so screen y = -world y)
+      const camera = new THREE.OrthographicCamera(0, 1080, 0, -1920, -2000, 2000);
+      camera.position.z = 1000;
+      scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+      sun.position.set(3, 5, 7);
+      scene.add(sun);
+
+      // seated host at the mic desk, computer desk on the left, server rack on the right (LAYOUT-RULES 10.3)
+      const FLOOR = 1520, SIDE = 1580, S = 115, X = 540;
+      const props = [["desk", 120, 95, 0.35, SIDE], ["rack", 940, 85, -0.35, SIDE], ["micdesk", X, S, 0, FLOOR]].map(([name, x, s, yaw, floor]) => {
+        const p = buildProp(THREE, name, { yaw });
+        p.root.position.set(x, -floor, 0);
+        p.root.scale.setScalar(s);
+        scene.add(p.root);
+        return p;
+      });
+      const me = buildCharacter(THREE, "overalls"); // one outfit per clip
+      me.setSeated(0.3);
+      scene.add(me.root);
+
+      // pointer comes out on its own while pointing (hostProp), hands back on the desk otherwise
+      const poseKeys = [
+        [0, "deskTalk"], [2.0, "deskTalk"], [2.4, "think"], [6.3, "think"], [6.8, "pointUp"],
+        [33.4, "pointUp"], [33.8, "deskTalk"], [35.1, "deskTalk"], [35.5, "pointUp"],
+        [39.9, "pointUp"], [40.3, "deskTalk"], [44.1, "deskTalk"], [44.5, "thumb"], [48, "thumb"],
+      ];
+      const placeKeys = [[0, [X, FLOOR - 0.35 * S, S]], [48, [X, FLOOR - 0.35 * S, S]]];
+      // pauses in the voiceover (ffmpeg silencedetect): the mouth only moves outside these
+      const quiet = [[1.96, 2.42], [5.73, 6.84], [11.97, 12.45], [14.45, 14.94], [17.52, 18.14], [20.39, 20.98], [23.82, 24.35], [26.76, 27.26],
+        [29.48, 29.85], [30.84, 31.19], [33.46, 33.97], [34.67, 35.02], [39.89, 40.38], [41.95, 42.3], [43.64, 43.95]];
+      const blinks = [1.2, 6.5, 11.8, 17.5, 23.0, 28.6, 34.2, 39.0, 43.0];
+
+      const pose = animateCharacter(me, {
+        poseKeys, placeKeys, quiet, talk: [0.05, 46.3], end: 48, blinks, hostProp: true,
+        nods: [[6.0, 6.6], [33.5, 34.0]], grinFrom: 46.0,
+      });
+      function renderAt(t) {
+        pose(t);
+        for (const p of props) p.update(t);
+        renderer.render(scene, camera);
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(window.__hfThreeTime || 0);
+    </script>
+  </body>
+</html>

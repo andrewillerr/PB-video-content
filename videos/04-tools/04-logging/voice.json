@@ -1,0 +1,1945 @@
+{
+ "source": "whisper large-v3, words fixed by hand",
+ "words": [
+  {
+   "start": 0,
+   "end": 0.33,
+   "text": "ถ้า",
+   "lead": false
+  },
+  {
+   "start": 0.33,
+   "end": 0.68,
+   "text": "API",
+   "lead": true
+  },
+  {
+   "start": 0.68,
+   "end": 1.56,
+   "text": "พังตอนตี",
+   "lead": true
+  },
+  {
+   "start": 1.56,
+   "end": 2,
+   "text": "3",
+   "lead": true
+  },
+  {
+   "start": 2,
+   "end": 3.56,
+   "text": "คุณจะรู้ได้ยังไง",
+   "lead": true
+  },
+  {
+   "start": 3.56,
+   "end": 5.31,
+   "text": "แล้วถ้าระบบไม่ได้พัง",
+   "lead": false
+  },
+  {
+   "start": 5.31,
+   "end": 6.97,
+   "text": "แต่เริ่มช้าลงเรื่อย ๆ",
+   "lead": true
+  },
+  {
+   "start": 6.97,
+   "end": 7.28,
+   "text": "ล่ะ",
+   "lead": true
+  },
+  {
+   "start": 7.28,
+   "end": 9.92,
+   "text": "คุณจะรู้ได้ยังไงว่าปัญหาอยู่ตรงไหน",
+   "lead": false
+  },
+  {
+   "start": 9.92,
+   "end": 11.25,
+   "text": "นี่คือเหตุผลที่ระบบ",
+   "lead": false
+  },
+  {
+   "start": 11.25,
+   "end": 12.08,
+   "text": "Production",
+   "lead": true
+  },
+  {
+   "start": 12.08,
+   "end": 12.62,
+   "text": "ต้องมี",
+   "lead": true
+  },
+  {
+   "start": 12.62,
+   "end": 13.25,
+   "text": "Logging",
+   "lead": true
+  },
+  {
+   "start": 13.25,
+   "end": 13.75,
+   "text": "และ",
+   "lead": true
+  },
+  {
+   "start": 13.75,
+   "end": 14.44,
+   "text": "Monitoring",
+   "lead": true
+  },
+  {
+   "start": 14.44,
+   "end": 15.08,
+   "text": "เริ่มจาก",
+   "lead": false
+  },
+  {
+   "start": 15.08,
+   "end": 15.72,
+   "text": "Logging",
+   "lead": true
+  },
+  {
+   "start": 15.72,
+   "end": 16.04,
+   "text": "ก่อน",
+   "lead": true
+  },
+  {
+   "start": 16.04,
+   "end": 16.26,
+   "text": "ใน",
+   "lead": false
+  },
+  {
+   "start": 16.26,
+   "end": 17.28,
+   "text": "NestJS",
+   "lead": true
+  },
+  {
+   "start": 17.28,
+   "end": 18.21,
+   "text": "เราสามารถใช้",
+   "lead": true
+  },
+  {
+   "start": 18.21,
+   "end": 18.6,
+   "text": "Logger",
+   "lead": true
+  },
+  {
+   "start": 18.6,
+   "end": 18.98,
+   "text": "บันทึก",
+   "lead": true
+  },
+  {
+   "start": 18.98,
+   "end": 19.48,
+   "text": "Error",
+   "lead": true
+  },
+  {
+   "start": 19.48,
+   "end": 20.39,
+   "text": "และเหตุการณ์ต่าง ๆ",
+   "lead": true
+  },
+  {
+   "start": 20.39,
+   "end": 22.12,
+   "text": "ที่เกิดขึ้นในระบบได้",
+   "lead": true
+  },
+  {
+   "start": 22.12,
+   "end": 22.66,
+   "text": "เช่น",
+   "lead": false
+  },
+  {
+   "start": 22.66,
+   "end": 22.93,
+   "text": "API",
+   "lead": true
+  },
+  {
+   "start": 22.93,
+   "end": 23.47,
+   "text": "เกิด",
+   "lead": true
+  },
+  {
+   "start": 23.47,
+   "end": 23.92,
+   "text": "Error",
+   "lead": true
+  },
+  {
+   "start": 23.92,
+   "end": 24.52,
+   "text": "ตอนไหน",
+   "lead": true
+  },
+  {
+   "start": 24.52,
+   "end": 24.88,
+   "text": "หรือ",
+   "lead": true
+  },
+  {
+   "start": 24.88,
+   "end": 25.11,
+   "text": "Request",
+   "lead": true
+  },
+  {
+   "start": 25.11,
+   "end": 26.88,
+   "text": "ไหนทำงานผิดพลาด",
+   "lead": true
+  },
+  {
+   "start": 26.88,
+   "end": 27.13,
+   "text": "แต่",
+   "lead": false
+  },
+  {
+   "start": 27.13,
+   "end": 27.55,
+   "text": "Logs",
+   "lead": true
+  },
+  {
+   "start": 27.55,
+   "end": 29.36,
+   "text": "อย่างเดียวอาจยังไม่พอ",
+   "lead": true
+  },
+  {
+   "start": 29.36,
+   "end": 31.44,
+   "text": "ถ้าเราอยากเห็นภาพรวมของระบบ",
+   "lead": true
+  },
+  {
+   "start": 31.44,
+   "end": 32.63,
+   "text": "แล้วถ้าอยากรู้ว่า",
+   "lead": false
+  },
+  {
+   "start": 32.63,
+   "end": 32.84,
+   "text": "API",
+   "lead": true
+  },
+  {
+   "start": 32.84,
+   "end": 32.98,
+   "text": "มี",
+   "lead": true
+  },
+  {
+   "start": 32.98,
+   "end": 33.6,
+   "text": "Request",
+   "lead": true
+  },
+  {
+   "start": 33.6,
+   "end": 34.84,
+   "text": "เข้ามาเท่าไหร่",
+   "lead": true
+  },
+  {
+   "start": 34.84,
+   "end": 35.12,
+   "text": "หรือ",
+   "lead": false
+  },
+  {
+   "start": 35.12,
+   "end": 35.76,
+   "text": "Response",
+   "lead": true
+  },
+  {
+   "start": 35.76,
+   "end": 36.08,
+   "text": "Time",
+   "lead": true
+  },
+  {
+   "start": 36.08,
+   "end": 37.88,
+   "text": "เริ่มสูงขึ้นผิดปกติไหม",
+   "lead": true
+  },
+  {
+   "start": 37.88,
+   "end": 38.72,
+   "text": "เราสามารถใช้",
+   "lead": false
+  },
+  {
+   "start": 38.72,
+   "end": 39.44,
+   "text": "Prometheus",
+   "lead": true
+  },
+  {
+   "start": 39.44,
+   "end": 40.05,
+   "text": "เก็บ",
+   "lead": true
+  },
+  {
+   "start": 40.05,
+   "end": 40.4,
+   "text": "Metrics",
+   "lead": true
+  },
+  {
+   "start": 40.4,
+   "end": 40.89,
+   "text": "เช่น",
+   "lead": false
+  },
+  {
+   "start": 40.89,
+   "end": 41.29,
+   "text": "จำนวน",
+   "lead": true
+  },
+  {
+   "start": 41.29,
+   "end": 42.12,
+   "text": "Request",
+   "lead": true
+  },
+  {
+   "start": 42.12,
+   "end": 42.57,
+   "text": "Error",
+   "lead": true
+  },
+  {
+   "start": 42.57,
+   "end": 42.82,
+   "text": "Rate",
+   "lead": true
+  },
+  {
+   "start": 42.82,
+   "end": 43.04,
+   "text": "และ",
+   "lead": true
+  },
+  {
+   "start": 43.04,
+   "end": 43.34,
+   "text": "Response",
+   "lead": true
+  },
+  {
+   "start": 43.34,
+   "end": 44.04,
+   "text": "Time",
+   "lead": true
+  },
+  {
+   "start": 44.04,
+   "end": 46.24,
+   "text": "แล้วถ้าอยากดูข้อมูลพวกนี้เป็นกราฟ",
+   "lead": false
+  },
+  {
+   "start": 46.24,
+   "end": 47.18,
+   "text": "เข้าใจง่าย ๆ",
+   "lead": true
+  },
+  {
+   "start": 47.18,
+   "end": 47.48,
+   "text": "ล่ะ",
+   "lead": true
+  },
+  {
+   "start": 47.48,
+   "end": 47.7,
+   "text": "ใช้",
+   "lead": false
+  },
+  {
+   "start": 47.7,
+   "end": 48.23,
+   "text": "Grafana",
+   "lead": true
+  },
+  {
+   "start": 48.23,
+   "end": 48.59,
+   "text": "สร้าง",
+   "lead": true
+  },
+  {
+   "start": 48.59,
+   "end": 49.35,
+   "text": "Dashboard",
+   "lead": true
+  },
+  {
+   "start": 49.35,
+   "end": 50.76,
+   "text": "เพื่อดูแนวโน้มของระบบ",
+   "lead": true
+  },
+  {
+   "start": 50.76,
+   "end": 51.25,
+   "text": "และตั้ง",
+   "lead": false
+  },
+  {
+   "start": 51.25,
+   "end": 51.61,
+   "text": "Alert",
+   "lead": true
+  },
+  {
+   "start": 51.61,
+   "end": 53.16,
+   "text": "เมื่อค่าผิดปกติได้",
+   "lead": true
+  },
+  {
+   "start": 53.16,
+   "end": 54.36,
+   "text": "จำง่าย ๆ",
+   "lead": false
+  },
+  {
+   "start": 54.36,
+   "end": 55.02,
+   "text": "Logging",
+   "lead": false
+  },
+  {
+   "start": 55.02,
+   "end": 57.92,
+   "text": "ช่วยให้เรารู้ว่าเกิดอะไรขึ้น",
+   "lead": true
+  },
+  {
+   "start": 57.92,
+   "end": 58.76,
+   "text": "Prometheus",
+   "lead": false
+  },
+  {
+   "start": 58.76,
+   "end": 59.6,
+   "text": "ช่วยเก็บ",
+   "lead": true
+  },
+  {
+   "start": 59.6,
+   "end": 60.12,
+   "text": "Metrics",
+   "lead": true
+  },
+  {
+   "start": 60.12,
+   "end": 60.8,
+   "text": "ของระบบ",
+   "lead": true
+  },
+  {
+   "start": 60.8,
+   "end": 61.08,
+   "text": "ส่วน",
+   "lead": false
+  },
+  {
+   "start": 61.08,
+   "end": 61.59,
+   "text": "Grafana",
+   "lead": true
+  },
+  {
+   "start": 61.59,
+   "end": 64.52,
+   "text": "ช่วยให้เราเห็นข้อมูลเหล่านั้นเป็นภาพ",
+   "lead": true
+  },
+  {
+   "start": 64.52,
+   "end": 65.93,
+   "text": "เพราะการทำให้ระบบ",
+   "lead": false
+  },
+  {
+   "start": 65.93,
+   "end": 66.19,
+   "text": "Run",
+   "lead": true
+  },
+  {
+   "start": 66.19,
+   "end": 67.96,
+   "text": "ได้เป็นแค่จุดเริ่มต้น",
+   "lead": true
+  },
+  {
+   "start": 67.96,
+   "end": 71.24,
+   "text": "เราต้องรู้ด้วยว่าเมื่อไหร่ที่มันกำลังมีปัญหา",
+   "lead": false
+  }
+ ],
+ "lines": [
+  {
+   "words": [
+    {
+     "start": 0,
+     "end": 0.33,
+     "text": "ถ้า",
+     "lead": false
+    },
+    {
+     "start": 0.33,
+     "end": 0.68,
+     "text": "API",
+     "lead": true
+    },
+    {
+     "start": 0.68,
+     "end": 1.56,
+     "text": "พังตอนตี",
+     "lead": true
+    },
+    {
+     "start": 1.56,
+     "end": 2,
+     "text": "3",
+     "lead": true
+    }
+   ],
+   "start": 0,
+   "end": 2
+  },
+  {
+   "words": [
+    {
+     "start": 2,
+     "end": 3.56,
+     "text": "คุณจะรู้ได้ยังไง",
+     "lead": true
+    }
+   ],
+   "start": 2,
+   "end": 3.56
+  },
+  {
+   "words": [
+    {
+     "start": 3.56,
+     "end": 5.31,
+     "text": "แล้วถ้าระบบไม่ได้พัง",
+     "lead": false
+    }
+   ],
+   "start": 3.56,
+   "end": 5.31
+  },
+  {
+   "words": [
+    {
+     "start": 5.31,
+     "end": 6.97,
+     "text": "แต่เริ่มช้าลงเรื่อย ๆ",
+     "lead": true
+    },
+    {
+     "start": 6.97,
+     "end": 7.28,
+     "text": "ล่ะ",
+     "lead": true
+    }
+   ],
+   "start": 5.31,
+   "end": 7.28
+  },
+  {
+   "words": [
+    {
+     "start": 7.28,
+     "end": 9.92,
+     "text": "คุณจะรู้ได้ยังไงว่าปัญหาอยู่ตรงไหน",
+     "lead": false
+    }
+   ],
+   "start": 7.28,
+   "end": 9.92
+  },
+  {
+   "words": [
+    {
+     "start": 9.92,
+     "end": 11.25,
+     "text": "นี่คือเหตุผลที่ระบบ",
+     "lead": false
+    }
+   ],
+   "start": 9.92,
+   "end": 11.25
+  },
+  {
+   "words": [
+    {
+     "start": 11.25,
+     "end": 12.08,
+     "text": "Production",
+     "lead": true
+    },
+    {
+     "start": 12.08,
+     "end": 12.62,
+     "text": "ต้องมี",
+     "lead": true
+    },
+    {
+     "start": 12.62,
+     "end": 13.25,
+     "text": "Logging",
+     "lead": true
+    }
+   ],
+   "start": 11.25,
+   "end": 13.25
+  },
+  {
+   "words": [
+    {
+     "start": 13.25,
+     "end": 13.75,
+     "text": "และ",
+     "lead": true
+    },
+    {
+     "start": 13.75,
+     "end": 14.44,
+     "text": "Monitoring",
+     "lead": true
+    }
+   ],
+   "start": 13.25,
+   "end": 14.44
+  },
+  {
+   "words": [
+    {
+     "start": 14.44,
+     "end": 15.08,
+     "text": "เริ่มจาก",
+     "lead": false
+    },
+    {
+     "start": 15.08,
+     "end": 15.72,
+     "text": "Logging",
+     "lead": true
+    },
+    {
+     "start": 15.72,
+     "end": 16.04,
+     "text": "ก่อน",
+     "lead": true
+    }
+   ],
+   "start": 14.44,
+   "end": 16.04
+  },
+  {
+   "words": [
+    {
+     "start": 16.04,
+     "end": 16.26,
+     "text": "ใน",
+     "lead": false
+    },
+    {
+     "start": 16.26,
+     "end": 17.28,
+     "text": "NestJS",
+     "lead": true
+    },
+    {
+     "start": 17.28,
+     "end": 18.21,
+     "text": "เราสามารถใช้",
+     "lead": true
+    }
+   ],
+   "start": 16.04,
+   "end": 18.21
+  },
+  {
+   "words": [
+    {
+     "start": 18.21,
+     "end": 18.6,
+     "text": "Logger",
+     "lead": true
+    },
+    {
+     "start": 18.6,
+     "end": 18.98,
+     "text": "บันทึก",
+     "lead": true
+    },
+    {
+     "start": 18.98,
+     "end": 19.48,
+     "text": "Error",
+     "lead": true
+    }
+   ],
+   "start": 18.21,
+   "end": 19.48
+  },
+  {
+   "words": [
+    {
+     "start": 19.48,
+     "end": 20.39,
+     "text": "และเหตุการณ์ต่าง ๆ",
+     "lead": true
+    }
+   ],
+   "start": 19.48,
+   "end": 20.39
+  },
+  {
+   "words": [
+    {
+     "start": 20.39,
+     "end": 22.12,
+     "text": "ที่เกิดขึ้นในระบบได้",
+     "lead": true
+    }
+   ],
+   "start": 20.39,
+   "end": 22.12
+  },
+  {
+   "words": [
+    {
+     "start": 22.12,
+     "end": 22.66,
+     "text": "เช่น",
+     "lead": false
+    },
+    {
+     "start": 22.66,
+     "end": 22.93,
+     "text": "API",
+     "lead": true
+    },
+    {
+     "start": 22.93,
+     "end": 23.47,
+     "text": "เกิด",
+     "lead": true
+    },
+    {
+     "start": 23.47,
+     "end": 23.92,
+     "text": "Error",
+     "lead": true
+    },
+    {
+     "start": 23.92,
+     "end": 24.52,
+     "text": "ตอนไหน",
+     "lead": true
+    }
+   ],
+   "start": 22.12,
+   "end": 24.52
+  },
+  {
+   "words": [
+    {
+     "start": 24.52,
+     "end": 24.88,
+     "text": "หรือ",
+     "lead": true
+    },
+    {
+     "start": 24.88,
+     "end": 25.11,
+     "text": "Request",
+     "lead": true
+    }
+   ],
+   "start": 24.52,
+   "end": 25.11
+  },
+  {
+   "words": [
+    {
+     "start": 25.11,
+     "end": 26.88,
+     "text": "ไหนทำงานผิดพลาด",
+     "lead": true
+    }
+   ],
+   "start": 25.11,
+   "end": 26.88
+  },
+  {
+   "words": [
+    {
+     "start": 26.88,
+     "end": 27.13,
+     "text": "แต่",
+     "lead": false
+    },
+    {
+     "start": 27.13,
+     "end": 27.55,
+     "text": "Logs",
+     "lead": true
+    }
+   ],
+   "start": 26.88,
+   "end": 27.55
+  },
+  {
+   "words": [
+    {
+     "start": 27.55,
+     "end": 29.36,
+     "text": "อย่างเดียวอาจยังไม่พอ",
+     "lead": true
+    }
+   ],
+   "start": 27.55,
+   "end": 29.36
+  },
+  {
+   "words": [
+    {
+     "start": 29.36,
+     "end": 31.44,
+     "text": "ถ้าเราอยากเห็นภาพรวมของระบบ",
+     "lead": true
+    }
+   ],
+   "start": 29.36,
+   "end": 31.44
+  },
+  {
+   "words": [
+    {
+     "start": 31.44,
+     "end": 32.63,
+     "text": "แล้วถ้าอยากรู้ว่า",
+     "lead": false
+    },
+    {
+     "start": 32.63,
+     "end": 32.84,
+     "text": "API",
+     "lead": true
+    },
+    {
+     "start": 32.84,
+     "end": 32.98,
+     "text": "มี",
+     "lead": true
+    }
+   ],
+   "start": 31.44,
+   "end": 32.98
+  },
+  {
+   "words": [
+    {
+     "start": 32.98,
+     "end": 33.6,
+     "text": "Request",
+     "lead": true
+    },
+    {
+     "start": 33.6,
+     "end": 34.84,
+     "text": "เข้ามาเท่าไหร่",
+     "lead": true
+    }
+   ],
+   "start": 32.98,
+   "end": 34.84
+  },
+  {
+   "words": [
+    {
+     "start": 34.84,
+     "end": 35.12,
+     "text": "หรือ",
+     "lead": false
+    },
+    {
+     "start": 35.12,
+     "end": 35.76,
+     "text": "Response",
+     "lead": true
+    },
+    {
+     "start": 35.76,
+     "end": 36.08,
+     "text": "Time",
+     "lead": true
+    }
+   ],
+   "start": 34.84,
+   "end": 36.08
+  },
+  {
+   "words": [
+    {
+     "start": 36.08,
+     "end": 37.88,
+     "text": "เริ่มสูงขึ้นผิดปกติไหม",
+     "lead": true
+    }
+   ],
+   "start": 36.08,
+   "end": 37.88
+  },
+  {
+   "words": [
+    {
+     "start": 37.88,
+     "end": 38.72,
+     "text": "เราสามารถใช้",
+     "lead": false
+    },
+    {
+     "start": 38.72,
+     "end": 39.44,
+     "text": "Prometheus",
+     "lead": true
+    }
+   ],
+   "start": 37.88,
+   "end": 39.44
+  },
+  {
+   "words": [
+    {
+     "start": 39.44,
+     "end": 40.05,
+     "text": "เก็บ",
+     "lead": true
+    },
+    {
+     "start": 40.05,
+     "end": 40.4,
+     "text": "Metrics",
+     "lead": true
+    }
+   ],
+   "start": 39.44,
+   "end": 40.4
+  },
+  {
+   "words": [
+    {
+     "start": 40.4,
+     "end": 40.89,
+     "text": "เช่น",
+     "lead": false
+    },
+    {
+     "start": 40.89,
+     "end": 41.29,
+     "text": "จำนวน",
+     "lead": true
+    },
+    {
+     "start": 41.29,
+     "end": 42.12,
+     "text": "Request",
+     "lead": true
+    },
+    {
+     "start": 42.12,
+     "end": 42.57,
+     "text": "Error",
+     "lead": true
+    }
+   ],
+   "start": 40.4,
+   "end": 42.57
+  },
+  {
+   "words": [
+    {
+     "start": 42.57,
+     "end": 42.82,
+     "text": "Rate",
+     "lead": true
+    },
+    {
+     "start": 42.82,
+     "end": 43.04,
+     "text": "และ",
+     "lead": true
+    },
+    {
+     "start": 43.04,
+     "end": 43.34,
+     "text": "Response",
+     "lead": true
+    },
+    {
+     "start": 43.34,
+     "end": 44.04,
+     "text": "Time",
+     "lead": true
+    }
+   ],
+   "start": 42.57,
+   "end": 44.04
+  },
+  {
+   "words": [
+    {
+     "start": 44.04,
+     "end": 46.24,
+     "text": "แล้วถ้าอยากดูข้อมูลพวกนี้เป็นกราฟ",
+     "lead": false
+    }
+   ],
+   "start": 44.04,
+   "end": 46.24
+  },
+  {
+   "words": [
+    {
+     "start": 46.24,
+     "end": 47.18,
+     "text": "เข้าใจง่าย ๆ",
+     "lead": true
+    },
+    {
+     "start": 47.18,
+     "end": 47.48,
+     "text": "ล่ะ",
+     "lead": true
+    }
+   ],
+   "start": 46.24,
+   "end": 47.48
+  },
+  {
+   "words": [
+    {
+     "start": 47.48,
+     "end": 47.7,
+     "text": "ใช้",
+     "lead": false
+    },
+    {
+     "start": 47.7,
+     "end": 48.23,
+     "text": "Grafana",
+     "lead": true
+    },
+    {
+     "start": 48.23,
+     "end": 48.59,
+     "text": "สร้าง",
+     "lead": true
+    },
+    {
+     "start": 48.59,
+     "end": 49.35,
+     "text": "Dashboard",
+     "lead": true
+    }
+   ],
+   "start": 47.48,
+   "end": 49.35
+  },
+  {
+   "words": [
+    {
+     "start": 49.35,
+     "end": 50.76,
+     "text": "เพื่อดูแนวโน้มของระบบ",
+     "lead": true
+    }
+   ],
+   "start": 49.35,
+   "end": 50.76
+  },
+  {
+   "words": [
+    {
+     "start": 50.76,
+     "end": 51.25,
+     "text": "และตั้ง",
+     "lead": false
+    },
+    {
+     "start": 51.25,
+     "end": 51.61,
+     "text": "Alert",
+     "lead": true
+    }
+   ],
+   "start": 50.76,
+   "end": 51.61
+  },
+  {
+   "words": [
+    {
+     "start": 51.61,
+     "end": 53.16,
+     "text": "เมื่อค่าผิดปกติได้",
+     "lead": true
+    }
+   ],
+   "start": 51.61,
+   "end": 53.16
+  },
+  {
+   "words": [
+    {
+     "start": 53.16,
+     "end": 54.36,
+     "text": "จำง่าย ๆ",
+     "lead": false
+    }
+   ],
+   "start": 53.16,
+   "end": 54.36
+  },
+  {
+   "words": [
+    {
+     "start": 54.36,
+     "end": 55.02,
+     "text": "Logging",
+     "lead": false
+    }
+   ],
+   "start": 54.36,
+   "end": 55.02
+  },
+  {
+   "words": [
+    {
+     "start": 55.02,
+     "end": 57.92,
+     "text": "ช่วยให้เรารู้ว่าเกิดอะไรขึ้น",
+     "lead": true
+    }
+   ],
+   "start": 55.02,
+   "end": 57.92
+  },
+  {
+   "words": [
+    {
+     "start": 57.92,
+     "end": 58.76,
+     "text": "Prometheus",
+     "lead": false
+    },
+    {
+     "start": 58.76,
+     "end": 59.6,
+     "text": "ช่วยเก็บ",
+     "lead": true
+    },
+    {
+     "start": 59.6,
+     "end": 60.12,
+     "text": "Metrics",
+     "lead": true
+    }
+   ],
+   "start": 57.92,
+   "end": 60.12
+  },
+  {
+   "words": [
+    {
+     "start": 60.12,
+     "end": 60.8,
+     "text": "ของระบบ",
+     "lead": true
+    }
+   ],
+   "start": 60.12,
+   "end": 60.8
+  },
+  {
+   "words": [
+    {
+     "start": 60.8,
+     "end": 61.08,
+     "text": "ส่วน",
+     "lead": false
+    },
+    {
+     "start": 61.08,
+     "end": 61.59,
+     "text": "Grafana",
+     "lead": true
+    }
+   ],
+   "start": 60.8,
+   "end": 61.59
+  },
+  {
+   "words": [
+    {
+     "start": 61.59,
+     "end": 64.52,
+     "text": "ช่วยให้เราเห็นข้อมูลเหล่านั้นเป็นภาพ",
+     "lead": true
+    }
+   ],
+   "start": 61.59,
+   "end": 64.52
+  },
+  {
+   "words": [
+    {
+     "start": 64.52,
+     "end": 65.93,
+     "text": "เพราะการทำให้ระบบ",
+     "lead": false
+    },
+    {
+     "start": 65.93,
+     "end": 66.19,
+     "text": "Run",
+     "lead": true
+    }
+   ],
+   "start": 64.52,
+   "end": 66.19
+  },
+  {
+   "words": [
+    {
+     "start": 66.19,
+     "end": 67.96,
+     "text": "ได้เป็นแค่จุดเริ่มต้น",
+     "lead": true
+    }
+   ],
+   "start": 66.19,
+   "end": 67.96
+  },
+  {
+   "words": [
+    {
+     "start": 67.96,
+     "end": 71.24,
+     "text": "เราต้องรู้ด้วยว่าเมื่อไหร่ที่มันกำลังมีปัญหา",
+     "lead": false
+    }
+   ],
+   "start": 67.96,
+   "end": 72.74
+  }
+ ],
+ "chunks": [
+  {
+   "start": 0,
+   "end": 0.33,
+   "text": "ถ้า"
+  },
+  {
+   "start": 0.33,
+   "end": 0.68,
+   "text": "API"
+  },
+  {
+   "start": 0.68,
+   "end": 1.34,
+   "text": "พังตอน"
+  },
+  {
+   "start": 1.34,
+   "end": 1.56,
+   "text": "ตี"
+  },
+  {
+   "start": 1.56,
+   "end": 2,
+   "text": "3"
+  },
+  {
+   "start": 2,
+   "end": 2.49,
+   "text": "คุณจะ"
+  },
+  {
+   "start": 2.49,
+   "end": 3.07,
+   "text": "รู้ได้"
+  },
+  {
+   "start": 3.07,
+   "end": 3.56,
+   "text": "ยังไง"
+  },
+  {
+   "start": 3.56,
+   "end": 4.17,
+   "text": "แล้วถ้า"
+  },
+  {
+   "start": 4.17,
+   "end": 4.79,
+   "text": "ระบบไม่"
+  },
+  {
+   "start": 4.79,
+   "end": 5.31,
+   "text": "ได้พัง"
+  },
+  {
+   "start": 5.31,
+   "end": 5.97,
+   "text": "แต่เริ่ม"
+  },
+  {
+   "start": 5.97,
+   "end": 6.39,
+   "text": "ช้าลง"
+  },
+  {
+   "start": 6.39,
+   "end": 6.97,
+   "text": "เรื่อย ๆ"
+  },
+  {
+   "start": 6.97,
+   "end": 7.28,
+   "text": "ล่ะ"
+  },
+  {
+   "start": 7.28,
+   "end": 7.67,
+   "text": "คุณจะ"
+  },
+  {
+   "start": 7.67,
+   "end": 8.13,
+   "text": "รู้ได้"
+  },
+  {
+   "start": 8.13,
+   "end": 8.52,
+   "text": "ยังไง"
+  },
+  {
+   "start": 8.52,
+   "end": 9.14,
+   "text": "ว่าปัญหา"
+  },
+  {
+   "start": 9.14,
+   "end": 9.92,
+   "text": "อยู่ตรงไหน"
+  },
+  {
+   "start": 9.92,
+   "end": 10.34,
+   "text": "นี่คือ"
+  },
+  {
+   "start": 10.34,
+   "end": 10.97,
+   "text": "เหตุผลที่"
+  },
+  {
+   "start": 10.97,
+   "end": 11.25,
+   "text": "ระบบ"
+  },
+  {
+   "start": 11.25,
+   "end": 12.08,
+   "text": "Production"
+  },
+  {
+   "start": 12.08,
+   "end": 12.62,
+   "text": "ต้องมี"
+  },
+  {
+   "start": 12.62,
+   "end": 13.25,
+   "text": "Logging"
+  },
+  {
+   "start": 13.25,
+   "end": 13.75,
+   "text": "และ"
+  },
+  {
+   "start": 13.75,
+   "end": 14.44,
+   "text": "Monitoring"
+  },
+  {
+   "start": 14.44,
+   "end": 15.08,
+   "text": "เริ่มจาก"
+  },
+  {
+   "start": 15.08,
+   "end": 15.72,
+   "text": "Logging"
+  },
+  {
+   "start": 15.72,
+   "end": 16.04,
+   "text": "ก่อน"
+  },
+  {
+   "start": 16.04,
+   "end": 16.26,
+   "text": "ใน"
+  },
+  {
+   "start": 16.26,
+   "end": 17.28,
+   "text": "NestJS"
+  },
+  {
+   "start": 17.28,
+   "end": 17.98,
+   "text": "เราสามารถ"
+  },
+  {
+   "start": 17.98,
+   "end": 18.21,
+   "text": "ใช้"
+  },
+  {
+   "start": 18.21,
+   "end": 18.6,
+   "text": "Logger"
+  },
+  {
+   "start": 18.6,
+   "end": 18.98,
+   "text": "บันทึก"
+  },
+  {
+   "start": 18.98,
+   "end": 19.48,
+   "text": "Error"
+  },
+  {
+   "start": 19.48,
+   "end": 20.12,
+   "text": "และเหตุการณ์"
+  },
+  {
+   "start": 20.12,
+   "end": 20.39,
+   "text": "ต่าง ๆ"
+  },
+  {
+   "start": 20.39,
+   "end": 21.34,
+   "text": "ที่เกิดขึ้น"
+  },
+  {
+   "start": 21.34,
+   "end": 21.86,
+   "text": "ในระบบ"
+  },
+  {
+   "start": 21.86,
+   "end": 22.12,
+   "text": "ได้"
+  },
+  {
+   "start": 22.12,
+   "end": 22.66,
+   "text": "เช่น"
+  },
+  {
+   "start": 22.66,
+   "end": 22.93,
+   "text": "API"
+  },
+  {
+   "start": 22.93,
+   "end": 23.47,
+   "text": "เกิด"
+  },
+  {
+   "start": 23.47,
+   "end": 23.92,
+   "text": "Error"
+  },
+  {
+   "start": 23.92,
+   "end": 24.52,
+   "text": "ตอนไหน"
+  },
+  {
+   "start": 24.52,
+   "end": 24.88,
+   "text": "หรือ"
+  },
+  {
+   "start": 24.88,
+   "end": 25.11,
+   "text": "Request"
+  },
+  {
+   "start": 25.11,
+   "end": 26.05,
+   "text": "ไหนทำงาน"
+  },
+  {
+   "start": 26.05,
+   "end": 26.88,
+   "text": "ผิดพลาด"
+  },
+  {
+   "start": 26.88,
+   "end": 27.13,
+   "text": "แต่"
+  },
+  {
+   "start": 27.13,
+   "end": 27.55,
+   "text": "Logs"
+  },
+  {
+   "start": 27.55,
+   "end": 28.41,
+   "text": "อย่างเดียว"
+  },
+  {
+   "start": 28.41,
+   "end": 28.93,
+   "text": "อาจยัง"
+  },
+  {
+   "start": 28.93,
+   "end": 29.36,
+   "text": "ไม่พอ"
+  },
+  {
+   "start": 29.36,
+   "end": 29.82,
+   "text": "ถ้าเรา"
+  },
+  {
+   "start": 29.82,
+   "end": 30.44,
+   "text": "อยากเห็น"
+  },
+  {
+   "start": 30.44,
+   "end": 30.9,
+   "text": "ภาพรวม"
+  },
+  {
+   "start": 30.9,
+   "end": 31.44,
+   "text": "ของระบบ"
+  },
+  {
+   "start": 31.44,
+   "end": 31.93,
+   "text": "แล้วถ้า"
+  },
+  {
+   "start": 31.93,
+   "end": 32.42,
+   "text": "อยากรู้"
+  },
+  {
+   "start": 32.42,
+   "end": 32.63,
+   "text": "ว่า"
+  },
+  {
+   "start": 32.63,
+   "end": 32.84,
+   "text": "API"
+  },
+  {
+   "start": 32.84,
+   "end": 32.98,
+   "text": "มี"
+  },
+  {
+   "start": 32.98,
+   "end": 33.6,
+   "text": "Request"
+  },
+  {
+   "start": 33.6,
+   "end": 34.13,
+   "text": "เข้ามา"
+  },
+  {
+   "start": 34.13,
+   "end": 34.84,
+   "text": "เท่าไหร่"
+  },
+  {
+   "start": 34.84,
+   "end": 35.12,
+   "text": "หรือ"
+  },
+  {
+   "start": 35.12,
+   "end": 35.76,
+   "text": "Response"
+  },
+  {
+   "start": 35.76,
+   "end": 36.08,
+   "text": "Time"
+  },
+  {
+   "start": 36.08,
+   "end": 36.73,
+   "text": "เริ่มสูง"
+  },
+  {
+   "start": 36.73,
+   "end": 37.63,
+   "text": "ขึ้นผิดปกติ"
+  },
+  {
+   "start": 37.63,
+   "end": 37.88,
+   "text": "ไหม"
+  },
+  {
+   "start": 37.88,
+   "end": 38.51,
+   "text": "เราสามารถ"
+  },
+  {
+   "start": 38.51,
+   "end": 38.72,
+   "text": "ใช้"
+  },
+  {
+   "start": 38.72,
+   "end": 39.44,
+   "text": "Prometheus"
+  },
+  {
+   "start": 39.44,
+   "end": 40.05,
+   "text": "เก็บ"
+  },
+  {
+   "start": 40.05,
+   "end": 40.4,
+   "text": "Metrics"
+  },
+  {
+   "start": 40.4,
+   "end": 40.89,
+   "text": "เช่น"
+  },
+  {
+   "start": 40.89,
+   "end": 41.29,
+   "text": "จำนวน"
+  },
+  {
+   "start": 41.29,
+   "end": 42.12,
+   "text": "Request"
+  },
+  {
+   "start": 42.12,
+   "end": 42.57,
+   "text": "Error"
+  },
+  {
+   "start": 42.57,
+   "end": 42.82,
+   "text": "Rate"
+  },
+  {
+   "start": 42.82,
+   "end": 43.04,
+   "text": "และ"
+  },
+  {
+   "start": 43.04,
+   "end": 43.34,
+   "text": "Response"
+  },
+  {
+   "start": 43.34,
+   "end": 44.04,
+   "text": "Time"
+  },
+  {
+   "start": 44.04,
+   "end": 44.51,
+   "text": "แล้วถ้า"
+  },
+  {
+   "start": 44.51,
+   "end": 44.91,
+   "text": "อยากดู"
+  },
+  {
+   "start": 44.91,
+   "end": 45.71,
+   "text": "ข้อมูลพวกนี้"
+  },
+  {
+   "start": 45.71,
+   "end": 46.24,
+   "text": "เป็นกราฟ"
+  },
+  {
+   "start": 46.24,
+   "end": 47.18,
+   "text": "เข้าใจง่าย ๆ"
+  },
+  {
+   "start": 47.18,
+   "end": 47.48,
+   "text": "ล่ะ"
+  },
+  {
+   "start": 47.48,
+   "end": 47.7,
+   "text": "ใช้"
+  },
+  {
+   "start": 47.7,
+   "end": 48.23,
+   "text": "Grafana"
+  },
+  {
+   "start": 48.23,
+   "end": 48.59,
+   "text": "สร้าง"
+  },
+  {
+   "start": 48.59,
+   "end": 49.35,
+   "text": "Dashboard"
+  },
+  {
+   "start": 49.35,
+   "end": 49.82,
+   "text": "เพื่อดู"
+  },
+  {
+   "start": 49.82,
+   "end": 50.29,
+   "text": "แนวโน้ม"
+  },
+  {
+   "start": 50.29,
+   "end": 50.76,
+   "text": "ของระบบ"
+  },
+  {
+   "start": 50.76,
+   "end": 51.25,
+   "text": "และตั้ง"
+  },
+  {
+   "start": 51.25,
+   "end": 51.61,
+   "text": "Alert"
+  },
+  {
+   "start": 51.61,
+   "end": 52.3,
+   "text": "เมื่อค่า"
+  },
+  {
+   "start": 52.3,
+   "end": 53.16,
+   "text": "ผิดปกติได้"
+  },
+  {
+   "start": 53.16,
+   "end": 54.36,
+   "text": "จำง่าย ๆ"
+  },
+  {
+   "start": 54.36,
+   "end": 55.02,
+   "text": "Logging"
+  },
+  {
+   "start": 55.02,
+   "end": 55.74,
+   "text": "ช่วยให้"
+  },
+  {
+   "start": 55.74,
+   "end": 56.37,
+   "text": "เรารู้"
+  },
+  {
+   "start": 56.37,
+   "end": 57.09,
+   "text": "ว่าเกิด"
+  },
+  {
+   "start": 57.09,
+   "end": 57.92,
+   "text": "อะไรขึ้น"
+  },
+  {
+   "start": 57.92,
+   "end": 58.76,
+   "text": "Prometheus"
+  },
+  {
+   "start": 58.76,
+   "end": 59.6,
+   "text": "ช่วยเก็บ"
+  },
+  {
+   "start": 59.6,
+   "end": 60.12,
+   "text": "Metrics"
+  },
+  {
+   "start": 60.12,
+   "end": 60.8,
+   "text": "ของระบบ"
+  },
+  {
+   "start": 60.8,
+   "end": 61.08,
+   "text": "ส่วน"
+  },
+  {
+   "start": 61.08,
+   "end": 61.59,
+   "text": "Grafana"
+  },
+  {
+   "start": 61.59,
+   "end": 62.16,
+   "text": "ช่วยให้"
+  },
+  {
+   "start": 62.16,
+   "end": 62.73,
+   "text": "เราเห็น"
+  },
+  {
+   "start": 62.73,
+   "end": 63.22,
+   "text": "ข้อมูล"
+  },
+  {
+   "start": 63.22,
+   "end": 63.95,
+   "text": "เหล่านั้น"
+  },
+  {
+   "start": 63.95,
+   "end": 64.52,
+   "text": "เป็นภาพ"
+  },
+  {
+   "start": 64.52,
+   "end": 65.18,
+   "text": "เพราะการ"
+  },
+  {
+   "start": 65.18,
+   "end": 65.93,
+   "text": "ทำให้ระบบ"
+  },
+  {
+   "start": 65.93,
+   "end": 66.19,
+   "text": "Run"
+  },
+  {
+   "start": 66.19,
+   "end": 66.78,
+   "text": "ได้เป็น"
+  },
+  {
+   "start": 66.78,
+   "end": 67.03,
+   "text": "แค่"
+  },
+  {
+   "start": 67.03,
+   "end": 67.96,
+   "text": "จุดเริ่มต้น"
+  },
+  {
+   "start": 67.96,
+   "end": 68.48,
+   "text": "เราต้อง"
+  },
+  {
+   "start": 68.48,
+   "end": 69,
+   "text": "รู้ด้วย"
+  },
+  {
+   "start": 69,
+   "end": 69.9,
+   "text": "ว่าเมื่อไหร่"
+  },
+  {
+   "start": 69.9,
+   "end": 70.35,
+   "text": "ที่มัน"
+  },
+  {
+   "start": 70.35,
+   "end": 70.87,
+   "text": "กำลังมี"
+  },
+  {
+   "start": 70.87,
+   "end": 72.74,
+   "text": "ปัญหา"
+  }
+ ]
+}

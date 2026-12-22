@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1080, height=1920">
+    <title>Upload a File to S3</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="shared/runtime/theme.css">
+    <style>
+      @font-face { font-family: "Prompt"; font-weight: 400; src: url("shared/fonts/prompt-thai-400-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 600; src: url("shared/fonts/prompt-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Prompt"; font-weight: 700; src: url("shared/fonts/prompt-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-thai-600-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-thai-700-normal.woff2") format("woff2"); unicode-range: U+0E00-0E7F; }
+      @font-face { font-family: "Mali"; font-weight: 600; src: url("shared/fonts/mali-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      @font-face { font-family: "Mali"; font-weight: 700; src: url("shared/fonts/mali-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+2000-206F; }
+      :root { --hand: "Mali", sans-serif; --sans: "Prompt", sans-serif; --mono: "JB Mono", monospace; --ink: #1d2433; --yellow: #ffd84d; --navy: #16213a;
+        --rp: #2563eb; --rp-l: #e0ecff; --gw: #16a34a; --gw-l: #dcf5e4; --lb: #ea580c; --lb-l: #ffead6; }
+      #root, html, body { background: #e7edf3; }
+      #bg { background: linear-gradient(180deg, #d7e2ee 0%, #e9eef3 52%, #e6ddd0 52.2%, #efe8dc 100%); }
+      #bg .win { position: absolute; top: 120px; width: 300px; height: 760px; border-radius: 18px; background: linear-gradient(180deg, #f6fbff, #dce8f4); filter: blur(10px); opacity: 0.9; }
+      #bg .plant { position: absolute; border-radius: 50%; background: #8fb39a; filter: blur(22px); opacity: 0.75; }
+      .tint { z-index: 1; }
+      #char { position: absolute; inset: 0; width: 1080px; height: 1920px; z-index: 3; }
+      #watermark { color: #2a3448; }
+      .scene { z-index: 4; color: var(--ink); }
+
+      /* text blocks */
+      /* hand-drawn look: blob bubbles, brush ribbons, rounded handwriting font, everything a little tilted */
+      .bubble { position: absolute; left: 90px; right: 90px; top: 320px; padding: 44px 54px 48px; border-radius: 70px 48px 64px 40px / 52px 70px 44px 66px; background: #fff;
+        box-shadow: 0 18px 40px rgba(22, 33, 58, 0.16); font-family: var(--hand); font-weight: 700; font-size: 64px; line-height: 1.4; text-wrap: pretty; transform: rotate(-3deg); }
+      .bubble::after { content: ""; position: absolute; left: 190px; bottom: -34px; border: 22px solid transparent; border-top: 22px solid #fff; border-left: 22px solid #fff; }
+      .bubble .bl { display: block; }
+      .hl { display: inline-block; padding: 0 14px; border-radius: 14px; background: var(--yellow); white-space: nowrap; }
+      .ribbon { position: absolute; left: 70px; top: 330px; padding: 22px 70px 28px 60px; color: #fff; font-family: var(--hand); font-weight: 700; font-size: 80px; line-height: 1.15; white-space: nowrap;
+        transform: rotate(-3deg); filter: drop-shadow(0 10px 14px rgba(22, 33, 58, 0.22));
+        clip-path: polygon(2% 12%, 18% 4%, 40% 9%, 62% 2%, 84% 7%, 99% 0%, 96% 22%, 100% 46%, 97% 70%, 100% 94%, 80% 89%, 58% 97%, 36% 90%, 14% 98%, 0% 90%, 3% 66%, 0% 42%, 4% 24%); }
+      .desc { position: absolute; left: 90px; right: 90px; top: 498px; font-family: var(--hand); font-weight: 700; font-size: 46px; line-height: 1.42; transform: rotate(-1.5deg); }
+      .desc .dl { display: block; white-space: nowrap; }
+      .desc small { font-size: 28px; font-weight: 600; color: #475569; }
+      .mk { background: linear-gradient(transparent 58%, rgba(255, 216, 77, 0.85) 58%); }
+      .navytag { position: absolute; left: 0; right: 0; top: 336px; display: flex; justify-content: center; }
+      .navytag span { padding: 14px 56px 20px; border-radius: 60px 44px 64px 40px / 44px 60px 40px 64px; background: var(--navy); color: #fff; font-family: var(--hand); font-weight: 700; font-size: 70px;
+        box-shadow: 0 12px 26px rgba(22, 33, 58, 0.25); transform: rotate(-2deg); }
+      .note { position: absolute; left: 470px; right: 80px; top: 1250px; padding: 30px 40px 34px; border-radius: 80px 56px 90px 60px / 60px 90px 56px 80px; background: #fde98a;
+        font-family: var(--hand); font-weight: 700; font-size: 42px; line-height: 1.6; transform: rotate(-4deg); box-shadow: 0 10px 22px rgba(22, 33, 58, 0.1); }
+      .note::before { content: ""; position: absolute; left: -30px; top: 60px; border: 18px solid transparent; border-right: 26px solid #fde98a; border-left: 0; }
+      .note b { font-weight: 700; }
+      .hand { position: absolute; font-family: var(--hand); font-weight: 700; font-size: 34px; line-height: 1.35; color: #334155; transform: rotate(5deg); text-align: center; }
+
+      /* diagram pieces */
+      .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } /* inline Lucide icons */
+      .wires { position: absolute; inset: 0; width: 1080px; height: 1920px; overflow: visible; pointer-events: none; }
+      .wires path { fill: none; stroke: #64748b; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+      .user { position: absolute; width: 150px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-weight: 600; font-size: 28px; }
+      .user .ic { width: 96px; height: 96px; color: #3b82f6; }
+      .box { position: absolute; border-radius: 28px; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+        font-weight: 700; font-size: 27px; text-align: center; line-height: 1.2; box-shadow: 0 14px 28px rgba(22, 33, 58, 0.22); }
+      .box .ic { width: 72px; height: 72px; }
+      .svc { position: absolute; left: 730px; width: 260px; height: 86px; border-radius: 20px; background: #fff; border: 3px solid #cfe9d8; display: flex; align-items: center; gap: 14px;
+        padding: 0 18px; font-weight: 600; font-size: 27px; white-space: nowrap; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1); }
+      .svc .ic { width: 44px; height: 44px; color: var(--gw); flex: none; }
+      .srv { position: absolute; display: flex; align-items: center; gap: 14px; padding: 0 18px; border-radius: 18px; background: #fff; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1);
+        font-weight: 600; font-size: 28px; white-space: nowrap; }
+      .srv .ic { width: 48px; height: 48px; color: #334155; flex: none; }
+      .bar { position: absolute; left: 18px; right: 18px; bottom: 14px; height: 12px; border-radius: 6px; background: #e2e8f0; overflow: hidden; }
+      .bar i { position: absolute; inset: 0; background: var(--lb); transform-origin: 0 50%; transform: scaleX(0); }
+      .hidebox { position: absolute; left: 760px; top: 700px; width: 230px; height: 360px; border: 4px dashed #64748b; border-radius: 24px; }
+      .cap { position: absolute; text-align: center; font-weight: 600; font-size: 26px; line-height: 1.3; color: #334155; white-space: nowrap; }
+      .chip { position: absolute; top: 1036px; width: 280px; height: 118px; border-radius: 24px; background: #fff; border: 3px solid #cfe9d8; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 8px; text-align: center; font-weight: 600; font-size: 26px; line-height: 1.25; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1); }
+      .chip .ic { width: 42px; height: 42px; color: var(--gw); }
+      .chips3 .chip { font-family: var(--hand); font-weight: 700; font-size: 27px; gap: 4px; }
+      .rack { position: absolute; width: 120px; height: 62px; border-radius: 12px; background: linear-gradient(#2b3b5e, #1c2843); box-shadow: 0 6px 12px rgba(22, 33, 58, 0.25);
+        background-image: linear-gradient(#3d5080 0 0), linear-gradient(#3d5080 0 0), linear-gradient(#2b3b5e, #1c2843); background-size: 64px 6px, 64px 6px, 100% 100%;
+        background-position: 14px 18px, 14px 36px, 0 0; background-repeat: no-repeat; }
+      .rack::after { content: ""; position: absolute; right: 14px; top: 16px; width: 10px; height: 10px; border-radius: 50%; background: #4ade80; box-shadow: 0 18px 0 #4ade80; }
+      .spark { position: absolute; width: 60px; height: 60px; }
+      .spark path { fill: none; stroke: #1d2433; stroke-width: 5; stroke-linecap: round; }
+      .pkt { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 4px 10px rgba(22, 33, 58, 0.3); z-index: 2; }
+      .label { position: absolute; font-family: var(--mono); font-weight: 700; font-size: 24px; color: #475569; white-space: nowrap; }
+
+      /* summary cards */
+      .scard { position: absolute; left: 90px; right: 90px; height: 180px; border-radius: 32px; display: flex; align-items: center; gap: 30px; padding: 0 36px;
+        box-shadow: 0 12px 24px rgba(22, 33, 58, 0.12); }
+      .scard .tile { width: 112px; height: 112px; border-radius: 28px; color: #fff; padding: 22px; flex: none; }
+      .scard h3 { font-weight: 700; font-size: 50px; line-height: 1.15; white-space: nowrap; }
+      .scard p { font-weight: 600; font-size: 32px; color: #334155; white-space: nowrap; }
+
+      /* stack (scene 6, 7) */
+      .bar3 { position: absolute; height: 90px; border-radius: 22px; color: #fff; display: flex; align-items: center; justify-content: center; gap: 18px; font-weight: 700; font-size: 36px;
+        box-shadow: 0 10px 22px rgba(22, 33, 58, 0.2); white-space: nowrap; }
+      .bar3 .ic { width: 50px; height: 50px; }
+      .cloud { position: absolute; height: 84px; border-radius: 999px; background: #fff; border: 4px solid #93c5fd; display: flex; align-items: center; justify-content: center; gap: 14px;
+        font-weight: 700; font-size: 34px; color: var(--rp); }
+      .cloud .ic { width: 48px; height: 48px; }
+      .tileS { position: absolute; border-radius: 22px; background: #fff; border: 3px solid #dbe3ee; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+        font-weight: 600; font-size: 28px; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1); white-space: nowrap; }
+      .tileS .ic { width: 64px; height: 64px; color: #334155; }
+      .browser { position: absolute; left: 90px; right: 90px; top: 460px; height: 700px; border-radius: 30px; background: rgba(255, 255, 255, 0.95); border: 3px solid #cfd8e6;
+        box-shadow: 0 18px 36px rgba(22, 33, 58, 0.16); }
+      .browser .top { display: flex; align-items: center; gap: 12px; padding: 18px 24px; border-bottom: 3px solid #e2e8f0; }
+      .browser .top i { width: 18px; height: 18px; border-radius: 50%; background: #ef4444; } .browser .top i:nth-child(2) { background: #f59e0b; } .browser .top i:nth-child(3) { background: #22c55e; }
+      .browser .url { margin-left: 14px; flex: 1; padding: 6px 22px; border-radius: 999px; background: #f1f5f9; font-family: var(--mono); font-size: 26px; color: #475569; }
+
+      /* intro props */
+      .qmark { position: absolute; left: 540px; top: 880px; font-family: var(--hand); font-weight: 700; font-size: 170px; color: var(--ink); transform: rotate(10deg); }
+      .laptop { position: absolute; left: 600px; top: 1270px; width: 390px; }
+      .laptop .scr { height: 230px; border-radius: 18px 18px 6px 6px; background: var(--navy); border: 10px solid #3b4252; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+      .laptop .scr i { display: block; height: 12px; border-radius: 6px; background: #7dd3fc; opacity: 0.8; }
+      .laptop .base { height: 26px; margin: 0 -26px; border-radius: 0 0 22px 22px; background: #cbd5e1; }
+
+      /* dark scenes */
+      .dark { background: radial-gradient(circle at 30% 20%, #2b3c63 0%, #142038 55%, #0d1628 100%); }
+      .sumline { position: absolute; left: 110px; font-family: var(--hand); font-weight: 700; color: #fff; transform: rotate(-4deg); }
+      .sumline .n { font-size: 58px; line-height: 1.45; white-space: nowrap; }
+      .sumline .v { font-size: 54px; line-height: 1.45; color: var(--yellow); white-space: nowrap; }
+      .sumline svg { position: absolute; left: 60px; bottom: -14px; width: 420px; height: 24px; overflow: visible; }
+      .sumline svg path { fill: none; stroke: var(--yellow); stroke-width: 6; stroke-linecap: round; }
+      .sticker { position: absolute; font-family: var(--hand); padding: 18px 34px; border-radius: 22px; background: var(--yellow); border: 4px solid var(--ink); font-size: 50px; font-weight: 700; color: var(--ink);
+        transform: rotate(-6deg); box-shadow: 0 10px 0 var(--ink); white-space: nowrap; }
+      .tags { position: absolute; left: 110px; top: 830px; font-family: var(--hand); font-weight: 700; font-size: 48px; line-height: 1.6; color: #e2e8f0; transform: rotate(-6deg); }
+      .heart { position: absolute; width: 100px; height: 100px; color: #ef4444; }
+      .heart svg { fill: #ef4444; }
+    
+      /* s3 clip pieces */
+      .ill { position: absolute; height: auto; filter: drop-shadow(0 10px 18px rgba(22, 33, 58, 0.12)); }
+      :root { --s3: #e07a1f; --iam: #334155; --db: #7c3aed; --db-l: #efe7ff; }
+      .tile-file { position: absolute; width: 96px; height: 96px; border-radius: 20px; background: #fff; border: 4px solid #93c5fd; color: var(--rp); padding: 14px;
+        box-shadow: 0 10px 20px rgba(22, 33, 58, 0.18); z-index: 2; }
+      .webbox { position: absolute; border-radius: 26px; background: #fff; border: 4px solid #cbd5e1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+        font-family: var(--hand); font-weight: 700; font-size: 32px; box-shadow: 0 12px 24px rgba(22, 33, 58, 0.14); }
+      .webbox .ic { width: 80px; height: 80px; color: #334155; }
+      .s3cloud { position: absolute; border-radius: 120px 120px 60px 60px; background: #fff7ed; border: 4px solid #fdba74; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 6px; font-family: var(--hand); font-weight: 700; font-size: 36px; color: #9a3412; box-shadow: 0 12px 24px rgba(22, 33, 58, 0.14); }
+      .s3cloud img { width: 70px; height: 70px; }
+      .bucket { width: 110px; height: 110px; }
+      .bucket path { fill: #f59e0b; stroke: #92400e; stroke-width: 3; }
+      .gate { position: absolute; border-radius: 28px; background: var(--iam); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+        font-family: var(--hand); font-weight: 700; font-size: 30px; text-align: center; line-height: 1.25; box-shadow: 0 14px 28px rgba(22, 33, 58, 0.25); }
+      .gate .ic { width: 80px; height: 80px; }
+      .okbadge { position: absolute; border-radius: 28px; background: #dcfce7; border: 4px solid #22c55e; color: #166534; display: flex; align-items: center; justify-content: center; gap: 14px;
+        font-family: var(--hand); font-weight: 700; font-size: 34px; text-align: center; line-height: 1.2; }
+      .okbadge .ic { width: 64px; height: 64px; color: #16a34a; flex: none; }
+      .reqcard { position: absolute; border-radius: 24px; background: #fff; border: 4px solid #cbd5e1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+        font-family: var(--hand); font-weight: 700; font-size: 28px; }
+      .reqcard .row { display: flex; gap: 12px; } .reqcard .ic { width: 64px; height: 64px; }
+      .bigbucket { position: absolute; left: 360px; top: 780px; width: 360px; height: 330px; }
+      .objdot { position: absolute; width: 70px; height: 70px; border-radius: 50%; border: 8px solid var(--ink); background: #fff; }
+      .tag { position: absolute; font-family: var(--hand); font-weight: 700; font-size: 34px; white-space: nowrap; }
+      .anat { position: absolute; border-radius: 20px; background: #fff; border: 3px solid #cbd5e1; padding: 16px 22px; }
+      .anat h4 { font-family: var(--hand); font-weight: 700; font-size: 30px; margin-bottom: 8px; }
+      .anat .bits { font-family: var(--mono); font-weight: 700; font-size: 30px; line-height: 1.35; color: #334155; }
+      .anat ul { list-style: none; font-family: var(--mono); font-size: 26px; line-height: 1.45; color: #334155; }
+      .dbtable { position: absolute; border-radius: 22px; background: #fff; border: 4px solid #c4b5fd; overflow: hidden; box-shadow: 0 12px 24px rgba(22, 33, 58, 0.14); }
+      .dbtable .hd { display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: var(--db); color: #fff; font-family: var(--hand); font-weight: 700; font-size: 30px; }
+      .dbtable .hd .ic { width: 40px; height: 40px; }
+      .dbtable table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 22px; }
+      .dbtable th, .dbtable td { padding: 10px 12px; text-align: left; border-bottom: 2px solid #ede9fe; white-space: nowrap; }
+      .dbtable th { color: #5b21b6; }
+      .photo { position: absolute; border-radius: 18px; background: linear-gradient(160deg, #bfdbfe, #93c5fd); border: 4px solid #fff; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.2); overflow: hidden; }
+      .photo .ic { position: absolute; inset: 22% 22%; color: #1e3a8a; }
+      .photo span { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-family: var(--mono); font-size: 18px; color: #1e3a8a; }
+      .load { position: absolute; height: 18px; border-radius: 9px; background: #e2e8f0; overflow: hidden; }
+      .load i { position: absolute; inset: 0; background: #ef4444; transform-origin: 0 50%; }
+      .steps { position: absolute; left: 90px; right: 90px; top: 760px; display: flex; align-items: center; justify-content: center; gap: 18px; }
+      .steps .st { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 20px; border-radius: 24px; background: #fff; border: 3px solid #cbd5e1;
+        font-family: var(--hand); font-weight: 700; font-size: 28px; white-space: nowrap; box-shadow: 0 8px 18px rgba(22, 33, 58, 0.1); }
+      .steps .st .ic { width: 56px; height: 56px; }
+      .steps .ar { width: 40px; height: 40px; color: #64748b; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-fps="60" data-start="0" data-duration="55.5" data-width="1080" data-height="1920">
+      <div id="bg" class="clip" data-start="0" data-duration="55.5" data-track-index="0">
+        <div class="win" style="left: 60px"></div><div class="win" style="left: 400px"></div><div class="win" style="left: 740px"></div>
+        <div class="plant" style="left: -80px; top: 1180px; width: 260px; height: 420px"></div>
+        <div class="plant" style="left: 900px; top: 1240px; width: 260px; height: 380px"></div>
+      </div>
+      <div class="clip tint" data-start="6.1" data-duration="8.8" data-track-index="1" style="background: rgba(219, 234, 254, 0.78)"></div>
+      <div class="clip tint" data-start="14.9" data-duration="5.2" data-track-index="1" style="background: rgba(220, 245, 228, 0.8)"></div>
+      <div class="clip tint" data-start="20.1" data-duration="5.3" data-track-index="1" style="background: rgba(255, 237, 214, 0.82)"></div>
+      <div class="clip tint" data-start="25.4" data-duration="7.8" data-track-index="1" style="background: rgba(226, 236, 250, 0.75)"></div>
+      <div class="clip tint" data-start="33.2" data-duration="9.2" data-track-index="1" style="background: rgba(237, 228, 255, 0.78)"></div>
+      <div class="clip tint" data-start="42.4" data-duration="6.8" data-track-index="1" style="background: rgba(226, 236, 250, 0.75)"></div>
+
+      <!-- 1. hook -->
+      <div id="s1" class="clip scene" data-start="0" data-duration="6.1" data-track-index="2">
+        <div class="bubble" data-layout-allow-overlap><span class="bl">เวลาเราอัปโหลดรูปลงเว็บ</span><span class="bl">เคยสงสัยไหมว่า</span><span class="bl"><span class="hl">ไฟล์ของเรา</span>ถูกส่ง</span><span class="bl">ไปไว้ที่ไหน?</span></div>
+        <div class="qmark" style="top: 880px">?</div>
+        <svg class="spark" viewBox="0 0 60 60" style="left: 500px; top: 1090px"><path d="M8,10 L22,20 M4,32 L20,32 M8,52 L22,44"/></svg>
+        <img class="ill ill1" src="shared/illustrations/image-upload.svg" alt="" style="left: 600px; top: 1190px; width: 400px">
+      </div>
+
+      <!-- 2. upload path: user → website → Amazon S3 -->
+      <div id="s2" class="clip scene" data-start="6.1" data-duration="8.8" data-track-index="2">
+        <div class="ribbon" style="background: var(--rp)">อัปโหลดรูปโปรไฟล์</div>
+        <div class="desc" data-layout-allow-overlap><span class="dl">สมมติว่าเราอัปโหลดรูปโปรไฟล์เข้าเว็บไซต์</span><span class="dl">ขั้นแรก เว็บไซต์จะส่งไฟล์ไปยัง <span class="mk">Amazon S3</span></span><span class="dl">ซึ่งเป็นบริการเก็บไฟล์บนคลาวด์</span></div>
+        <svg class="wires" viewBox="0 0 1080 1920">
+          <path class="w1" d="M235,880 L318,880 M304,866 L322,880 L304,894"/>
+          <path class="w2" d="M550,880 L628,880 M614,866 L632,880 L614,894"/>
+        </svg>
+        <div class="user" style="left: 80px; top: 822px"><i class="ic" data-i="user"></i>ผู้ใช้</div>
+        <div class="webbox web" style="left: 330px; top: 795px; width: 220px; height: 170px"><i class="ic" data-i="monitor"></i>เว็บไซต์</div>
+        <div class="s3cloud s3" style="left: 640px; top: 760px; width: 350px; height: 250px"><img src="shared/icons/light/aws.svg" alt=""><svg class="bucket" style="width: 80px; height: 80px" viewBox="0 0 100 100"><path d="M14,22 L86,22 L76,92 L24,92 Z"/><path d="M10,14 L90,14 L88,26 L12,26 Z"/></svg>Amazon S3</div>
+        <div class="note" style="top: 1260px"><b>Amazon S3</b><br>ที่เก็บไฟล์บนคลาวด์</div>
+      </div>
+
+      <!-- 3. permission check -->
+      <div id="s3" class="clip scene" data-start="14.9" data-duration="5.2" data-track-index="2">
+        <div class="ribbon" style="background: var(--gw)">ตรวจสอบสิทธิ์ก่อน</div>
+        <div class="desc" data-layout-allow-overlap><span class="dl">แต่ก่อนจะอัปโหลดได้</span><span class="dl">ระบบต้องตรวจสอบก่อนว่าเรามีสิทธิ์</span><span class="dl"><span class="mk">เขียนไฟล์</span>หรือเปล่า</span></div>
+        <svg class="wires" viewBox="0 0 1080 1920">
+          <path class="w1" d="M300,900 L372,900 M358,886 L376,900 L358,914"/>
+          <path class="w2" d="M640,900 L712,900 M698,886 L716,900 L698,914"/>
+        </svg>
+        <div class="reqcard req" style="left: 90px; top: 815px; width: 210px; height: 170px"><div class="row"><i class="ic" data-i="file-image" style="color: var(--rp)"></i><i class="ic" data-i="key-round" style="color: #ca8a04"></i></div>คำขออัปโหลด</div>
+        <div class="gate" style="left: 380px; top: 790px; width: 260px; height: 220px"><i class="ic lk" data-i="lock"></i>ด่านตรวจสิทธิ์<br><small style="font-size: 24px">(IAM)</small></div>
+        <div class="okbadge ok" style="left: 720px; top: 825px; width: 270px; height: 150px"><i class="ic" data-i="check"></i>มีสิทธิ์<br>เขียนไฟล์</div>
+        <img class="ill ill3" src="shared/illustrations/unlock.svg" alt="" style="left: 800px; top: 1025px; width: 190px">
+        <div class="note" style="top: 1270px; font-size: 38px"><b>IAM</b><br>ระบบที่ดูว่าใคร<br>ทำอะไรได้บ้าง</div>
+      </div>
+
+      <!-- 4. stored as an object inside a bucket -->
+      <div id="s4" class="clip scene" data-start="20.1" data-duration="5.3" data-track-index="2">
+        <div class="ribbon" style="background: var(--lb)">เก็บเป็น Object</div>
+        <div class="desc" data-layout-allow-overlap><span class="dl">ถ้าผ่านการตรวจสอบ</span><span class="dl">ไฟล์ก็จะถูกจัดเก็บเป็น <span class="mk">Object</span></span><span class="dl">ภายในสิ่งที่เรียกว่า <span class="mk">Bucket</span></span></div>
+        <svg class="bigbucket bk" viewBox="0 0 100 100"><path d="M14,22 L86,22 L76,92 L24,92 Z" fill="#fbbf24" stroke="#92400e" stroke-width="2.5"/><path d="M10,14 L90,14 L88,26 L12,26 Z" fill="#f59e0b" stroke="#92400e" stroke-width="2.5"/></svg>
+        <div class="objdot o1" style="left: 430px; top: 960px; width: 46px; height: 46px; border-width: 6px"></div>
+        <div class="objdot o2" style="left: 600px; top: 990px; width: 46px; height: 46px; border-width: 6px"></div>
+        <div class="tile-file drop" style="left: 492px; top: 690px"><i class="ic" data-i="file-image"></i></div>
+        <div class="objdot obj" style="left: 505px; top: 910px"></div>
+        <div class="tag t-obj" style="left: 745px; top: 880px">← Object</div>
+        <div class="tag t-bk" style="left: 460px; top: 1120px; font-size: 44px">Bucket</div>
+      </div>
+
+      <!-- 5. remember: bucket = box, object = file + metadata -->
+      <div id="s5" class="clip scene" data-start="25.4" data-duration="7.8" data-track-index="2">
+        <div class="navytag"><span>จำง่าย ๆ</span></div>
+        <div class="scard k1" style="top: 470px; height: 200px; background: #fff7e6; border: 3px solid #fcd9a0"><svg class="bucket" viewBox="0 0 100 100"><path d="M14,22 L86,22 L76,92 L24,92 Z"/><path d="M10,14 L90,14 L88,26 L12,26 Z"/></svg><div><h3>Bucket</h3><p>เหมือนกล่องเก็บไฟล์</p></div></div>
+        <div class="scard k2" style="top: 700px; height: 420px; align-items: flex-start; padding-top: 30px; background: var(--rp-l); border: 3px solid #bcd3fb; flex-direction: column; gap: 18px">
+          <div style="display: flex; align-items: center; gap: 22px"><div class="objdot" style="position: relative; width: 70px; height: 70px"></div><div><h3>Object</h3><p>ตัวไฟล์ + ข้อมูลประกอบ</p></div></div>
+          <div style="display: flex; gap: 22px">
+            <div class="anat a-data" style="position: relative"><h4>ตัวไฟล์ (Data)</h4><div class="bits">01101010<br>10100101<br>01001000</div></div>
+            <div class="anat a-meta" style="position: relative"><h4>Metadata</h4><ul><li>ID</li><li>Object Name</li><li>Version ID</li><li>Access Control</li></ul></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. website with a database: file in S3, reference in the DB -->
+      <div id="s6" class="clip scene" data-start="33.2" data-duration="9.2" data-track-index="2">
+        <div class="ribbon" style="background: var(--db)">ถ้าเว็บมีฐานข้อมูล</div>
+        <div class="desc" data-layout-allow-overlap style="font-size: 40px"><span class="dl">แล้วถ้าเป็นเว็บไซต์ที่มีฐานข้อมูลล่ะ</span><span class="dl">เก็บ<span class="mk">ไฟล์รูปจริง</span>ไว้ใน S3</span><span class="dl">เก็บ<span class="mk">ข้อมูลผู้ใช้ + ตำแหน่งไฟล์</span>ไว้ใน Database</span></div>
+        <div class="s3cloud s3b" style="left: 90px; top: 770px; width: 330px; height: 330px; justify-content: flex-start; padding-top: 20px"><svg class="bucket" style="width: 70px; height: 70px" viewBox="0 0 100 100"><path d="M14,22 L86,22 L76,92 L24,92 Z"/><path d="M10,14 L90,14 L88,26 L12,26 Z"/></svg>Amazon S3</div>
+        <div class="photo ph" style="left: 175px; top: 930px; width: 160px; height: 150px"><i class="ic" data-i="image"></i><span>profile.jpg</span></div>
+        <div class="dbtable db" style="left: 450px; top: 780px; width: 540px">
+          <div class="hd"><i class="ic" data-i="database"></i>Database · users</div>
+          <table><tr><th>id</th><th>name</th><th>avatar</th></tr><tr class="r1"><td>42</td><td>Pan</td><td class="ref">s3://…/profile.jpg</td></tr><tr><td>43</td><td>Mint</td><td>s3://…/mint.png</td></tr></table>
+        </div>
+        <svg class="wires" viewBox="0 0 1080 1920"><path class="lnk" style="stroke: var(--db); stroke-dasharray: 10 10" d="M800,935 C800,1060 420,1130 340,1040"/></svg>
+        <div class="cap lcap" style="left: 470px; top: 1090px; width: 440px; color: #5b21b6">ตำแหน่งอ้างอิงของไฟล์</div>
+      </div>
+
+      <!-- 7. split data from files -->
+      <div id="s7" class="clip scene" data-start="42.4" data-duration="6.8" data-track-index="2">
+        <div class="desc" style="top: 330px; font-size: 58px; line-height: 1.35">แยกข้อมูล<br>ออกจากไฟล์</div>
+        <svg class="wires" viewBox="0 0 1080 1920">
+          <path class="w7" d="M540,840 C540,900 300,900 300,960 M286,946 L300,962 L314,946"/>
+          <path class="w7" d="M540,840 C540,900 780,900 780,960 M766,946 L780,962 L794,946"/>
+        </svg>
+        <div class="webbox srv" style="left: 390px; top: 640px; width: 300px; height: 200px"><i class="ic" data-i="server"></i>เซิร์ฟเวอร์เว็บ<div class="load" style="position: relative; width: 220px"><i class="sl"></i></div></div>
+        <div class="tile-file f1" style="left: 420px; top: 560px; width: 70px; height: 70px; padding: 10px"><i class="ic" data-i="file-image"></i></div>
+        <div class="tile-file f2" style="left: 500px; top: 540px; width: 70px; height: 70px; padding: 10px"><i class="ic" data-i="file-image"></i></div>
+        <div class="tile-file f3" style="left: 580px; top: 560px; width: 70px; height: 70px; padding: 10px"><i class="ic" data-i="file-image"></i></div>
+        <div class="dbtable dbs" style="left: 140px; top: 975px; width: 320px"><div class="hd"><i class="ic" data-i="database"></i>Database</div><div style="padding: 18px; font-family: var(--hand); font-weight: 700; font-size: 30px; text-align: center">ข้อมูลผู้ใช้</div></div>
+        <div class="s3cloud s3s" style="left: 620px; top: 975px; width: 320px; height: 170px"><svg class="bucket" style="width: 60px; height: 60px" viewBox="0 0 100 100"><path d="M14,22 L86,22 L76,92 L24,92 Z"/><path d="M10,14 L90,14 L88,26 L12,26 Z"/></svg>ไฟล์รูป</div>
+        <div class="note" style="top: 1270px; font-size: 38px">ไม่ต้องเก็บไฟล์ทุกไฟล์<br>ไว้บนเซิร์ฟเวอร์เว็บเอง</div>
+      </div>
+
+      <!-- 8. outro -->
+      <div id="s8" class="clip scene" data-start="49.2" data-duration="6.3" data-track-index="2">
+        <div class="bubble" data-layout-allow-overlap style="font-size: 60px"><span class="bl">นี่แหละครับ</span><span class="bl"><span class="hl">เบื้องหลังการอัปโหลดไฟล์</span></span><span class="bl">ที่นักพัฒนาควรรู้</span></div>
+        <img class="ill ill8" src="shared/illustrations/successful-upload.svg" alt="" style="left: 780px; top: 1300px; width: 210px">
+        <div class="steps"><div class="st"><i class="ic" data-i="folder-up" style="color: var(--rp)"></i>อัปโหลด</div><svg class="ar" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg><div class="st"><i class="ic" data-i="shield-check" style="color: var(--gw)"></i>ตรวจสิทธิ์</div><svg class="ar" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg><div class="st"><i class="ic" data-i="box" style="color: var(--s3)"></i>เก็บใน Bucket</div></div>
+      </div>
+
+      <canvas id="char" class="clip" data-start="0" data-duration="55.5" data-track-index="3"></canvas>
+      <div id="watermark" class="clip" data-start="0" data-duration="55.5" data-track-index="4">@p.the.dev</div>
+
+      <audio id="voice" src="voice.mp3" data-start="0" data-duration="53.4" data-track-index="5" data-volume="1"></audio>
+      <!--SFX:start-->
+      <audio id="sfx-001-pop" src="shared/sfx/pop.wav" data-start="0.4" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-002-pop" src="shared/sfx/pop.wav" data-start="4" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-003-whoosh" src="shared/sfx/whoosh.wav" data-start="6" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-004-pop" src="shared/sfx/pop.wav" data-start="6.6" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-005-pop" src="shared/sfx/pop.wav" data-start="7.6" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-006-draw" src="shared/sfx/draw.wav" data-start="7.9" data-duration="0.5" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="sfx-007-draw" src="shared/sfx/draw.wav" data-start="11" data-duration="0.5" data-volume="0.3" data-track-index="5"></audio>
+      <audio id="sfx-008-pop" src="shared/sfx/pop.wav" data-start="11.5" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-009-bubble" src="shared/sfx/bubble.wav" data-start="13" data-duration="0.28" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-010-whoosh" src="shared/sfx/whoosh.wav" data-start="14.8" data-duration="0.5" data-volume="0.4" data-track-index="5"></audio>
+      <audio id="sfx-011-pop" src="shared/sfx/pop.wav" data-start="15.2" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-012-draw" src="shared/sfx/draw.wav" data-start="16.5" data-duration="0.5" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="sfx-013-pop" src="shared/sfx/pop.wav" data-start="16.6" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-014-buzz" src="shared/sfx/buzz.wav" data-start="17.6" data-duration="0.4" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-015-draw" src="shared/sfx/draw.wav" data-start="18.7" data-duration="0.5" data-volume="0.3" data-track-index="7"></audio>
+      <audio id="sfx-016-chime" src="shared/sfx/chime.wav" data-start="18.9" data-duration="0.7" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-017-bubble" src="shared/sfx/bubble.wav" data-start="19.3" data-duration="0.28" data-volume="0.35" data-track-index="6"></audio>
+      <audio id="sfx-018-whoosh" src="shared/sfx/whoosh.wav" data-start="20" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-019-pop" src="shared/sfx/pop.wav" data-start="20.8" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-020-thud" src="shared/sfx/thud.wav" data-start="22.3" data-duration="0.3" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-021-pop" src="shared/sfx/pop.wav" data-start="22.45" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-022-ding" src="shared/sfx/ding.wav" data-start="24.6" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-023-whoosh" src="shared/sfx/whoosh.wav" data-start="25.3" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-024-pop" src="shared/sfx/pop.wav" data-start="26.57" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-025-pop" src="shared/sfx/pop.wav" data-start="28.79" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-026-pop" src="shared/sfx/pop.wav" data-start="32.2" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-027-whoosh" src="shared/sfx/whoosh.wav" data-start="33.1" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-028-pop" src="shared/sfx/pop.wav" data-start="36.2" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-029-pop" src="shared/sfx/pop.wav" data-start="37.4" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-030-pop" src="shared/sfx/pop.wav" data-start="38.6" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-031-ding" src="shared/sfx/ding.wav" data-start="41" data-duration="0.6" data-volume="0.45" data-track-index="5"></audio>
+      <audio id="sfx-032-draw" src="shared/sfx/draw.wav" data-start="41.1" data-duration="0.5" data-volume="0.3" data-track-index="6"></audio>
+      <audio id="sfx-033-whoosh" src="shared/sfx/whoosh.wav" data-start="42.3" data-duration="0.5" data-volume="0.4" data-track-index="7"></audio>
+      <audio id="sfx-034-pop" src="shared/sfx/pop.wav" data-start="42.8" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-035-draw" src="shared/sfx/draw.wav" data-start="43.6" data-duration="0.5" data-volume="0.3" data-track-index="6"></audio>
+      <audio id="sfx-036-pop" src="shared/sfx/pop.wav" data-start="44" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-037-pop" src="shared/sfx/pop.wav" data-start="44.6" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-038-draw" src="shared/sfx/draw.wav" data-start="46.4" data-duration="0.5" data-volume="0.3" data-track-index="6"></audio>
+      <audio id="sfx-039-chime" src="shared/sfx/chime.wav" data-start="47.3" data-duration="0.7" data-volume="0.45" data-track-index="7"></audio>
+      <audio id="sfx-040-bubble" src="shared/sfx/bubble.wav" data-start="47.6" data-duration="0.28" data-volume="0.35" data-track-index="5"></audio>
+      <audio id="sfx-041-whoosh" src="shared/sfx/whoosh.wav" data-start="49.1" data-duration="0.5" data-volume="0.4" data-track-index="6"></audio>
+      <audio id="sfx-042-bubble" src="shared/sfx/bubble.wav" data-start="49.3" data-duration="0.28" data-volume="0.35" data-track-index="7"></audio>
+      <audio id="sfx-043-pop" src="shared/sfx/pop.wav" data-start="52.4" data-duration="0.18" data-volume="0.5" data-track-index="5"></audio>
+      <audio id="sfx-044-pop" src="shared/sfx/pop.wav" data-start="52.6" data-duration="0.18" data-volume="0.5" data-track-index="6"></audio>
+      <audio id="sfx-045-pop" src="shared/sfx/pop.wav" data-start="52.8" data-duration="0.18" data-volume="0.5" data-track-index="7"></audio>
+      <audio id="sfx-046-sparkle" src="shared/sfx/sparkle.wav" data-start="53.3" data-duration="0.8" data-volume="0.4" data-track-index="5"></audio>
+      <!--SFX:end-->
+    </div>
+
+    <script src="shared/runtime/motion.js"></script>
+    <script>
+      // inline Lucide icons: <i class="ic" data-i="name"> gets its SVG before the timeline is built
+      const ICON = {"user": "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/>", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>", "file-image": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><path d=\"m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22\"/>", "monitor": "<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"/><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\"/><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\"/>", "cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z\"/>", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>", "key-round": "<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/><circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "x": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>", "database": "<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5V19A9 3 0 0 0 21 19V5\"/><path d=\"M3 12A9 3 0 0 0 21 12\"/>", "link": "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"/><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"/>", "server": "<rect width=\"20\" height=\"8\" x=\"2\" y=\"2\" rx=\"2\" ry=\"2\"/><rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\" ry=\"2\"/><line x1=\"6\" x2=\"6.01\" y1=\"6\" y2=\"6\"/><line x1=\"6\" x2=\"6.01\" y1=\"18\" y2=\"18\"/>", "box": "<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/><path d=\"m3.3 7 8.7 5 8.7-5\"/><path d=\"M12 22V12\"/>", "braces": "<path d=\"M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1\"/><path d=\"M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1\"/>", "folder-up": "<path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"/><path d=\"M12 10v6\"/><path d=\"m9 13 3-3 3 3\"/>", "hard-drive": "<line x1=\"22\" x2=\"2\" y1=\"12\" y2=\"12\"/><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"/><line x1=\"6\" x2=\"6.01\" y1=\"16\" y2=\"16\"/><line x1=\"10\" x2=\"10.01\" y1=\"16\" y2=\"16\"/>", "heart": "<path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/>"};
+      document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = `<svg viewBox="0 0 24 24">${ICON[el.dataset.i]}</svg>`));
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      const m = HFMotion(tl);
+      const S = (n, q) => q.split(",").map((x) => `#s${n} ${x.trim()}`).join(", ");
+      // every cue below is a voice time (pauses found with ffmpeg silencedetect, words from the transcript)
+      const lines = (n, times) => gsap.utils.toArray(S(n, ".desc .dl")).forEach((el, i) =>
+        tl.from(el, { opacity: 0, x: -30, duration: 0.4, ease: "power2.out" }, times[i]));
+      const ribbon = (n, at) => tl.from(S(n, ".ribbon"), { x: -120, opacity: 0, rotation: -8, duration: 0.5, ease: "back.out(1.6)" }, at);
+      const note = (n, at) => tl.from(S(n, ".note"), { scale: 0.7, opacity: 0, transformOrigin: "0% 30%", duration: 0.45, ease: "back.out(1.8)" }, at);
+      const move = (el, at, dx, dy, dur, extra = {}) => tl.to(el, { x: dx, y: dy, duration: dur, ease: "power2.inOut", ...extra }, at);
+      gsap.utils.toArray(".tint").forEach((el, i) => tl.from(el, { opacity: 0, duration: 0.45 }, [6.1, 14.9, 20.1, 25.4, 33.2, 42.4][i]));
+
+      // 1. hook: lines land with the voice, upload bar crawls, then the question
+      gsap.utils.toArray(S(1, ".bubble .bl")).slice(1).forEach((el, i) => tl.from(el, { opacity: 0, y: 12, duration: 0.3 }, [1.92, 3.55, 4.6][i]));
+      tl.from(S(1, ".ill1"), { y: 60, opacity: 0, duration: 0.5, ease: "power2.out" }, 0.4);
+      tl.to(S(1, ".ill1"), { y: -14, duration: 1.1, yoyo: true, repeat: 3, ease: "sine.inOut" }, 1.0);
+      tl.from(S(1, ".qmark"), { scale: 0, rotation: -40, duration: 0.5, ease: "back.out(2)" }, 4.0);
+      tl.to(S(1, ".qmark"), { y: -16, duration: 0.45, yoyo: true, repeat: 3, ease: "sine.inOut" }, 4.5);
+
+      // 2. user → website → S3; the photo rides along
+      ribbon(2, 6.1); lines(2, [6.14, 9.2, 12.6]);
+      m.popIn(S(2, ".user"), 6.6);
+      m.popIn(S(2, ".web"), 7.6);
+      m.draw(S(2, ".w1"), 7.9, 0.4);
+      const photo = (n, at, x1, y1, x2, y2, dur) => {
+        const d = document.createElement("div");
+        d.className = "tile-file";
+        Object.assign(d.style, { left: x1 + "px", top: y1 + "px", width: "64px", height: "64px", padding: "8px" });
+        d.innerHTML = `<svg viewBox="0 0 24 24" style="width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round">${ICON["file-image"]}</svg>`;
+        document.getElementById("s" + n).appendChild(d);
+        m.travel(d, at, x2 - x1, y2 - y1, dur);
+      };
+      photo(2, 8.3, 200, 848, 340, 848, 0.6);
+      m.popIn(S(2, ".s3"), 11.5);
+      m.draw(S(2, ".w2"), 11.0, 0.4);
+      photo(2, 11.4, 520, 848, 700, 848, 0.7);
+      note(2, 13.0);
+
+      // 3. the request meets the IAM gate, the lock turns into a green pass
+      ribbon(3, 14.9); lines(3, [14.92, 16.45, 18.2]);
+      m.popIn(S(3, ".req"), 15.2);
+      m.draw(S(3, ".w1"), 16.5, 0.35);
+      m.popIn(S(3, ".gate"), 16.6);
+      m.shake(S(3, ".gate .lk"), 17.6);
+      m.draw(S(3, ".w2"), 18.7, 0.3);
+      m.popIn(S(3, ".ok"), 18.9);
+      tl.from(S(3, ".ill3"), { scale: 0.6, opacity: 0, duration: 0.45, ease: "back.out(1.8)" }, 19.0);
+      note(3, 19.3);
+
+      // 4. the file drops into the bucket and becomes an object
+      ribbon(4, 20.1); lines(4, [20.1, 21.43, 23.3]);
+      tl.from(S(4, ".bk"), { y: 60, opacity: 0, duration: 0.5, ease: "back.out(1.4)" }, 20.4);
+      tl.from(S(4, ".o1, .o2"), { scale: 0, duration: 0.35, stagger: 0.12, ease: "back.out(2)" }, 20.8);
+      tl.from(S(4, ".drop"), { y: -60, opacity: 0, duration: 0.3 }, 21.5);
+      move(S(4, ".drop"), 21.9, 0, 220, 0.5, { ease: "power2.in" });
+      tl.to(S(4, ".drop"), { scale: 0.3, opacity: 0, duration: 0.2 }, 22.4);
+      tl.from(S(4, ".obj"), { scale: 0, duration: 0.4, ease: "back.out(2.2)" }, 22.45);
+      tl.from(S(4, ".t-obj"), { opacity: 0, x: -20, duration: 0.3 }, 22.6);
+      tl.from(S(4, ".t-bk"), { opacity: 0, y: 20, duration: 0.35 }, 24.4);
+      m.pulse(S(4, ".bk"), 24.6, 1.06);
+
+      // 5. the two definitions, object anatomy last
+      tl.from(S(5, ".navytag span"), { y: -30, opacity: 0, duration: 0.45, ease: "back.out(1.6)" }, 25.44);
+      tl.from(S(5, ".k1"), { x: 80, opacity: 0, duration: 0.45, ease: "power3.out" }, 26.57);
+      tl.from(S(5, ".k2"), { x: 80, opacity: 0, duration: 0.45, ease: "power3.out" }, 28.79);
+      tl.from(S(5, ".a-data"), { y: 20, opacity: 0, duration: 0.35 }, 30.2);
+      tl.from(S(5, ".a-meta"), { y: 20, opacity: 0, duration: 0.35 }, 32.2);
+      tl.from(S(5, ".a-meta li"), { opacity: 0, x: -14, duration: 0.25, stagger: 0.12 }, 32.4);
+
+      // 6. photo into S3, row into the database, then the link between them
+      ribbon(6, 33.2); lines(6, [33.26, 35.92, 38.3]);
+      m.popIn(S(6, ".s3b"), 36.2);
+      tl.from(S(6, ".ph"), { y: -50, opacity: 0, duration: 0.45, ease: "back.out(1.6)" }, 37.4);
+      m.popIn(S(6, ".db"), 38.6);
+      tl.from(S(6, ".r1"), { opacity: 0, duration: 0.3 }, 39.8);
+      tl.to(S(6, ".ref"), { backgroundColor: "#fde68a", duration: 0.3 }, 40.9);
+      tl.from(S(6, ".lnk"), { opacity: 0, duration: 0.4 }, 41.1); // dashed, so it fades in
+      tl.from(S(6, ".lcap"), { opacity: 0, y: 10, duration: 0.3 }, 41.3);
+
+      // 7. the web server sends data one way, files the other, and gets lighter
+      tl.from(S(7, ".desc"), { y: 30, opacity: 0, duration: 0.45 }, 42.52);
+      m.popIn(S(7, ".srv"), 42.8);
+      tl.fromTo(S(7, ".sl"), { scaleX: 0.9 }, { scaleX: 0.9, duration: 0.01 }, 42.8);
+      tl.from(S(7, ".f1, .f2, .f3"), { y: 20, opacity: 0, duration: 0.3, stagger: 0.1 }, 43.0);
+      m.draw(S(7, ".w7"), 43.6, 0.5);
+      m.popIn(S(7, ".dbs"), 44.0);
+      m.popIn(S(7, ".s3s"), 44.6);
+      [[".f1", 46.4], [".f2", 46.6], [".f3", 46.8]].forEach(([f, at], i) => {
+        move(S(7, f), at, 780 - [420, 500, 580][i] - 35 + (i - 1) * 50, 1000 - [560, 540, 560][i], 0.7);
+        tl.to(S(7, f), { scale: 0.4, opacity: 0, duration: 0.2 }, at + 0.6);
+      });
+      tl.to(S(7, ".sl"), { scaleX: 0.2, backgroundColor: "#22c55e", duration: 0.6 }, 47.3);
+      note(7, 47.6);
+
+      // 8. outro
+      tl.from(S(8, ".bubble"), { scale: 0.7, opacity: 0, duration: 0.45, ease: "back.out(1.8)" }, 49.3);
+      gsap.utils.toArray(S(8, ".bubble .bl")).slice(1).forEach((el, i) => tl.from(el, { opacity: 0, y: 12, duration: 0.3 }, [50.16, 51.6][i]));
+      tl.from(S(8, ".ill8"), { y: 40, opacity: 0, duration: 0.5, ease: "back.out(1.6)" }, 53.0);
+      tl.from(S(8, ".steps > *"), { y: 30, opacity: 0, duration: 0.35, stagger: 0.18, ease: "back.out(1.6)" }, 52.4);
+
+      tl.set({}, {}, 55.5);
+    </script>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.181.2/+esm";
+      import { buildCharacter } from "./shared/character/character.js";
+      import { animateCharacter } from "./shared/character/driver.js";
+
+      const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("char"), antialias: true, alpha: true });
+      renderer.setSize(1080, 1920, false);
+      renderer.setPixelRatio(1);
+      const scene = new THREE.Scene();
+      // orthographic in frame pixels: x right, y up (so screen y = -world y)
+      const camera = new THREE.OrthographicCamera(0, 1080, 0, -1920, -2000, 2000);
+      camera.position.z = 1000;
+      scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+      const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+      sun.position.set(3, 5, 7);
+      scene.add(sun);
+      const me = buildCharacter(THREE, "uniform"); // one outfit per clip
+      scene.add(me.root);
+
+      const poseKeys = [
+        [0, "idle"], [0.4, "think"], [5.7, "think"],
+        [6.3, "pointUp"], [11.0, "pointUp"], [11.4, "pointIn"], [14.6, "pointIn"],
+        [15.1, "pointUp"], [18.6, "pointUp"], [18.9, "thumb"], [19.9, "thumb"],
+        [20.3, "pointUp"], [25.1, "pointUp"],
+        [25.6, "pointUp"], [32.9, "pointUp"],
+        [33.4, "pointIn"], [42.1, "pointIn"],
+        [42.6, "pointUp"], [47.2, "pointUp"], [47.6, "thumb"], [48.9, "thumb"],
+        [49.4, "wave"], [55.5, "wave"],
+      ];
+      // [screen x, feet y, pixels per unit]
+      const placeKeys = [
+        [0, [330, 1600, 160]], [5.8, [330, 1600, 160]], [6.3, [230, 1600, 118]], [48.9, [230, 1600, 118]],
+        [49.4, [540, 1600, 165]], [55.5, [540, 1600, 165]],
+      ];
+      // pauses in the voiceover (ffmpeg silencedetect): the mouth only moves outside these
+      const quiet = [[1.49, 1.92], [3.28, 3.55], [5.61, 6.14], [8.73, 9.2], [9.67, 10.05], [14.45, 14.92], [16.15, 16.45], [19.62, 20.1], [21.13, 21.43], [25.07, 25.44], [26.2, 26.57], [28.42, 28.79], [32.83, 33.26], [35.5, 35.92], [42.19, 42.52], [45.85, 46.22], [48.99, 49.44], [49.91, 50.16]];
+      const blinks = [2.4, 7.4, 12.0, 17.0, 23.1, 27.5, 31.0, 36.5, 40.0, 44.6, 48.0, 53.6];
+
+      const pose = animateCharacter(me, {
+        poseKeys, placeKeys, quiet, talk: [0.1, 53.3], end: 55.5, blinks,
+        waves: [[49.6, 56]], bounce: [[52.4, 56]], nods: [[18.9, 19.9], [47.6, 48.8]], grinFrom: 53.3,
+      });
+      function renderAt(t) {
+        pose(t);
+        me.setProp("pointer", t >= 6.1 && t < 42.4); // teacher's stick while explaining
+        renderer.render(scene, camera);
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(window.__hfThreeTime || 0);
+    </script>
+  </body>
+</html>
